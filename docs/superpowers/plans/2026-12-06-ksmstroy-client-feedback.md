@@ -1,0 +1,1158 @@
+# KSM Stroy v2: the client's review: implementation plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Put KSM's review into the site:
+- light by default;
+- the floors one step from every page;
+- floor lists instead of squares;
+- in the floor and apartment views, each floor's own architect sheet, readable.
+
+**Architecture:**
+- **Theme.** The tokens flip, so `:root` is light and `[data-theme="dark"]` is dark. Both themes show day pictures.
+- **Floor plans.** Plans become per floor: 16 cropped Golden Residence sheets.
+  - Outlines and badges are traced once per block, then carried to each floor and snapped to its walls by Node scripts.
+  - The result is committed as data in Golden Residence's lazy plans chunk.
+- **Shared components.** One `FloorList` and one `FloorPicker` (tabs, the facade on paper, the list) serve every project page, every block page and Продажби.
+- **Dialogs.** The floor view and the apartment view are rebuilt light, around a zoomable sheet.
+
+**Tech Stack:** React 19, React Router 8 (framework mode, prerendered), Vite 7, Tailwind 3, GSAP + Lenis, vitest 4 + jsdom, sharp 0.34, puppeteer-core 25 with the system's Chrome.
+
+**Spec:** `docs/superpowers/specs/2026-12-06-ksmstroy-client-feedback-design.md`, approved 2026-12-06.
+
+**Code map:** `docs/superpowers/notes/2026-12-06-client-feedback-code-map.md`. It gives file:line for everything this plan touches; "map 4.3" means its section 4.3.
+
+**Results note:** `docs/superpowers/notes/2026-12-06-client-feedback-results.md`. Task 1 creates it, and every measured number goes there.
+
+## Spec corrections (where the plan and the spec differ, the plan wins)
+
+1. **Room.** Measured on the 2026-11-19 build (map 3.2):
+   - Golden Residence has 5,780 B of room and is 4,468 B under its cap.
+   - Многофамилна's block pages have 5,833 B.
+   - `/` is 4,864 B under its cap.
+
+   These replace "about 90 B / 45 B" in spec §3, §5.9 and §5.11.
+2. **Preloads.** No route preloads a hero image, and none is added. `preloadWithDocument` can't carry a srcset, and three tests pin exactly three preloads. "One hero request per visit" (§4.4, §5.9) means one `priority` picture per page, the same in both themes.
+3. **Многофамилна's page.** Its hero *is* the facade today (`section.mnx.dark#explorer`). Per §5.2 and §5.8:
+   - the hero becomes a picture (`mn-day`, `#top`);
+   - the facade moves into MnBlocks, which becomes „Изберете етаж“ (`#explorer`) on `mn-front`;
+   - `mn.js`'s facade loses `priority`;
+   - `buildings.js` gives Многофамилна `explorer: '#explorer'`.
+4. **Islands.**
+   - VideoBand is on no page (map 2.0), so no `.dark` island stays on a real page; `.dark` stays defined for VideoBand.
+   - The inverse is new: `.paper` gives the light tokens, status colours included, to the sheet's panel in the dark theme.
+5. **Free badge.** White on #1F8A52 is 4.36:1, under §5.7's 4.5:1. The free badge's ground is the free text colour, #17673D.
+6. **No list on Многофамилна's block pages.** The reason given (45 B) was wrong. The call stands as scope, since the client didn't ask for that UI, and the user is told.
+7. **The facade's hover panel and phone sheet retire** (FacadePanels, FacadeSheet, FloorPanel, FloorSheet), along with the mini plans.
+   - The approved screen 1 has neither, and the floor list does their job. This is my call (§8, "component boundaries").
+   - PlanSvg's `mini` mode and its patterns go with their last user (Task 15).
+8. **Line art.** `plan-a`, `plan-b` and `mn-plan-line` are ivory lines that vanish on paper.
+   - `plan-a` and `plan-b` retire, and the 404 takes the А5 sheet.
+   - `mn-plan-line` gets an ink treatment for block Б.
+9. **Б1's source** is `project 2/architectures-b/architecture-b-floor-1.png`. The file of that name directly in `project 2/` is a 118-byte stub.
+
+## Global Constraints
+
+- **Branch and commits.**
+  - Work on `feat/client-feedback` in `C:\ksm-stroy\ksm-stroy-v2`.
+  - Commit with named paths only: `.claude/settings.local.json` is modified and never committed.
+  - Never push.
+- **Forms.** Never submit a form or POST a lead while testing: the previews and the local build send real leads to KSM.
+- **Green at every commit.**
+  - `npx vitest run --maxWorkers=2` (in the foreground) and `npm run lint` pass.
+  - `tests/contracts/*` pass unmodified.
+  - A test that pins a ruling this work replaces (§5.10) is rewritten to pin the new rule.
+  - A test file is deleted only together with the module it tests.
+- **First-load JS.**
+  - Per route: ≤ 163,840 B gzip, with ≥ 512 B (`MIN_ROOM`) left.
+  - `/` ≤ 158,566 B; `/projects/golden-residence` ≤ 162,528 B.
+  - The caps and `MIN_ROOM` change only with the user's OK.
+  - The sheets, outlines, badge anchors, floor view and apartment view stay lazy.
+- **LCP.** For each route whose first picture changes, the median of 3 `npm run perf` runs is ≤ 2.50 s and ≤ that route's Task 1 baseline + 0.10 s.
+- **Accessibility.**
+  - Status is never shown by colour alone: chips, tables, rows and legends carry a glyph or a word, and a plan unit's accessible name says its status.
+  - Text pairs ≥ 4.5:1. Marks ≥ 3:1 on paper, except reserved yellow (Task 3).
+  - Dialogs keep their focus trap and focus return.
+  - `prefers-reduced-motion` behaves as today.
+- **Motion.**
+  - Keep the floor view's and apartment view's open/close motion and the view-switch motion.
+  - New elements use the existing reveal patterns, nothing heavier.
+- **Light tokens (§5.1).** They go on today's keys:
+
+  | Key | Light | Note |
+  | --- | --- | --- |
+  | `onyx` | #F6F2EA | |
+  | `umber` | #EFE9DE | |
+  | `umber-2` | #E6DED0 | |
+  | `card` | #FCFAF6 | new key; dark value #1A1714 |
+  | `ivory` | #17140F | |
+  | `stone` | #5B5448 | |
+  | `brass` | #8E6D2C | |
+
+  Every other light key, and every dark key, keeps today's value, except reserved.
+- **Status colours (§5.7).**
+
+  | Status | Light: mark | Light: text | Light: chip ground | Dark |
+  | --- | --- | --- | --- | --- |
+  | Free | #1F8A52 | #17673D | #DDF0E3 | #4FBF85 |
+  | Reserved | #D9A40B | #6E5100 | #FBEFC4 | #E8B931 |
+  | Sold | #BE3B31 | #9A2D25 | #F7DCD8 | #D4574E |
+  | Blocked | #7A756B | | | #8A867D |
+- **Theme key.** `ksm-theme-2`; `ksm-theme` is never read.
+- **Images.**
+  - They go through `scripts/images/sources.json` → `npm run images`.
+  - Ids are Latin, and pictures are never upscaled.
+  - A retired entry's `public/img` files, its share image included, go in the same commit.
+- **Copy.** The Bulgarian copy in this plan is exact.
+- **Scripts.**
+  - New scripts are `.mjs` and read nothing outside the repo.
+  - Their tests are `.test.mjs`, start with `// @vitest-environment node`, and import from `'vitest'`.
+
+## Review Focus
+
+1. **A `ksm-theme=dark` stored by the old preview, or blocked storage.**
+   - The page is light, the switch says „Тъмна тема“, and nothing throws.
+   - Task 1.
+2. **One block's sheet failing or late** (the preview's state today).
+   - Tabs, rows and the floor view show the fallback's counts with the stale notice.
+   - Before any data, they read `—`, never 0, and rows stay links.
+   - Tasks 11 and 12.
+3. **A unit with no outline, or an outline with no unit** (a sheet row added or removed).
+   - The table lists every unit.
+   - An outline with no unit is grey, with no badge, and is not a button.
+   - Nothing is drawn free without data.
+   - Task 8.
+4. **Deep links to places with no plan.**
+   - Cases: Многофамилна `?floor=А-10`, an attic `?unit=`, a block Б floor.
+   - The views open with the right line and without the typical drawing.
+   - Tasks 9 and 10.
+5. **Zoom input.**
+   - A drag or pinch that ends over an apartment opens nothing.
+   - The zoom keeps its level and centre across floors whose sheets differ in size (А5 → А1).
+   - Task 8.
+
+---
+
+### Task 1: Baselines, then light by default
+
+**Files:**
+- Create: `docs/superpowers/notes/2026-12-06-client-feedback-results.md`
+- Modify:
+  - `src/utils/theme.js`
+  - `src/shell/ThemeSwitch.jsx:21-22,62`
+  - `src/styles/shell.css:216`
+  - `src/root.jsx:47,65`
+  - `public/site.webmanifest:7-8`
+  - `src/index.css:17-111`
+  - `src/styles/palette.js`
+  - `src/pages/contact/contact.css:683-705` (delete the block)
+  - `scripts/sweep/sweep.mjs:88`
+  - `scripts/smoke/smoke.mjs:238-252`
+- Test:
+  - `src/utils/theme.test.js`
+  - `src/shell/ThemeSwitch.test.jsx`
+  - `src/shell/shell.test.jsx:53,381`
+  - `src/root.test.jsx:35,69`
+  - `src/styles/tokens.test.js`
+  - `src/pages/contact/contact.css.test.js:153`
+  - `src/pages/about/about.hydration.test.jsx`
+  - `src/pages/projects/projects.hydration.test.jsx`
+
+**Interfaces, produced:**
+- `THEME_KEY = 'ksm-theme-2'`.
+- `readTheme(): 'light' | 'dark'`: no attribute means light.
+- `applyTheme(theme)`: dark sets `data-theme="dark"`; light removes the attribute.
+- `BAR_COLOUR = { light: '#F6F2EA', dark: '#0E0D0B' }`.
+- CSS:
+  - `:root` is light.
+  - `:root[data-theme="dark"], .dark, .hdr[data-look="overlay"]` is dark; the overlay entry goes in Task 4.
+  - `.paper` is light.
+- Both palettes gain the key `card`.
+
+- [ ] **Step 1: Baselines.** Before any change, run:
+  1. `npm run build && npm run check:dist`
+  2. `MSYS_NO_PATHCONV=1 npm run perf -- / /projects /about /contact /projects/golden-residence /projects/golden-residence/block-a /projects/mnogofamilna-sgrada /projects/mnogofamilna-sgrada/block-a`
+  3. `npx vitest run --maxWorkers=2`
+
+  Write the route table, the 8 LCP medians and the test count into the results note, and commit it: `docs: client-feedback baselines`.
+- [ ] **Step 2: Rewrite the tests to the light default**
+
+```js
+// theme.test.js
+it('leaves <html> light for nothing stored, a light choice, an old „ksm-theme“ dark, blocked storage and a dark OS setting', () => {
+  mockMatchMedia({ '(prefers-color-scheme: dark)': true })
+  for (const store of [{}, { 'ksm-theme-2': 'light' }, { 'ksm-theme': 'dark' }, null /* throws */]) {
+    runThemeScript(store); expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
+  }
+})
+it('sets data-theme="dark" for a dark choice under ksm-theme-2')
+it('applies dark: the attribute, „dark“ under ksm-theme-2, #0E0D0B in the bar')
+it('applies light: no attribute, „light“ stored, #F6F2EA in the bar')
+// ThemeSwitch.test.jsx
+//   'offers the dark theme on the light site, and switches to it'
+//     (name „Тъмна тема“ → data-theme="dark" → name „Светла тема“)
+//   'switches back to light'
+//   'hydrates over a dark page with no mismatch, then names the light theme'
+// shell.test.jsx:53,381: the switch is named „Тъмна тема“
+// root.test.jsx
+//   the theme-color meta, and the manifest's theme_color and background_color, are #F6F2EA
+//   CRITICAL_CSS contains
+//     'body{margin:0;background-color:#F6F2EA;color:#17140F}'
+//     '[data-theme=dark] body{background-color:#0E0D0B;color:#EFE9DD}'
+// tokens.test.js
+//   the light values are on '  :root {' and the dark ones on ':root[data-theme="dark"],'
+//   '.paper' carries the light values
+//   LIGHT_PALETTE has the Global Constraints' values and the key 'card'
+//   --hi is #000000 on :root and .paper, and #FFFFFF in the dark block
+//   the light contrast floors hold on the new grounds (same pairs as today)
+// contact.css.test.js:153 → 'leaves the subjects to the theme' (no data-theme selector in contact.css)
+// about/projects hydration → 'hydrates over the dark theme with no error' (data-theme="dark")
+```
+
+- [ ] **Step 3:** Run `npx vitest run --maxWorkers=2 src/utils src/shell src/root.test.jsx src/styles src/pages/contact src/pages/about src/pages/projects`. Expected: FAIL on the rewritten cases.
+- [ ] **Step 4: Implement**
+  - **`theme.js`:** the values above. `THEME_SCRIPT` reads only `ksm-theme-2`, inside a try/catch.
+  - **`ThemeSwitch`:**
+    - `LABEL = { light: 'Тъмна тема', dark: 'Светла тема' }`
+    - `serverTheme = () => 'light'`
+    - the next theme is `theme === 'dark' ? 'light' : 'dark'`
+  - **`shell.css:216`:** the disc keys on `[data-theme="dark"]`.
+  - **`root.jsx`:** `CRITICAL_CSS` and the meta, as tested; then the manifest.
+  - **`index.css`:** reorder the blocks and add `.paper`.
+  - **Clean-up:**
+    - delete `contact.css`'s light copy;
+    - `sweep.mjs` imports `THEME_KEY`;
+    - smoke's focus-ring check reads the computed `--ivory` instead of the ivory literal.
+- [ ] **Step 5:**
+  1. Run the full suite → PASS.
+  2. Run `npm run lint` → clean.
+  3. Run `npm run build && npm run smoke` → `smoke: PASS`.
+- [ ] **Step 6:** Commit `feat(theme): light by default, dark on the switch under a new key`.
+
+### Task 2: A lightness sweep per section
+
+**Files:**
+- Create: `scripts/sweep/lstar.mjs`, `scripts/sweep/lstar.test.mjs`, `scripts/sweep/lightness.mjs`
+- Modify: the roots of `src/shell/EuLine.jsx`, the EU poster section (`src/pages/home/`) and `src/components/ui/VideoBand.jsx` get `data-lightness="exempt"`
+
+**Interfaces, produced:**
+- `lstarOf(r, g, b): number`: sRGB to CIE L* (D65).
+- `meanLstar(rgba: Uint8Array): number`: the mean L* of the pixels.
+- `node scripts/sweep/lightness.mjs [--route <path>]… [--width 390|1440]… [--theme light|dark]`:
+  - It serves `build/client` itself: it spawns `scripts/smoke/static-server.mjs` on a free port.
+  - For each route, it opens Chrome with empty storage and `sessionStorage ksm-intro=1`.
+  - It scrolls each `header.hdr`, `main > *`, `footer`, `.ps` and `.up` into view, waits for their images, and screenshots the element.
+  - It prints `lightness: <route> <width> <selector> L* <n>`.
+  - In the light theme, it exits 1 when a box averages under L* 55, unless the box is inside `[data-lightness="exempt"]`.
+  - **Routes:**
+    - the 13 routes of `MUST_BE_V2`;
+    - `/projects/golden-residence/block-a?floor=5`;
+    - `/projects/golden-residence/block-a?floor=5&unit=А%20502`.
+
+- [ ] **Step 1: Test.**
+  - `lstarOf(255, 255, 255)` is 100 ± 0.1.
+  - `lstarOf(0, 0, 0)` is 0.
+  - `lstarOf(0xF6, 0xF2, 0xEA)` is 95.6 ± 0.3.
+  - `lstarOf(0x0E, 0x0D, 0x0B)` is 3.7 ± 0.2.
+  - `meanLstar` of one white pixel and one black pixel is 50.
+- [ ] **Step 2:** Run `npx vitest run scripts/sweep/lstar.test.mjs`. Expected: FAIL.
+- [ ] **Step 3:** Implement `lstar.mjs` and `lightness.mjs` (in-page code carries `/* global document, getComputedStyle, window */`).
+- [ ] **Step 4:** Tests PASS. Then run `npm run build && node scripts/sweep/lightness.mjs`. Expected: FAIL, listing today's dark boxes.
+  - Paste that list into the results note: it is the work list for Tasks 9–18.
+- [ ] **Step 5:** Commit `test(sweep): measure every section's lightness`.
+
+### Task 3: Status colours, by role
+
+**Files:**
+- Modify:
+  - `src/styles/palette.js`
+  - `src/index.css`
+  - `src/components/ui/status.css`
+  - `src/components/inquiry/inquiry.css:99,101,162`
+  - `src/explorer/explorer.css` (the status lines in map 1.1)
+  - `src/pages/projects/projects.css:171-174,288-294`
+- Test: `src/styles/tokens.test.js`, and the CSS tests that pin those lines (`grep -l "status-" src/**/*.css.test.js`)
+
+**Interfaces, produced:**
+- **Tokens by role:**
+  - `--status-{free,reserved,sold,blocked}`: marks (bars, swatches, outlines, dots).
+  - `--status-{free,reserved,sold}-ink`: status text.
+  - `--status-{free,reserved,sold}-bg`: chip grounds.
+- **In the dark theme:**
+  - `-ink` is the dark mark.
+  - `-bg` is the dark mark blended 18 % over `#1A1714`, written as hex.
+- **Badges (used in Task 8):**
+  - Grounds: free `--status-free-ink`, reserved `--status-reserved`, sold `--status-sold`, blocked `--status-blocked`.
+  - Text: white, except `var(--ivory)` on reserved.
+- **Both palettes** gain the six `-ink` and `-bg` keys, key for key.
+
+- [ ] **Step 1: Tests**
+
+```js
+it('shows reserved in yellow in both themes, never orange')
+// LIGHT 'status-reserved' #D9A40B, PALETTE #E8B931; no #E9953F, #B0621A or #C06E1C in any src/**/*.css
+it('gives status text 4.5:1 on paper, card and its own chip ground')
+it('gives free, sold and blocked marks 3:1 on paper; reserved stays yellow')
+// reserved > 1.9 on paper, with the comment: yellow is the client's (§5.7); its marks always sit by a word or a glyph
+it('gives every badge 4.5:1') // white on #17673D, #BE3B31, #7A756B; #17140F on #D9A40B
+it('derives the dark -ink and -bg from the dark marks') // -bg === blend(mark at .18 over '#1A1714')
+// the CSS tests: chips use -ink on -bg; swatches and bars use the mark
+```
+
+- [ ] **Step 2:** Run the tests. Expected: FAIL.
+- [ ] **Step 3: Implement**
+  - Set the values.
+  - Give each `var(--status-*)` site in map 1.1 its role: chip and row text → `-ink`; chip ground → `-bg`; everything else → the mark.
+  - Leave `gr.css:411-424` and `blockGrid.css:77-90` alone: they go in Tasks 12 and 14.
+- [ ] **Step 4:** Tests PASS; `npm run lint` is clean.
+- [ ] **Step 5:** Commit `feat(status): green, yellow, red and grey by role, in both themes`.
+
+### Task 4: The header, ink on paper on every page, with page links on desktop
+
+**Files:**
+- Modify:
+  - `src/shell/SiteHeader.jsx`
+  - `src/styles/shell.css:64-182,554-568`
+  - `src/index.css` (drop `.hdr[data-look="overlay"]`)
+  - `src/root.jsx:228-238`
+  - the handles: `src/pages/Home.jsx:26`, `src/routes/about.jsx:25`, `src/routes/projects.jsx:35`, `src/routes/golden-residence.jsx:30`
+  - the four openings' heights: `home.css:119-128`, `gr.css:37-46`, `about.css` `.wl`, `projects.css:18`
+- Test:
+  - `src/shell/shell.test.jsx:42,162,188,200,233-249,335`
+  - `src/shell/shell.test.js:60`
+  - `src/shell/prerender.test.jsx:59`
+  - `home.test.jsx:128`
+  - `gr.test.jsx:358-359`
+  - `about.prerender.test.jsx:37`
+  - `projects.prerender.test.jsx:40`
+  - `tokens.test.js`
+
+**Interfaces, produced:**
+- Route handles have no `header` key.
+- `<main>` always has `pt-[var(--header-h)]`.
+- `header.hdr` has no `data-look`.
+- `nav.hdr__nav[aria-label="Основна навигация"]` holds `NAV`'s five links, and `aria-current` comes from `currentFor`.
+
+- [ ] **Step 1: Tests**
+
+```js
+it('holds the logo, the five page links, the theme switch, the phone and „Запитване“')
+// in the banner: Начало, Продажби, Обекти, За нас, Контакти, in order; each a.hit holds one span
+it('marks the current page') // Продажби carries aria-current on /projects/golden-residence
+it('is solid ink on paper on every page from the first paint') // no data-look, no overlay at 0 px, on /, /about, /projects, GR
+it('starts every page under the header') // #main has pt-[var(--header-h)] on the 13 routes
+// shell.test.js: at (min-width: 1100px), .hdr__nav is flex and .hdr__menu is none; below 1100px, the reverse
+// the handle tests: no handle has `header`
+```
+
+- [ ] **Step 2:** Run the tests. Expected: FAIL.
+- [ ] **Step 3: Implement**
+  - Remove the overlay. `SOLID_AFTER`/`useScrolledPast` stay only if `shell.css` still reads `data-scrolled` (lines 423, 603, 609).
+  - Style the links like the mockup: 16.5 px, weight 500; the current page has a 1.5 px brass underline.
+  - Each opening's height becomes `calc(<today's height> - var(--header-h))`.
+- [ ] **Step 4: Verify**
+  1. Tests PASS.
+  2. Run `npm run build && npm run check:dist`: every route is OK. Write each route's room and the links' cost into the results note.
+  3. With `node scripts/smoke/static-server.mjs build/client 4400` running, run `node scripts/sweep/sweep.mjs --base http://127.0.0.1:4400 --theme light`. Expected: no "crowded header".
+- [ ] **Step 5:** Commit `feat(header): page links on desktop, solid on every page`.
+
+### Task 5: The sixteen sheets, as images
+
+**Files:**
+- Create:
+  - `scripts/plans/transforms.json`: a copy of `transforms` from `C:/ksm-stroy/golden-residence/src/data/explorer/floors.json`
+  - `scripts/plans/lib.mjs`, `scripts/plans/lib.test.mjs`
+  - `scripts/plans/crops.mjs`
+  - `src/data/images/gr-sheets.test.js`
+- Modify:
+  - `scripts/images/sources.json` (16 entries)
+  - generated: `public/img/gr-sheet-*`, `src/data/images/gr-sheets.json`
+
+**Interfaces, produced:**
+- **`lib.mjs`:**
+  - `toNorm([x, y], sheetW)`: × 1200 / sheetW.
+  - `fromNorm([X, Y], sheetW)`.
+  - `applyFit([X, Y], { s, tx, ty })` and `invertFit`: a missing fit is the identity.
+  - `loadInk(file) → { width, height, dark(x, y) }`: flattened on white; dark means an RGB mean < 125.
+  - `SHEETS`: the 16 source paths keyed `'А-1'`…`'Б-8'`. Б1 comes from `architectures-b/`.
+- **`gr-sheets.json`:** the keys `gr-sheet-a1` … `gr-sheet-b8`. Each is served at its crop's own width (`widths: []`).
+- **The crop rule:**
+  - There is one rectangle per block in normalized space (`CROP.А`, `CROP.Б` in `crops.mjs`), read by hand off А5 and Б5.
+  - It covers the building, its dimension lines and its axis bubbles, and none of the title block, the apartment table or the key plan.
+  - To reach a floor, it goes through `invertFit` with the block's 5th-floor fit, then that floor's `applyFit`; it is clamped and rounded.
+
+- [ ] **Step 1: Tests**
+  - `lib.mjs`:
+    - `fromNorm(toNorm(p))` and `invertFit(applyFit(p))` return p within 0.01 px.
+    - The А5 crop maps onto itself.
+  - `gr-sheets.test.js`: 16 ids; each `widths` equals `[w]`; `w` ≤ its source's width.
+- [ ] **Step 2:** Run the tests. Expected: FAIL.
+- [ ] **Step 3: `crops.mjs`**
+  - It writes the 16 entries into `sources.json`: `{ id, group: 'gr-sheets', src, crop, widths: [], quality }`.
+  - It writes `scripts/.preview/plans/crops.jpg`: the 16 crops as tiles.
+- [ ] **Step 4: Quality.**
+  1. Write `scripts/.preview/plans/quality-a5.png` and `quality-b5.png`. Each shows 1:1 crops of А502's / Б502's printed areas: from the PNG, and from WebP at q 74, 82 and 90.
+  2. Pick the lowest q whose digits match the PNG by eye.
+  3. Set `quality: { webp: Q, avif: Q }`.
+- [ ] **Step 5:**
+  1. Run `npm run images`: 32 files are written.
+  2. Tests PASS.
+  3. In `crops.jpg`, none of the 16 shows a sliver of the table or a cut dimension line.
+- [ ] **Step 6: Measure.** Read the printed digits' height in sheet pixels on А5 and Б5 (1:1 crops). Write it to the results note as `digitPx` per block, with each sheet's width and WebP size.
+- [ ] **Step 7:** Commit `feat(plans): the sixteen floor sheets, cropped to the building`.
+
+### Task 6: Outlines and badges (Gate A)
+
+**Files:**
+- Create:
+  - `scripts/plans/template-a.json`: the mockups' `js/data.js` → `outlines['А5']`, and `js/mock.js` → `BADGE_AT['А']`, in А5's pixels
+  - `scripts/plans/template-b.json`
+  - `scripts/plans/overrides.json`
+  - `scripts/plans/outlines.mjs`
+  - `src/data/maps/golden-residence.sheets.json` (generated)
+  - `src/data/maps/golden-residence.sheets.test.js`
+- Modify:
+  - `scripts/plans/lib.mjs` (adds `wallCentre`, ported from the mockups' `snap.mjs`, and `fitSearch`)
+  - `scripts/plans/transforms.json` (the А1 and Б1 fits)
+  - `src/data/maps/mnogofamilna.floors.json` (badges)
+
+**Interfaces, produced:**
+- **`golden-residence.sheets.json`.** Its coordinates are the **cropped** sheet's pixels, using the crop from `sources.json`, the one source:
+
+```json
+{ "А-5": { "image": "gr-sheet-a5", "width": 1700, "height": 1100, "digitPx": 8,
+           "units": { "01": { "polygons": [[[x, y], …]], "badge": [x, y] }, … } }, … }
+```
+
+  A floor's `digitPx` is its block's measured value (Task 5) × that sheet's width ÷ the 5th floor's width.
+- **Многофамилна's 8 shapes** gain `"badge": [x, y]` on their 1200 grid.
+- **`outlines.mjs [--floor А-5] [--mn]`.** Per floor:
+  - It carries the template through normalized space and the fit to sheet pixels.
+  - It moves each axis-aligned edge to its wall's centre:
+    - it searches ±12 px;
+    - it applies moves ≤ 8 px and flags bigger ones;
+    - it keeps "no wall" edges where they are.
+  - It applies `overrides.json` last: per floor and suffix, a polygon or a badge, in sheet pixels.
+  - It subtracts the crop and writes the data.
+  - It draws `scripts/.preview/plans/check-<floor>.jpg` over the **encoded** WebP: outlines 3 px, badges as pills.
+  - It writes `snap-report.txt`: every edge's offset, and one line per floor, such as `А-5: 96 edges, median 0.2 px, max applied 2.6 px, 3 no wall, 0 flagged`.
+  - `--mn` does the same for Многофамилна's typical drawing.
+
+- [ ] **Step 1: Tests**
+
+```js
+it('holds the sixteen floors, А-1 to Б-8')
+it('gives each floor the units 01–12, each with one outline and one badge')
+it('keeps every point and badge inside its sheet') // against gr-sheets.json's w × h
+it('puts each badge outside every apartment, within 160 px of its own')
+it('lets no two outlines overlap more than 6 px deep') // overlap area on a 2 px grid ÷ the longer side of the bbox intersection
+it('draws simple polygons') // ≥ 4 points, no self-crossing, area > 0
+it('gives each of Многофамилна's 8 shapes a badge')
+```
+
+- [ ] **Step 2:** Run the tests. Expected: FAIL (the file is missing).
+- [ ] **Step 3:** Implement `outlines.mjs` and the `lib.mjs` additions.
+- [ ] **Step 4: By hand, block А's template.**
+  1. Re-read А_03's top edge on А5 at 1:1 (on every floor it is 9 px off, a tracing error) and fix it in `template-a.json`.
+  2. Run `--floor` on А-2 … А-8. Expected for each: median ≤ 0.3 px, no applied edge over 3 px.
+- [ ] **Step 5: The А1 and Б1 fits.**
+  1. Run `fitSearch(template, sheet)` over s 0.985–1.015 (step 0.0005) and tx, ty −24…24 (step 0.5, normalized px), minimizing the median edge-to-wall offset.
+  2. Write the results into `transforms.json`.
+- [ ] **Step 6: By hand, block Б's template.**
+  1. Mirror А's template and fit it to Б5 with `fitSearch`.
+  2. Move each vertex onto Б5's wall centres, reading 1:1 crops.
+  3. Apply §5.6.2's terrace rule: a terrace or loggia reachable only from one apartment belongs to it.
+  4. Place the badges on Б5's corridor labels.
+  5. Save `template-b.json`.
+- [ ] **Step 7: By hand, floor 1.** Write overrides for А1's and Б1's terraces and their `11` corner, from their own sheets.
+- [ ] **Step 8: Run every floor and `--mn`.**
+  1. Iterate on the overrides until no edge is flagged, and every applied edge is ≤ 3 px except along railings (each "no wall" edge is a railing on its check sheet).
+  2. Add Многофамилна's badges at the drawing's printed labels А1–А8.
+- [ ] **Step 9:** Tests PASS. Commit `feat(plans): outlines and badges for every Golden Residence floor`.
+- [ ] **Step 10: STOP, Gate A.**
+  - Show the user:
+    - the 17 check sheets: the contact sheet `scripts/.preview/plans/check-all.jpg` and the per-floor files;
+    - the report's summary lines.
+  - Wait for their OK.
+  - A correction regenerates only the data.
+
+### Task 7: Plans per floor
+
+**Files:**
+- Modify:
+  - `src/explorer/plans.js`
+  - `src/explorer/projects/gr.plans.js`
+  - `src/explorer/projects/mn.js:93-102`
+  - `src/explorer/projects/mn.plans.js`
+  - `src/data/maps/mnogofamilna.floors.json` (`appliesTo.floors` becomes 2–9)
+  - `src/explorer/PlanStage.jsx:200,301,331,393`
+  - `src/explorer/UnitPanel.jsx:137`
+  - `src/explorer/FloorPanel.jsx`, `src/explorer/FloorSheet.jsx`
+  - `src/pages/mnogofamilna/MnBlockPage.jsx:150`, `src/pages/mnogofamilna/FloorRows.jsx`
+  - `src/pages/notfound/LostPlan.jsx:35` (takes `gr-sheet-a5`)
+  - `scripts/validate-maps.mjs`
+  - `scripts/images/sources.json` (drop `plan-a`, `plan-b`)
+- Delete: `src/data/maps/golden-residence.floors.json`, `public/img/plan-a-1200.*`, `public/img/plan-b-1200.*`
+- Test:
+  - `src/explorer/plans.test.js`
+  - `geometry.test.js:90`
+  - `PlanStage.test.jsx:146`
+  - `UnitPanel.test.jsx:151,396`
+  - `mn.test.jsx:175-206`
+  - `src/assets.test.js:13`
+  - `not-found.prerender.test.jsx:122`
+
+**Interfaces, produced:**
+
+```ts
+plansOf(project): Readonly<Record<FloorKey /* 'А-5' */, Plan>>   // an entry for every floor of the project
+Plan = { drawing: string | null, imageWidth: number, imageHeight: number, pxPerUnit: number, shapes: Shape[], areas: boolean,
+         note: string | null, digitPx: number | null, unitNumber, floorMeta, floorWord, own, className }
+Shape = { type: 'apartment', unitSuffix: string, polygons: number[][][], badge: [number, number] | null }
+```
+
+`pxPerUnit` is the drawing's pixels per grid unit. Tasks 9 and 10 pass it to `usePlanZoom`.
+
+- **Golden Residence:**
+  - `drawing` is `drawingOf(gr-sheets[image])`.
+  - `imageWidth` and `imageHeight` are the sheet's w and h.
+  - `pxPerUnit` is 1.
+  - `areas` is true; `note` is null.
+- **Многофамилна, А-2…А-9:**
+  - `mn-plan-drawing` (the 1748 WebP), on the 1200 × 618 grid; `pxPerUnit` is 1748 / 1200.
+  - `digitPx` is null: the 12 px rule is Golden Residence's.
+  - `areas` is true.
+  - `note`: „Разпределение на типов етаж (етажи 2–9) по архитектурния проект“.
+- **Многофамилна, Б-2…Б-9:**
+  - `mn-plan-line`; `pxPerUnit` is 2; `areas` is false; `className` adds `plan--line`.
+  - `note`: „Планът на блок Б с площите на стаите предстои.“
+- **А-10 and Б-10:**
+  - `drawing` is null; `shapes` is `[]`.
+  - `note`: „Планът на таванския етаж с площите на стаите предстои.“
+- **Every consumer** reads `plans[floorKey(block, floor)]`.
+
+- [ ] **Step 1: Tests**
+
+```js
+it('gives each Golden Residence floor its own sheet')
+// plans['А-5'].drawing === '/img/gr-sheet-a5-<w>.webp'; plans['А-1'] has another; 12 shapes on each
+it('gives Многофамилна's block А floors 2–9 the typical drawing and its caption')
+it('gives block Б floors 2–9 the line art without areas, and its line')
+it('gives the attic no drawing, and its line')
+// PlanStage and UnitPanel show gr-sheet-a5's drawing under floor 5; LostPlan shows gr-sheet-a5
+```
+
+- [ ] **Step 2:** Run the tests. Expected: FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** Tests PASS. Run `npm run images` (plan-a/b are dropped); the assets test PASSes.
+- [ ] **Step 5:** Commit `feat(plans): each floor on its own sheet; the attic has none`.
+
+### Task 8: The plan: outline, tint, badge, zoom
+
+**Files:**
+- Create: `src/explorer/usePlanZoom.js`, `src/explorer/usePlanZoom.test.jsx`
+- Modify:
+  - `src/explorer/PlanSvg.jsx`
+  - `src/explorer/planGeometry.js` (adds `frameUnit` and `PANEL_PLAN_1440`)
+  - `src/explorer/explorer.css` (the plan rules)
+- Test: `src/explorer/PlanSvg.test.jsx`, `geometry.test.js`, `explorer.css.test.js` (the plan rules)
+
+**Interfaces, produced:**
+
+```ts
+usePlanZoom({ fit: Box, pxPerUnit = 1, readable = null, resetKey })
+  → { box: Box, scale: number /* CSS px per drawing px */, zoomIn(), zoomOut(), fitAll(), svgRef, handlers }
+frameUnit(bbox, view: { w, h }, { margin = 24, max = 2 } = {}) → { box: Box, scale: number }
+PANEL_PLAN_1440 = { w: 800, h: 836 }   // the apartment view's plan column at 1440 × 900 (pinned in Task 10)
+```
+
+**The zoom:**
+- The minimum is the fit, and the maximum is 2 CSS px per drawing px.
+- `zoomIn` → `min(max, max(scale × 1.5, readable ?? 0))`; `zoomOut` ÷ 1.5, down to the fit.
+- The wheel zooms × 1.25 per 100 px of deltaY, around the pointer.
+- A drag over 4 px pans and swallows the click. Two pointers pinch.
+- A new `fit` keeps the level relative to the fit, and the centre as a fraction of the fit box. A new `resetKey` fits.
+
+**PlanSvg:**
+- It has no `<pattern>` and doesn't import `PALETTE`.
+- `g.u[data-status]` gets `--st` and `--tint` from CSS: free .13, reserved .16, sold .09, blocked .10, plus .08 under hover or focus.
+- `path.u-shape` is stroked `var(--st)` at 3 px, with `vector-effect: non-scaling-stroke`.
+- `text.u-label` goes.
+- **The badge,** `g.u-badge`:
+  - It sits at `shape.badge`, with `transform="translate(x y) scale(k)"`, where k is viewBox units per CSS px.
+  - It is a 28 px pill holding `unitNumber(unit)` in 14 px bold, with Task 3's grounds and text.
+- **Shapes and units that don't match:** a shape with no unit gets a 1 px `--stone` outline, no badge and no button; a unit with no shape adds nothing.
+- `.plan--line image { filter: brightness(0); opacity: .55 }`.
+
+- [ ] **Step 1: Tests**
+
+```js
+it('outlines each apartment in its status colour, 3 px on screen, with no pattern')
+it('tints free .13, reserved .16, sold .09, a little more under hover or focus') // explorer.css.test
+it('puts each number on a badge at the sheet's corridor label, and names the apartment with its status')
+it('keeps the badge the same size on screen when the plan zooms') // the viewBox halves → scale(k) halves
+it('draws an outline with no unit in grey, with no badge and no button; a unit with no outline adds nothing') // RF 3
+it('opens fitted and steps ×1.5 up to 2 CSS px per drawing px')
+it('reaches the readable scale in one „+“') // fit .8, readable 1.5 → 1.5
+it('zooms on the wheel around the pointer without scrolling the page') // preventDefault is called
+it('pans on a drag, and a drag that ends on an apartment opens nothing') // RF 5
+it('pinches with two pointers')
+it('keeps the level and the centre across sheets of different size, and fits again on a new block') // RF 5: А-5 → А-1
+it('frames every Golden Residence apartment at 1440 × 900 so its digits reach 12 px')
+// for all 192: frameUnit(bbox, PANEL_PLAN_1440).scale × digitPx ≥ 12; if a Б apartment misses, lower the margin to 12 px before touching the layout
+```
+
+- [ ] **Step 2:** Run the tests. Expected: FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** Tests PASS.
+- [ ] **Step 5:** Commit `feat(plans): outlined, badged, zoomable sheets`.
+
+### Task 9: The floor view
+
+**Files:**
+- Modify: `src/explorer/PlanStage.jsx`, `src/explorer/ExplorerDialogs.jsx`, `src/explorer/explorer.css` (`.ps`), `src/explorer/floorParam.js` (adds `floorHref`)
+- Test:
+  - `src/explorer/PlanStage.test.jsx`
+  - `explorer.css.test.js:139-264`
+  - `floorParam.test.js`
+  - `mn.test.jsx:175-206`
+  - `scripts/smoke/smoke.mjs:182-218,1259-1308`
+
+**Interfaces:**
+- Consumed:
+  - `plans[floorKey]` from Task 7;
+  - `PlanSvg` and `usePlanZoom` from Task 8.
+- Produced:
+  - `floorHref(projectId, letter, floor)` → `/projects/<projectId>/<block id>?floor=<floor>`, using `PROJECT_BLOCKS`.
+  - `PlanStage({ …today's props, blockHref = null })`. On a block route, `ExplorerDialogs` passes `blockHref = (letter, floor) => floorHref(project.id, letter, floor)`.
+
+**Layout** (mockup `2-floor.html`):
+- **Root.** `div.ps`, without `.dark`.
+- **The bar:**
+  - `button.ps__close`: „Към сградата“.
+  - `h2.ps__title`: „Блок А · <em>Етаж 5</em>“; the attic reads „Блок А · <em>Етаж 10</em> · тавански“.
+  - `p.ps__meta`:
+    1. `floorMeta` and „ · “, where there is one;
+    2. „12 апартамента: 4 свободни, 2 резервирани, 6 продадени“: free always, `—` before the data; reserved, sold and „N блокиран(и)“ only when > 0;
+    3. „ · по данни към …“ when the data is dated.
+- **`.ps__ctl`:**
+  - The block switch: buttons with `aria-pressed`. On a block route, a link to the other block's `?floor=`.
+  - The floor buttons: `role="group"` „Етаж“, one per floor, `aria-pressed` on the open one. The attic's is named „Етаж 10, тавански“.
+  - `output.sr-only[aria-live="polite"]`: „Блок А, етаж 5“.
+  - PageUp and PageDown still step.
+- **The plan, `.ps__plan.paper`:**
+  - PlanSvg in stage mode, with `usePlanZoom({ fit: [0, 0, plan.imageWidth, plan.imageHeight], pxPerUnit: plan.pxPerUnit, resetKey: block })`, so it opens fitted to the whole sheet.
+  - `.ps__zoom`: „+“ (named „Увеличете плана“), „−“ („Намалете плана“) and „Целият план“.
+  - `plan.note` sits under the plan.
+- **The side, `.ps__side`:**
+  - StatusCounts: free, reserved and sold, plus blocked when > 0.
+  - `table.utable`, with the headers „Апартамент“, „Вид“, „Обща площ“, „Статус“. Rows work as today.
+  - `p.ps__foot`, only when `plan.areas`: „Цифрите в стаите на плана са площите им в м² по архитектурния проект; увеличете с +, за да ги прочетете отблизо.“
+- **No drawing** (`drawing === null`): no PlanSvg. `.ps__plan` holds the note, and the side spans the width.
+- **Removed:** the Inspector, the stepper and `.ps__hint`.
+- **Motion and loading:**
+  - `morph()` animates to the floor view's computed background.
+  - Once the sheet loads, the floors above and below prefetch (`new Image().src`).
+- **Phones (≤ 900 px):**
+  - the plan full width under the bar;
+  - the table below it;
+  - the floor buttons scroll sideways.
+
+- [ ] **Step 1: Tests**
+
+```js
+it('names the floor and counts it: „12 апартамента: 4 свободни, 2 резервирани, 6 продадени“')
+it('counts a blocked apartment, „1 блокиран“')
+it('offers floors 1–8 as buttons, the open one pressed; a click and PageUp/PageDown move')
+it('names the attic „Етаж 10, тавански“') // Многофамилна
+it('switches block in place on the project page, and links to /projects/golden-residence/block-b?floor=5 on block А's page')
+it('shows the floor's own sheet with three zoom buttons')
+it('lists „Апартамент“, „Вид“, „Обща площ“, „Статус“, and a row opens its apartment')
+it('says what the digits are, only under a drawing that prints them')
+it('shows the attic's counts and table with its line, and no drawing') // RF 4
+it('shows block Б's line art with its line') // Многофамилна Б-5
+it('is light, and sets the sheet on paper in the dark theme') // no .dark; .ps__plan.paper
+// floorParam.test.js: floorHref('mnogofamilna-sgrada', 'Б', 10) === '/projects/mnogofamilna-sgrada/block-b?floor=10'
+// kept: the focus timing, Escape and the trap, covered/inert, the afterimage, the crossfade
+```
+
+- [ ] **Step 2:** Run the tests. Expected: FAIL.
+- [ ] **Step 3:** Implement, and update smoke's selectors.
+- [ ] **Step 4: Verify**
+  1. Tests PASS.
+  2. `npm run build && npm run smoke` → PASS.
+  3. `node scripts/sweep/lightness.mjs --route "/projects/golden-residence/block-a?floor=5"` → `.ps` passes.
+  4. **The yellow outline (§5.7).** Open a floor with a reserved apartment, fitted and zoomed, and check that its outline reads on the sheet's pastel rooms. If it doesn't, add the fallback halo under every outline: a 1 px `rgba(23, 20, 15, .45)` stroke. Note the result in the results note.
+- [ ] **Step 5:** Commit `feat(explorer): the floor view on its own sheet, light`.
+
+### Task 10: The apartment view
+
+**Files:**
+- Modify: `src/explorer/UnitPanel.jsx`, `src/explorer/explorer.css` (`.up`)
+- Test: `src/explorer/UnitPanel.test.jsx`, `explorer.css.test.js`, `mn.engine.test.jsx:142-185`
+
+**Layout** (mockup `3-apartment.html`):
+- **Root.** `div.up`, without `.dark`; scrim `rgba(40, 34, 26, .38)`.
+- **The plan, `.up__l.paper`:**
+  - PlanSvg in crop mode with `usePlanZoom({ fit: frameUnit(shape.bbox, measured).box, pxPerUnit: plan.pxPerUnit, readable: plan.digitPx ? 12 / plan.digitPx : null, resetKey: unit.id })`.
+  - The sheet is veiled outside the apartment: `path.u-veil`, even-odd, `var(--onyx)` at .72.
+  - Only the open apartment is outlined (no tint) and badged.
+  - `.up__zoom`: „+“, „−“, „Целият апартамент“.
+  - `.up__cap`:
+    - Golden Residence: „Разпределение по архитектурния проект, блок А, етаж 5. Цифрите в стаите са площите им в м².“
+    - Многофамилна: `plan.note`.
+    - No drawing: the note alone.
+  - Многофамилна's own plans keep their switch.
+- **The facts, `.up__r`:**
+  - `p.up__id`: „А <em>502</em>“ and the StatusChip.
+  - `p.up__sub`: „Блок А · Етаж 5 · Тристаен“, plus „ · Изложение: …“ where given.
+  - `dl.up__dl`: Обща площ (large), Застроена площ, then Идеални части and Цена where given.
+  - `.up__date` and `.up__note`.
+- **Actions,** where today's ACTIONS offers the inquiry:
+  - the Button „Изпратете запитване за А 502“ (`onInquire`, unchanged);
+  - `a.up__call[href="tel:…"]`: „Обадете се: +359 887 886 166“, from `PRIMARY_PHONE`.
+
+  Previous and next work as today.
+- **Sizes:**
+  - At 1440 × 900 the plan column is at least `PANEL_PLAN_1440`.
+  - On phones the view is full-screen: the plan first, fitted to the apartment's width, then the facts, then a sticky inquiry.
+
+- [ ] **Step 1: Tests**
+
+```js
+it('shows the apartment on its floor's sheet, the rest veiled, outlined in its status colour without a tint')
+it('opens framed so the digits reach 12 px at 1440 × 900') // ResizeObserver stub 800 × 836: scale × digitPx ≥ 12
+it('reaches 12 px digits in one „+“ at 390 px') // stub 366 × 420
+it('captions the plan „Разпределение по архитектурния проект, блок А, етаж 5. Цифрите в стаите са площите им в м².“')
+it('gives „Блок А · Етаж 5 · Тристаен“, Обща площ, Застроена площ and Идеални части from the sheet')
+it('offers „Изпратете запитване за А 502“ and „Обадете се: +359 887 886 166“ for a free apartment, and neither for a blocked one')
+it('shows an attic apartment's facts and the line, with no plan') // RF 4
+it('is light, and sets the sheet on paper in the dark theme')
+// explorer.css.test: at 1440 × 900, the .up grid gives the plan column at least 800 × 836
+```
+
+- [ ] **Step 2:** Run the tests. Expected: FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4: Verify**
+  1. Tests PASS.
+  2. `node scripts/sweep/lightness.mjs --route "/projects/golden-residence/block-a?floor=5&unit=А%20502"` → `.up` passes.
+- [ ] **Step 5:** Commit `feat(explorer): the apartment view, light and readable`.
+
+### Task 11: The floor list
+
+**Files:**
+- Create:
+  - `src/explorer/FloorList.jsx`, `src/explorer/floorList.css`, `src/explorer/FloorList.test.jsx`
+  - `src/explorer/TypeCounts.jsx`: moved from `MnBlocks.jsx:41`; `MnBlocks.jsx` and `MnBuilding.jsx:9` import it from here
+- Modify:
+  - `src/explorer/projects/gr.js`, `src/explorer/projects/mn.js` (add `perFloor`, 12 and 8, if absent)
+  - `src/pages/mnogofamilna/MnBlocks.jsx`, `src/pages/mnogofamilna/MnBuilding.jsx:9` (import `TypeCounts` from its new place)
+
+**Interfaces:**
+- Consumed: `floorHref` (Task 9); `useHotFloor`'s return value.
+- Produced:
+
+```
+FloorList({ project, model, block, onOpen = null, hotState = null })
+// a.flr[href=floorHref(project.id, block, floor)][data-k="А-5"], top floor first (GR 8→1, MN 10→2), each holding:
+//   span.flr__n „Етаж 5“ (its own text; the attic adds small „тавански“)
+//   span.flr__units „12 апартамента“
+//   span.flr__bar (one i per status present, flex = its count)
+//   span.flr__words
+//   span.flr__go „Вижте етажа“
+// a plain click, with onOpen set: preventDefault, then onOpen(block, floor, { opener: row })
+// pointerenter / focus → hotState.setHot(key, 'mouse' | 'kbd')
+```
+
+**The words,** through `statusWord`:
+- „4 свободни · 2 резервирани · 6 продадени“;
+- „няма свободни“ when none is free;
+- „1 блокиран“ when > 0;
+- before the data, „— свободни“ and an empty bar.
+
+- [ ] **Step 1: Tests**
+
+```js
+it('lists block А's floors 8 to 1, each a link to /projects/golden-residence/block-a?floor=N')
+it('says each floor in words, „няма свободни“ when none is free, and counts blocked')
+it('splits the bar by status, in proportion')
+it('reads „—“ before the data, never 0, and keeps every row a link') // RF 2
+it('opens in place with onOpen, and leaves the link to the browser without it')
+it('names the attic „Етаж 10“, with „тавански“')
+it('keeps „Етаж 3“ as the label's own text') // getAllByText(/^етаж 3$/i)[0] is span.flr__n (the contract's finder)
+it('lights its band through hotState, and shows the band's hot floor') // .is-hot
+```
+
+- [ ] **Step 2:** Run the tests. Expected: FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** Tests PASS.
+- [ ] **Step 5:** Commit `feat(explorer): a floor list`.
+
+### Task 12: Screen 1 on Golden Residence
+
+**Files:**
+- Create: `src/explorer/FloorPicker.jsx`, `src/explorer/floorPicker.css`, `src/explorer/FloorPicker.test.jsx`
+- Modify:
+  - `src/explorer/Facade.jsx`, `src/explorer/FacadeRails.jsx`
+  - `src/explorer/explorer.css` (the facade on paper)
+  - `src/explorer/ExplorerSection.jsx`
+  - `src/explorer/ExplorerDialogs.jsx:63-66,137-164` (focus goes back to the row)
+  - `src/explorer/ExplorerContext.jsx` (the rail's focus becomes the row's)
+  - `src/explorer/surfaces.js`
+  - `src/explorer/BlockPage.jsx`
+  - `src/routes/golden-residence.jsx:50-58`
+  - `src/pages/golden-residence/ParkingSection.jsx` and `gr.css` (`.blk__name` moves here from `blockGrid.css:28-34`)
+- Delete:
+  - `src/pages/golden-residence/BlocksSection.jsx`
+  - `src/explorer/FacadeSurfaces.jsx`, `FloorPanel.jsx`, `FloorSheet.jsx`, with their tests
+  - `gr.css` 317-350, 411-424 and 554-555
+- Test:
+  - `ExplorerSection.test.jsx`
+  - `Facade.test.jsx`, `Facade.motion.test.jsx`
+  - `gr.test.jsx:166-210,349`
+  - `gr.prerender.test.jsx:50,106,120`
+  - `gr.css.test.js:136-153`
+  - `BlockPage.test.jsx`
+  - the surfaces and loadSurfaces tests
+  - `teaser.test.jsx`
+  - `scripts/smoke/smoke.mjs:281-309,1416-1434`
+
+**Interfaces, produced:**
+
+```
+FloorPicker({ initialBlock = 'А', routeBlock = null, facade = 'full' })   // reads { project, model, openFloor } from useExplorer()
+// div.fp
+//   div.fp__tabs[role=group][aria-label="Блок"]: buttons „Блок А“ + „42 свободни“ with aria-pressed;
+//     on a block route, the other block is a Link to its page
+//   p.fp__types: TypeCounts, „56 двустайни · 32 тристайни · 8 ателиета“; „— …“ before the data
+//   div.fp__grid: Facade + FloorList, sharing one useHotFloor
+Facade({ project, model, mode, block, caption, hotState, onOpenFloor })
+// 'full' and 'block':
+//   the other block sits under a paper veil (.7)
+//   the selected block's bands: hover → hot; click → onOpenFloor(block, floor)
+//   the hot band: brass at .22, with a 2 px brass edge
+//   floor numbers beside the bands
+//   the whole facade is aria-hidden, with no tab stops
+// 'compact' (Home): rails with counts and the caption, as today, on paper
+```
+
+**ExplorerSection:**
+- `h2` „Изберете <em>етаж</em>“.
+- `p.lead`: „Изберете блок, после етаж: ще видите плана на етажа с всеки апартамент и площите на стаите. Наличността е от таблиците на КСМ Строй.“
+- Then the legend, StaleNotice and ViewTabs.
+- `#ex-visual` holds FloorPicker; `#ex-list` holds UnitList, light.
+
+**The page:**
+- Golden Residence's order: top, explorer, sgradata, galeriya, garazhi, kontakti.
+- On phones: the tabs, then the selected block's half of the facade as a short strip, then the rows.
+
+- [ ] **Step 1: Tests**
+
+```js
+it('heads the section „Изберете етаж“, with the help line and the legend')
+it('offers the blocks with their free counts, „— свободни“ before the data, and the selected block's room types')
+it('veils the other block and lists the selected block's floors')
+it('opens a floor in place from its row, and gives focus back to that row on close')
+it('lights a row's band and the band's row')
+it('shows the fallback's counts and the stale notice when a block's sheet failed') // RF 2
+it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
+// gr.test.jsx: the order ['top','explorer','sgradata','galeriya','garazhi','kontakti']; nothing of the squares (.bgrid, „Два блока“)
+// BlockPage.test.jsx: block А's page links „Блок Б“ to /projects/golden-residence/block-b
+// teaser.test.jsx: unchanged, and green
+```
+
+- [ ] **Step 2:** Run the tests. Expected: FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4: Verify**
+  1. Tests PASS.
+  2. `npx vitest run tests/contracts` → PASS.
+  3. `npm run build && npm run smoke` → PASS.
+- [ ] **Step 5:** Commit `feat(gr): pick a floor from a list beside the facade`.
+
+### Task 13: Day openings for Golden Residence and Home (Gate B)
+
+**Files:**
+- Modify:
+  - `scripts/images/sources.json` (adds `mn-day`); generated: `public/img/mn-day-*`, its share image, `src/data/images/mn-day.json`
+  - `src/pages/golden-residence/GrHero.jsx`; `gr.css:37-78,482,558-609`
+  - `src/pages/home/SplitHero.jsx`; `home.css:119-173,917-920,1084-1118`
+- Test:
+  - `gr.css.test.js:64,81`
+  - `gr.prerender.test.jsx:136`
+  - `home.prerender.test.jsx:77`
+  - `home.css.test.js:134,172,229`
+  - `lightIslands.test.jsx` (`.grhero`, `.hero`)
+
+**The `mn-day` entry:**
+
+```json
+{ "id": "mn-day", "group": "mn-day", "src": "src/assets/продажби/project 1/2_page-0001.jpg",
+  "crop": { "left": 0, "top": 57, "width": 2481, "height": 1485 },
+  "widths": [640, 1024, 1600, 2048, 2481],
+  "og": { "left": 40, "top": 112, "width": 2400, "height": 1260 } }
+```
+
+**GrHero:**
+- `section.grhero#top`.
+- `gr-cornerView`, `priority`, `sizes="100vw"`, `object-position: 62% 38%`.
+- The wash: `linear-gradient(90deg, onyx 97 % at 0 %, 93 % at 30 %, 55 % at 46 %, transparent at 60 %)`, each stop written `color-mix(in srgb, var(--onyx) N%, transparent)`, so the dark theme gets its own.
+- On phones, the text sits below the picture.
+- Buttons: „Вижте свободните апартаменти“ (↓, `#explorer`) and „Запитване“ (`#zapitvane`).
+
+**SplitHero:**
+- The Golden Residence half: `gr-cornerView`, `priority`, and the same wash. `home.css` and `gr.css` keep one shade, so the move from Home into the hero stays seamless.
+- The Многофамилна half: `mn-day`, eager, low priority.
+- No `.dark`.
+
+- [ ] **Step 1: Tests**
+  - `gr.css.test`:
+    - 'washes the picture light under the text, with the theme's ground';
+    - 'keeps Home's shade equal to the hero's' (the kept rule).
+  - Prerender:
+    - Golden Residence's first `<img>` is gr-cornerView, with fetchpriority high.
+    - Home's is gr-cornerView, high; the Многофамилна half is mn-day, low.
+  - lightIslands: neither section carries `dark`.
+- [ ] **Step 2:** Run the tests. Expected: FAIL.
+- [ ] **Step 3:** Implement. `npm run images` writes mn-day's 10 files and `mn-day-og.jpg`.
+- [ ] **Step 4: Verify**
+  1. Tests PASS.
+  2. `npm run build && npm run check:dist` → OK.
+  3. `MSYS_NO_PATHCONV=1 npm run perf -- / /projects/golden-residence` → within the LCP rule. If a route misses it:
+     1. add an encoded entry `gr-day` from `C:/ksm-stroy/golden-residence/public/images/gallery/cornerView-2222.webp`, with widths [800, 1200, 1600, 2222];
+     2. use it in both openings;
+     3. measure again.
+  4. `node scripts/sweep/lightness.mjs --route / --route /projects/golden-residence` → both openings pass.
+- [ ] **Step 5:** Commit `feat(gr, home): day openings`.
+- [ ] **Step 6: STOP, Gate B.** Golden Residence is complete.
+  - Show the user screenshots at 1440 × 900 and 390 × 844, in light and dark:
+    - Golden Residence's opening;
+    - „Изберете етаж“;
+    - the floor view of А5, fitted and zoomed;
+    - the view of А 502.
+  - Give them the local look: `npm run build`, then `node scripts/smoke/static-server.mjs build/client 4400`.
+  - Wait for their OK before Task 14.
+
+### Task 14: Многофамилна's page
+
+**Files:**
+- Modify:
+  - `src/pages/mnogofamilna/MnHero.jsx`, `MnBlocks.jsx`
+  - `MnBuilding.jsx:70-75`, `MnGallery.jsx:23-40`
+  - `mn.css:256-277` (the night grade goes)
+  - `src/explorer/projects/mn.js:29-92` (the facade)
+  - `src/explorer/blockFacade.jsx`
+  - `src/pages/mnogofamilna/mn-facade.css` (the lights go; `mn.js` imports it)
+  - `src/routes/mnogofamilna.jsx:50,56-63`, `src/routes/mnogofamilna-block.jsx:32`
+  - `src/pages/projects/buildings.js` (`explorer: '#explorer'`)
+  - `scripts/images/sources.json` (drop `mn-dusk-off`)
+  - `package.json` (drop the `mn-lights-off` script)
+- Delete:
+  - `src/explorer/FacadeLights.jsx` with its test
+  - `src/explorer/BlockGrid.jsx` and `blockGrid.css`, with their tests
+  - `scripts/images/mn-lights-off.mjs` and `.test.mjs`
+  - `public/img/mn-dusk-off-*`
+- Test:
+  - `mn.prerender.test.jsx:86,97,123,142,155-198,209,243`
+  - `mn.test.jsx:107,116,445`
+  - `mn.motion.test.jsx:93`
+  - `mn.css.test.js:43,71,106-139,155,187,201,227,240,249`
+  - `mn.engine.test.jsx` (205+ goes with BlockGrid)
+  - `src/routes.test.jsx:72-75`
+  - `mn-block.prerender.test.jsx:143`
+  - `lightIslands.test.jsx` (`.mnx`)
+
+**MnHero:**
+- `section.mnhero#top`.
+- `mn-day`, `priority`, `sizes="100vw"`, with the Golden Residence wash.
+- Today's title and facts.
+- Buttons: „Вижте свободните апартаменти“ → `#explorer`, and „Запитване“ → `#zapitvane`.
+
+**MnBlocks:**
+- `section.explorer.mnb#explorer`.
+- The head as in Task 12, without ViewTabs.
+- „по данни към 01.12.2025“ under the tabs.
+- `FloorPicker`, with rows 10 → 2.
+
+**The facade:**
+- `picture: mn-front`, laid in the dusk render's box (1200 × 732.5 at y 56.2) with `object-fit: fill`. They are one camera, 0.4 % apart in aspect.
+- No `lit`, `litArt`, `art`, `Lights` or `priority`.
+
+**Share image:** `mn-day` on the page and both block pages.
+
+- [ ] **Step 1: Tests**
+  - The order is `['top','explorer','spisak','sgradata','galeriya','kontakti']`.
+  - The hero's `<img>` is mn-day, with fetchpriority high. The facade's is mn-front, not high.
+  - No lit band; no `mn-night` class.
+  - MnBlocks has floor rows 10 → 2 and no squares.
+  - The share image is `mn-day-og.jpg` on the page and both block pages.
+  - No `.dark`.
+- [ ] **Step 2:** Run the tests. Expected: FAIL.
+- [ ] **Step 3:** Implement, then run `npm run images` (mn-dusk-off's files go; the assets test PASSes).
+- [ ] **Step 4: Verify**
+  1. Tests PASS.
+  2. `npm run build && npm run check:dist` → OK.
+  3. `MSYS_NO_PATHCONV=1 npm run perf -- /projects/mnogofamilna-sgrada /projects/mnogofamilna-sgrada/block-a` → within the LCP rule.
+  4. `node scripts/sweep/lightness.mjs --route /projects/mnogofamilna-sgrada` → passes.
+  5. A 1440 px screenshot of `#explorer` shows each band on its floor of mn-front.
+- [ ] **Step 5:** Commit `feat(mn): day hero; pick a floor beside the day facade`.
+
+### Task 15: Многофамилна's block pages
+
+**Files:**
+- Modify:
+  - `src/pages/mnogofamilna/MnBlockPage.jsx:134-230`: `Floors` becomes `<FloorPicker routeBlock={block} facade="block" />`
+  - `mn-block.css` (185-207 and 289-295 go)
+  - `src/explorer/PlanSvg.jsx` and `planModes.js` (`mini` goes)
+- Delete: `src/pages/mnogofamilna/FloorRows.jsx`, with its tests
+- Test:
+  - `mn-block.prerender.test.jsx:115,143`
+  - `mn-block.test.jsx:150`
+  - `mn-block.motion.test.jsx:192,204`
+  - `PlanSvg.test.jsx` (the mini cases go)
+
+- [ ] **Step 1: Tests**
+  - 'runs floors 10 to 2 as rows, the attic named': 9 `a.flr`; the first reads „Етаж 10“ with „тавански“.
+  - 'opens a row's floor with the floor view's plain fade': no `fromRect`.
+  - 'links „Блок Б“ to its page'.
+  - `?view=list` renders the floor picker, and no list (correction 6).
+- [ ] **Step 2:** Run the tests. Expected: FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** Tests PASS; `npm run build && npm run smoke` → PASS.
+- [ ] **Step 5:** Commit `feat(mn): block pages share the floor list`.
+
+### Task 16: Продажби
+
+**Files:**
+- Create: `src/pages/projects/projects.clicks.test.jsx` (through `tests/contracts/site.jsx`'s `renderSiteAt`)
+- Modify:
+  - `src/pages/projects/Gateway.jsx`, `FloorLedger.jsx`, the FreeList styles
+  - `projects.css:18-82,171-179,192-328,476-493`
+- Test:
+  - `projects.test.jsx:34,75-95`
+  - `FloorLedger.test.jsx`
+  - `projects.prerender.test.jsx:46,57,78`
+  - `projects.hydration.test.jsx:64`
+  - `projects.css.test.js`
+  - `scripts/smoke/smoke.mjs:315-319,1318-1343`
+
+**Gateway:**
+- `article.gw__half`, without `.dark`.
+- The picture: gr-cornerView with `priority`; mn-day eager.
+- Below the picture, on paper: the text, the free count, and „Вижте етажите“ → `page + explorer`.
+
+**FloorLedger:**
+- The building toggle stays as today.
+- One `FloorList` per block, with no `onOpen`: rows are links to the block pages.
+- On phones, the blocks become tabs: „Блок А“, „Блок Б“.
+
+**FreeList:** light.
+
+- [ ] **Step 1: Tests**
+  - 'links each floor to its block page': `/projects/golden-residence/block-a?floor=5`.
+  - 'an apartment is two clicks from /projects': a row → block А's page with floor 5 open → a unit → the apartment view.
+  - The gateway's pictures are gr-cornerView and mn-day; no `.dark`.
+  - The CSS test: phones show the blocks as tabs.
+- [ ] **Step 2:** Run the tests. Expected: FAIL.
+- [ ] **Step 3:** Implement, and update smoke's pins.
+- [ ] **Step 4: Verify**
+  1. Tests PASS.
+  2. `npm run build && npm run smoke` → PASS.
+  3. `node scripts/sweep/lightness.mjs --route /projects` → passes.
+  4. `MSYS_NO_PATHCONV=1 npm run perf -- /projects` → within the LCP rule.
+- [ ] **Step 5:** Commit `feat(projects): light gateway; floor rows link to their floors`.
+
+### Task 17: Home's sections
+
+**Files:**
+- Create: `src/pages/home/home.clicks.test.jsx`
+- Modify:
+  - `src/pages/home/ServicesSection.jsx:81`, `WorksSection.jsx:195`, `TeaserSection.jsx`
+  - `home.css:432-488,673,799`
+- Test: `lightIslands.test.jsx` (`.svc__cols`, `.works__media`), `home.css.test.js`, `teaser.test.jsx`
+
+**The sections:**
+- **Services:** no `.dark`; the photographs framed, with no `brightness` and no darkening `::after`; ink text.
+- **Works:** no `.dark`; the captions under the covers.
+- **The teaser:** the compact facade on paper.
+
+- [ ] **Step 1: Tests**
+  - No dark section.
+  - 'an apartment is two clicks from Home': a teaser floor → Golden Residence's page with `?floor=А-5` and the floor view open → a unit → the apartment view.
+- [ ] **Step 2:** Run the tests. Expected: FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** Tests PASS; `node scripts/sweep/lightness.mjs --route /` → passes.
+- [ ] **Step 5:** Commit `feat(home): light services and works`.
+
+### Task 18: За нас, Контакти, 404, the grain, the last night render
+
+**Files:**
+- Modify:
+  - `src/pages/about/Wall.jsx:92`; `about.css:71-73,86-92,132-139`
+  - `src/pages/contact/ContactInquiry.jsx:145-159,320`; `contact.css:148-197`
+  - `src/pages/notfound/LostPlan.jsx`; `notfound.css:40,67,82`
+  - `src/styles/shell.css:543-551` (the grain shows only under `[data-theme="dark"]`)
+  - `scripts/images/sources.json` (drop `mn-dusk`)
+- Delete: `public/img/mn-dusk-*` (its share image included), `src/data/images/mn-night.json`
+- Test:
+  - `about.prerender.test.jsx:49,65`
+  - `contact.css.test.js`
+  - `contact.prerender.test.jsx:130`
+  - `notfound.css.test.js:84,109,124`
+  - `not-found.prerender.test.jsx:122`
+  - `lightIslands.test.jsx`, rewritten: 'no section of a real page is a dark island; VideoBand keeps its own'
+  - the grain tests: `root.test.jsx:491`, `shell.test.jsx:300-323`
+
+**The pages:**
+- **The wall:**
+  - No `.dark`.
+  - The photographs at full brightness, under a light veil: a radial `color-mix(in srgb, var(--onyx) 62%, transparent)`, tuned until the lightness check passes.
+  - The motto in ink.
+- **Контакти:**
+  - No `.dark`.
+  - The plates show gr-cornerView and mn-day.
+  - The strips have no `brightness`.
+- **404:**
+  - The А5 sheet on paper, at full opacity (`.lost__drawing`).
+  - Ink text.
+- **The grain:** only in the dark theme.
+
+- [ ] **Step 1: Tests**
+
+```js
+it('shows the wall light: no .dark, no brightness under 1, the motto in ink') // about.prerender + about.css.test
+it('shows Golden Residence and Многофамилна by day on the contact plates') // contact.prerender:130 → gr-cornerView, mn-day
+it('draws the 404's plan from the А5 sheet, at full opacity') // not-found.prerender:122, notfound.css.test
+it('shows the grain only in the dark theme') // shell.css: .grain sits under [data-theme="dark"]
+it('no section of a real page is a dark island; VideoBand keeps its own') // lightIslands.test.jsx
+```
+
+- [ ] **Step 2:** Run them. Expected: FAIL.
+- [ ] **Step 3:** Implement, then run `npm run images`.
+- [ ] **Step 4:** Tests PASS; `node scripts/sweep/lightness.mjs --route /about --route /contact --route /404` → passes.
+- [ ] **Step 5:** Commit `feat(about, contact, 404): light; the night renders retire`.
+
+### Task 19: Acceptance (Gate C)
+
+- [ ] **Tests and lint:**
+  - `npx vitest run --maxWorkers=2` and `npm run lint` → green.
+  - `npx vitest run tests/contracts` → green.
+- [ ] **Budgets:** `npm run build && npm run check:dist` → OK on all 13 routes. Put the table into the results note, beside Task 1's.
+- [ ] **Smoke:** `npm run smoke` → PASS.
+- [ ] **Lightness:**
+  - `node scripts/sweep/lightness.mjs` → `lightness: PASS`: light; 390 and 1440 px; the 13 routes and the two dialog addresses.
+  - `--theme dark` runs without errors; it is not gated.
+- [ ] **Layout:** `node scripts/sweep/sweep.mjs --base http://127.0.0.1:4400 --theme both` → no problems.
+- [ ] **Digits.**
+  - In Chrome at 1440 × 900, open `?floor=5&unit=…` on their block pages for А 502, А 510, А 111, Б 502 and Б 510.
+  - For each, the apartment view's scale × `digitPx` is ≥ 12; read the scale from `svg.getScreenCTM().a`.
+  - At 390 × 844, the same holds after one „+“.
+- [ ] **LCP:** `MSYS_NO_PATHCONV=1 npm run perf -- <Task 1's 8 routes>` → each within the LCP rule. Put the numbers into the results note.
+- [ ] **No squares:** the built HTML has no `bgrid`, no „Два блока“ and no `fr__c`.
+- [ ] **Results note:**
+  - the budgets, and LCP before and after;
+  - the sheets' sizes;
+  - the check sheets' path;
+  - the open items: Q2 and Q3, and that the brochure render shows a white facade while the front render shows a grey one, for KSM to confirm.
+- [ ] **STOP, Gate C.**
+  - Give the user the local review command and the screens to check: every route, in light and dark, at 390 and 1440 px.
+  - Nothing is pushed.
