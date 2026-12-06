@@ -117,7 +117,7 @@ The user agreed to every proposal in Claude's reply ("yes, I agree with all list
 
 - **A. Day photographs in both themes (the default until the user answers).**
   - One image per section, and preloads that don't depend on the theme: one hero request per visit, with no JS on the light path.
-  - The night renders and FacadeLights' lit-floor effect retire, which frees first-load bytes.
+  - The night renders and FacadeLights' lit-floor effect (Многофамилна's facade) retire, which frees first-load bytes on its pages.
   - The dark theme keeps its dark grounds and type.
 - **B. Night renders in the dark theme.**
   - Keeps v2's night look for dark visitors.
@@ -174,9 +174,13 @@ The user agreed to every proposal in Claude's reply ("yes, I agree with all list
     - Each row links to its floor on its block page (`/projects/golden-residence/block-a?floor=5`), which opens the floor view.
     - On a phone the two blocks become tabs.
   - **FreeList** stays, in light.
-- **Home.** SplitHero's two halves show day photographs, and each links to its project. The header's Продажби is one click from every floor list.
+- **Home.**
+  - SplitHero's two halves show day photographs, and each links to its project.
+  - The teaser „Golden Residence, етаж по етаж“ (`pages/home/TeaserSection.jsx`) stays (my call). Its compact facade (`facade-cut`) moves onto paper; its per-floor free counts, live caption and two ways in („Визуално“, „По критерии“) are kept.
+  - A floor clicked in the teaser opens that floor on the Golden Residence page (`?floor=А-5`, as today).
+  - The header's Продажби is one click from every floor list.
 - **Clicks:**
-  - from Home: project (1) → a row's „Вижте етажа“ (2; the hero's button only scrolls) → apartment (3);
+  - from Home: a floor in the teaser (1) → apartment (2); or project (1) → a row's „Вижте етажа“ (2; the hero's button only scrolls) → apartment (3);
   - from `/projects`: row (1) → apartment (2).
 
 ### 5.3 „Изберете етаж“: screen 1 (ExplorerSection, MnBlocks, the block pages)
@@ -314,10 +318,17 @@ Mockup: `3-apartment.html?b=А&f=5&a=02`, `shots/3-apartment.png`.
   - **One typical floor:** `building-all-floors-architecture.png` (1748 × 900; image id `mn-plan-drawing`). It is the architect's colour drawing of block А, with every room's area as Б (gross) and Н (net). Its apartments are labelled А1–А8, and its кота is +3.52: етаж 2, the first floor of apartments.
   - **17 apartments' own plans:** `own` in `mn.plans.js`.
   - No per-floor sheets, and no drawing of block Б, which mirrors А.
-- **Block А.** The floor view and the apartment view show `mn-plan-drawing`, with outlines and badges as in §5.4–5.5, captioned „Разпределение на типов етаж по архитектурния проект“, never as a particular floor. An apartment with its own plan shows that plan in the apartment view.
-- **Block Б**, until KSM answers Q2:
+- **Which floors the typical drawing describes.** The areas the site already shows (`src/data/mnogofamilna/snapshot.js`) answer this:
+  - **Floors 2–9:** every apartment has the same built area, in both blocks: 58,32 · 63,14 · 79,63 · 57,42 · 93,12 · 92,00 · 92,00 · 58,32 m². The typical drawing holds for these floors.
+  - **Floor 10, the attic:** every apartment is smaller: 55,00 · 60,03 · 76,52 · 54,34 · 88,42 · 68,89 · 68,89 · 55,00 m². Its 06 and 07 apartments are about 23 m² smaller. No drawing we have shows the attic.
+- **Block А, floors 2–9.** The floor view and the apartment view show `mn-plan-drawing`, with outlines and badges as in §5.4–5.5, captioned „Разпределение на типов етаж (етажи 2–9) по архитектурния проект“. An apartment with its own plan shows that plan in the apartment view.
+- **Block Б, floors 2–9**, until KSM answers Q2:
   - an apartment with its own plan shows that plan;
-  - otherwise the floor and apartment views use today's line art (`mn-plan-line`), restyled light, without areas, with a line saying the plan with room areas is on its way.
+  - otherwise the floor and apartment views use today's line art (`mn-plan-line`), placed as v2 places it for block Б, restyled light, without areas, with a line saying the plan with room areas is on its way.
+- **Floor 10, both blocks: no plan in either view.** The typical drawing there would be exactly the fake data the client ruled out.
+  - The floor view puts the counts and the table where the plan would be, with the line „Планът на таванския етаж с площите на стаите предстои.“
+  - The apartment view shows its facts and actions, with the same line.
+  - `mnogofamilna.floors.json` applies the typical floor to floors 2–10 today; it now applies to 2–9 only.
 - This replaces rulings PF4 and PF5 for block А.
 
 ### 5.7 Status colours
@@ -344,7 +355,8 @@ The last column applies to both themes under §4.4 A.
 | Home, services | `pages/home/ServicesSection.jsx` | photographs under dark | a light section, photographs framed, ink text |
 | Home, works | `pages/home/WorksSection.jsx` | covers under dark | a light section, covers with their captions off the photograph |
 | GR hero | `pages/golden-residence/GrHero.jsx` | `gr-dusk` | `gr-cornerView` (2222 px), with a light wash under the text (mockup) |
-| GR and MN facades | `explorer/FacadeLights.jsx`, Facade | night render and lit floors | GR `facade-cut` (day); MN `mn-front` (day, 1352 px) fitted to its facade map; FacadeLights retires |
+| GR facade (explorer, block pages, Home's teaser) | `explorer/Facade.jsx` | `facade-cut` (day, cut out) on a dark island | the same picture on paper |
+| MN facade (page, block pages) | `explorer/FacadeLights.jsx`, Facade | `mn-dusk-off` night render with lit floors (`mn-dusk`) | `mn-front` (day, 1352 px) fitted to its facade map; FacadeLights retires |
 | MN hero | `pages/mnogofamilna/MnHero.jsx` | night | the day render `project 1/2_page-0001.jpg` (2481 × 1755, its caption strip cropped off), as a new image entry |
 | Продажби, gateway | `pages/projects/Gateway.jsx` | `gr-dusk`, `mn-dusk` | the two day renders |
 | За нас, the wall | `pages/about/Wall.jsx` | darkened photographs | the same photographs under a light veil, the motto in ink |
@@ -361,7 +373,7 @@ The last column applies to both themes under §4.4 A.
 
 - **Removed from first-load JS:**
   - the squares (BlockGrid in BlocksSection and MnBlocks, and FloorLedger's squares);
-  - FacadeLights and the night pictures' code paths (§4.4 A);
+  - FacadeLights and the night pictures' code paths on Многофамилна's pages (§4.4 A);
   - the mini plans in Многофамилна's FloorRows.
 - **Added:** the header's links (on every route), the floor list and the light facade's markup.
 - **First task.** Measure every route's room with the links in place (`npm run build && npm run check:dist`). If a route lacks room, the bytes come from the removals (on project pages) or from dead shell code. `MIN_ROOM` and the caps are not lowered without the user's OK.
@@ -376,6 +388,7 @@ The last column applies to both themes under §4.4 A.
 | Diptych §9, §14 | one typical plan per block for all floors | each floor's own sheet (§5.6) |
 | Diptych §1(5), §7 | status as colour plus pattern on plans and grids; pattern fills | on plans: outline, tint and badge; glyph and word in chips, tables and accessible names; no squares |
 | M3 rulings PF4, PF5 | Многофамилна's line art and the quieter `plan--mn` | for block А, `mn-plan-drawing` (§5.6.4) |
+| M3: Многофамилна's typical floor serves floors 2–10 | `mnogofamilna.floors.json` | floors 2–9 only; the attic shows no plan (§5.6.4) |
 | Reserved in orange (#E9953F, #B0621A, polish §5's #C06E1C) | reserved shown in orange | yellow (§5.7) |
 
 The pinned CSS tests follow these changes: they are rewritten to the new rules.
@@ -386,9 +399,9 @@ The pinned CSS tests follow these changes: they are rewritten to the new rules.
    - An automated sweep finds no section, photographs included, whose rendered area averages below L* 55, outside §5.8's exceptions.
    - The switch turns every page dark and back, and the choice is remembered under the new key.
 2. **Navigation.**
-   - An apartment is 3 clicks from Home and 2 from `/projects`.
+   - An apartment is 2 clicks from Home (through the teaser) and 2 from `/projects`.
    - Every floor row is a link.
-   - `?floor=`, `?unit=` and `?view=` work on every block page.
+   - `?floor=` and `?unit=` work on every block page. `?view=` keeps working wherever it works today: Golden Residence's explorer. Многофамилна's block pages get no list view (my call; it would be new first-load UI where about 45 B are left).
 3. **Squares.** There are none on Home, `/projects`, the project pages or the block pages.
 4. **Readable areas.**
    - Every Golden Residence apartment opens on its own floor's sheet.
@@ -407,7 +420,7 @@ The pinned CSS tests follow these changes: they are rewritten to the new rules.
   - phones;
   - Многофамилна;
   - Продажби;
-  - Home, За нас and Контакти;
+  - Home (its opening and its Golden Residence teaser), За нас and Контакти;
   - the dark theme.
 
   These are sketched above. The builder makes them in the same look, and the user reviews them in the build.
@@ -416,8 +429,9 @@ The pinned CSS tests follow these changes: they are rewritten to the new rules.
 
 - **Q1 (the user).** The dark theme's photographs: day in both themes (the default, §4.4 A), or the night renders kept in dark (B)?
 - **Q2 (KSM, through the user).**
-  - Does Многофамилна's typical floor hold for every floor, the attic included, and for both blocks?
-  - Are there per-floor drawings, or a drawing of block Б?
+  - Floors 2–9 are settled: the sheets give every floor identical areas.
+  - Is there a drawing of Многофамилна's attic (floor 10), whose apartments are smaller?
+  - Is there a drawing of block Б?
 - **Q3 (KSM, through the user).**
   - The architect's PDFs of the 16 Golden Residence floors, for sharper print.
   - The masters of Многофамилна's day renders: the front is 1352 px today.
