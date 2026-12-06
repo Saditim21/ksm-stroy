@@ -45,7 +45,7 @@
 6. **No list on Многофамилна's block pages.** The reason given (45 B) was wrong. The call stands as scope, since the client didn't ask for that UI, and the user is told.
 7. **The facade's hover panel and phone sheet retire** (FacadePanels, FacadeSheet, FloorPanel, FloorSheet), along with the mini plans.
    - The approved screen 1 has neither, and the floor list does their job. This is my call (§8, "component boundaries").
-   - PlanSvg's `mini` mode and its patterns go with their last user (Task 15).
+   - PlanSvg's patterns go in Task 8, in every mode. Its `mini` mode, the panels and the floor view's opening morph go in Task 15, when Многофамилна's block pages stop using them (pre-flight ruling).
 8. **Line art.** `plan-a`, `plan-b` and `mn-plan-line` are ivory lines that vanish on paper.
    - `plan-a` and `plan-b` retire, and the 404 takes the А5 sheet.
    - `mn-plan-line` gets an ink treatment for block Б.
@@ -234,6 +234,9 @@ it('applies light: no attribute, „light“ stored, #F6F2EA in the bar')
   3. Run `npm run build && npm run smoke` → `smoke: PASS`.
 - [ ] **Step 6:** Commit `feat(theme): light by default, dark on the switch under a new key`.
 
+**Pre-flight rulings** (2026-12-07; they override the text above where they differ):
+- `sweep.mjs` imports `THEME_KEY` and passes it into `page.evaluateOnNewDocument` as an argument: the in-page function can't see the module's imports.
+
 ### Task 2: A lightness sweep per section
 
 **Files:**
@@ -265,6 +268,10 @@ it('applies light: no attribute, „light“ stored, #F6F2EA in the bar')
 - [ ] **Step 4:** Tests PASS. Then run `npm run build && node scripts/sweep/lightness.mjs`. Expected: FAIL, listing today's dark boxes.
   - Paste that list into the results note: it is the work list for Tasks 9–18.
 - [ ] **Step 5:** Commit `test(sweep): measure every section's lightness`.
+
+**Pre-flight rulings** (2026-12-07; they override the text above where they differ):
+- `MUST_BE_V2` isn't exported from `scripts/check-dist.mjs`, which runs its checks on import. Move the list into a module with no side effects, `scripts/routes.mjs` (`export const MUST_BE_V2`), and import it in both `check-dist.mjs` and `lightness.mjs`.
+- The exemptions follow spec §5.8's exception rows: `data-lightness="exempt"` goes on `src/shell/EuLine.jsx`, the EU plates of `src/routes/eu-proekt.jsx` and `src/components/ui/VideoBand.jsx`. Home's EU poster (`src/pages/home/EuPosterSection.jsx`) is measured like any other section.
 
 ### Task 3: Status colours, by role
 
@@ -312,6 +319,12 @@ it('derives the dark -ink and -bg from the dark marks') // -bg === blend(mark at
 - [ ] **Step 4:** Tests PASS; `npm run lint` is clean.
 - [ ] **Step 5:** Commit `feat(status): green, yellow, red and grey by role, in both themes`.
 
+**Pre-flight rulings** (2026-12-07; they override the text above where they differ):
+- `gr.css:405-428` (`.park__cells`) styles the parking cells, which stay: give those rules their roles here (marks use the mark tokens). Only `blockGrid.css:77-90` is left alone, for Task 14.
+- **Dark text.** `-ink` is the dark mark where the mark reaches 4.5:1 on its own `-bg`, on `umber` and on `onyx`. Sold's mark (#D4574E) reaches only 3.65:1 on its chip ground, so the dark sold `-ink` is #E8776F (5.05:1).
+  - Replace the test 'derives the dark -ink and -bg from the dark marks' with one that checks that each dark `-bg` is its mark blended at .18 over #1A1714, and that every dark `-ink` is ≥ 4.5:1 on its `-bg`, on `umber` and on `onyx`. Compute the contrast from the hex values; don't pin it.
+- `.paper` carries the six light `-ink` and `-bg` keys too (correction 4: status colours included). Extend the `.paper` test.
+
 ### Task 4: The header, ink on paper on every page, with page links on desktop
 
 **Files:**
@@ -324,7 +337,7 @@ it('derives the dark -ink and -bg from the dark marks') // -bg === blend(mark at
   - the four openings' heights: `home.css:119-128`, `gr.css:37-46`, `about.css` `.wl`, `projects.css:18`
 - Test:
   - `src/shell/shell.test.jsx:42,162,188,200,233-249,335`
-  - `src/shell/shell.test.js:60`
+  - `src/styles/shell.test.js:60`
   - `src/shell/prerender.test.jsx:59`
   - `home.test.jsx:128`
   - `gr.test.jsx:358-359`
@@ -360,6 +373,10 @@ it('starts every page under the header') // #main has pt-[var(--header-h)] on th
   2. Run `npm run build && npm run check:dist`: every route is OK. Write each route's room and the links' cost into the results note.
   3. With `node scripts/smoke/static-server.mjs build/client 4400` running, run `node scripts/sweep/sweep.mjs --base http://127.0.0.1:4400 --theme light`. Expected: no "crowded header".
 - [ ] **Step 5:** Commit `feat(header): page links on desktop, solid on every page`.
+
+**Pre-flight rulings** (2026-12-07; they override the text above where they differ):
+- Remove `header` from every route handle and from `DEFAULT_HANDLE` (11 handles and the default), not only the four overlay ones. Rewrite the four tests that pin `header: 'solid'`: `src/pages/mnogofamilna/mn.test.jsx:439`, `src/routes/not-found.test.jsx:120`, `src/pages/contact/contact.test.jsx:95`, `src/routes/eu-proekt.test.jsx:94`.
+- Pin each opening's new height (`calc(… - var(--header-h))`) in its page's CSS test (`home.css.test.js`, `gr.css.test.js`, `about.css.test.js`, `projects.css.test.js`), so the later tasks that rewrite those rules can't lose it.
 
 ### Task 5: The sixteen sheets, as images
 
@@ -406,6 +423,11 @@ it('starts every page under the header') // #main has pt-[var(--header-h)] on th
   3. In `crops.jpg`, none of the 16 shows a sliver of the table or a cut dimension line.
 - [ ] **Step 6: Measure.** Read the printed digits' height in sheet pixels on А5 and Б5 (1:1 crops). Write it to the results note as `digitPx` per block, with each sheet's width and WebP size.
 - [ ] **Step 7:** Commit `feat(plans): the sixteen floor sheets, cropped to the building`.
+
+**Pre-flight rulings** (2026-12-07; they override the text above where they differ):
+- `SHEETS` names both irregular sources explicitly:
+  - А1 is `src/assets/продажби/project 2/architecture-a-floor-1.png`, at the folder's root (А2–А8 are in `architectures-a/`).
+  - Б1 is `src/assets/продажби/project 2/architectures-b/architecture-b-floor-1.png`. The root's file of that name is a 118-byte stub.
 
 ### Task 6: Outlines and badges (Gate A)
 
@@ -488,6 +510,11 @@ it('gives each of Многофамилна's 8 shapes a badge')
   - Wait for their OK.
   - A correction regenerates only the data.
 
+**Pre-flight rulings** (2026-12-07; they override the text above where they differ):
+- **А510's badge.** Spec §5.6.2 fixes it at [1352, 878]. Prefer the branch of Step 4.3 that keeps it there, by bringing А511's outline back to its walls. Only if the sheet shows the spot is inside А511 does the badge move; then record it in the results note as a spec correction, and Gate A shows it.
+- `outlines.mjs` also writes `src/data/maps/golden-residence.a5.json`: the А-5 entry alone (`{ image, width, height, digitPx, units }`), so the 404's drawing (Task 7) never imports all sixteen floors. The data test checks that it equals the А-5 entry.
+- **Step 10 (Gate A) is the controller's.** Stop after Step 9's commit, with the check sheets, `check-all.jpg` and `snap-report.txt` in `scripts/.preview/plans/`, and report. The controller shows them to the user.
+
 ### Task 7: Plans per floor
 
 **Files:**
@@ -559,6 +586,16 @@ it('gives the attic no drawing, and its line')
 - [ ] **Step 4:** Tests PASS. Run `npm run images` (plan-a/b are dropped); the assets test PASSes.
 - [ ] **Step 5:** Commit `feat(plans): each floor on its own sheet; the attic has none`.
 
+**Pre-flight rulings** (2026-12-07; they override the text above where they differ):
+- **The 404 is redrawn here**, not in Task 18, because this task deletes the data it is drawn from.
+  - `LostPlan.jsx` takes `gr-sheet-a5` with `src/data/maps/golden-residence.a5.json` (Task 6): its view box is the sheet's w × h, and its outlines are А-5's polygons. `notfound.css`'s frame follows.
+  - Rewrite `src/routes/not-found.prerender.test.jsx` (it imports `golden-residence.floors.json` at line 8) and `src/pages/notfound/notfound.css.test.js` to match.
+  - `npm run check:dist` stays OK on `/404`. Task 18 only restyles.
+- Also in this task:
+  - `src/explorer/FacadeSurfaces.jsx:43,69` (`plans[block]` becomes `plans[floorKey(…)]`);
+  - `src/explorer/geometry.test.js:3` and `:90-93`, which import the deleted `floors.json`;
+  - `src/explorer/mn.engine.test.jsx` ≈118-139.
+
 ### Task 8: The plan: outline, tint, badge, zoom
 
 **Files:**
@@ -618,6 +655,15 @@ it('frames every Golden Residence apartment at 1440 × 900 so its digits reach 1
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** Tests PASS.
 - [ ] **Step 5:** Commit `feat(plans): outlined, badged, zoomable sheets`.
+
+**Pre-flight rulings** (2026-12-07; they override the text above where they differ):
+- **The drag threshold** is `TAP_TOLERANCE` by pointer type, from `src/components/explorer/useZoomPan.js` (mouse 4, touch 8, pen 6), not a flat 4 px. Building `usePlanZoom` on `useZoomPan` itself is your call: it serves only a dev page and steps by 1.2. The values pinned in this task stand.
+- **Patterns and badges.** The patterns go here, in every mode (correction 7 is amended). Badges draw only in `stage` and `crop` modes; `mini` keeps its outlines without badges until Task 15 deletes it.
+- **Многофамилна and missing data.**
+  - `plan--mn`'s .42 dim goes on paper.
+  - A unit whose status is unknown (no data) draws in the blocked grey with no tint, stays a button and keeps today's accessible name.
+  - A null badge draws nothing.
+- **Tests and dead code.** Rewrite `src/explorer/mn.engine.test.jsx:123`, which reads `.u-label`. Remove `labelPoint` (planGeometry) and planMotion's `.u-label` handling if nothing else uses them.
 
 ### Task 9: The floor view
 
@@ -697,6 +743,12 @@ it('is light, and sets the sheet on paper in the dark theme') // no .dark; .ps__
   4. **The yellow outline (§5.7).** Open a floor with a reserved apartment, fitted and zoomed, and check that its outline reads on the sheet's pastel rooms. If it doesn't, add the fallback halo under every outline: a 1 px `rgba(23, 20, 15, .45)` stroke. Note the result in the results note.
 - [ ] **Step 5:** Commit `feat(explorer): the floor view on its own sheet, light`.
 
+**Pre-flight rulings** (2026-12-07; they override the text above where they differ):
+- **The floor view keeps `StatusLegend` for good**, in `.ps__side` above the counts. `tests/contracts/availability.test.jsx:84-102` reads the legend inside the open dialog.
+- Also rewrite `src/explorer/useExplorerState.test.jsx:56`, `src/explorer/ExplorerContext.stage.test.jsx:83` and `src/explorer/explorer.css.test.js:270`.
+- **`blockHref`.** ExplorerDialogs learns the route's block through the explorer context. Add `src/explorer/ExplorerContext.jsx` to this task: pass `routeBlock`, or use an existing route-matching helper if there is one.
+- **`morph()`.** Only its end colour changes, to the floor view's computed background. The morph itself goes in Task 15.
+
 ### Task 10: The apartment view
 
 **Files:**
@@ -750,6 +802,13 @@ it('is light, and sets the sheet on paper in the dark theme')
   2. `node scripts/sweep/lightness.mjs --route "/projects/golden-residence/block-a?floor=5&unit=А%20502"` → `.up` passes.
 - [ ] **Step 5:** Commit `feat(explorer): the apartment view, light and readable`.
 
+**Pre-flight rulings** (2026-12-07; they override the text above where they differ):
+- `src/pages/mnogofamilna/mn.test.jsx:193-212` (the „План на апартамента“ switch and `.up__date`) stays green, unchanged.
+- **Copy.**
+  - The type word is capitalised („Тристаен“).
+  - Every status that offers an inquiry today gets „Изпратете запитване за <label>“.
+  - On phones, the sticky inquiry is the same Button.
+
 ### Task 11: The floor list
 
 **Files:**
@@ -800,6 +859,10 @@ it('lights its band through hotState, and shows the band's hot floor') // .is-ho
 - [ ] **Step 4:** Tests PASS.
 - [ ] **Step 5:** Commit `feat(explorer): a floor list`.
 
+**Pre-flight rulings** (2026-12-07; they override the text above where they differ):
+- `onOpen` is the explorer's `openFloor(block, floor, unitLabel, meta)`: a row calls `onOpen(block, floor, null, { opener: row })`.
+- Rows render React Router's `Link` (an `<a href>`, as `src/pages/projects/FloorLedger.jsx:67` does), so they navigate client-side and still work without JS.
+
 ### Task 12: Screen 1 on Golden Residence
 
 **Files:**
@@ -815,9 +878,8 @@ it('lights its band through hotState, and shows the band's hot floor') // .is-ho
   - `src/routes/golden-residence.jsx:50-58`
   - `src/pages/golden-residence/ParkingSection.jsx` and `gr.css` (`.blk__name` moves here from `blockGrid.css:28-34`)
 - Delete:
-  - `src/pages/golden-residence/BlocksSection.jsx`
-  - `src/explorer/FacadeSurfaces.jsx`, `FloorPanel.jsx`, `FloorSheet.jsx`, with their tests
-  - `gr.css` 317-350, 411-424 and 554-555
+  - `src/pages/golden-residence/BlocksSection.jsx`, with `BlocksSection.test.jsx`
+  - `gr.css` 317-350 and 554-555 (411-424 style the parking cells, which stay)
 - Test:
   - `ExplorerSection.test.jsx`
   - `Facade.test.jsx`, `Facade.motion.test.jsx`
@@ -832,14 +894,16 @@ it('lights its band through hotState, and shows the band's hot floor') // .is-ho
 **Interfaces, produced:**
 
 ```
-FloorPicker({ initialBlock = 'А', routeBlock = null, facade = 'full' })   // reads { project, model, openFloor } from useExplorer()
+FloorPicker({ initialBlock = 'А', routeBlock = null, facadeProject = null })   // reads { project, model, openFloor } from useExplorer()
+// facadeProject: the narrowed project the facade draws (Многофамилна's block pages, Task 15); without it, project
 // div.fp
 //   div.fp__tabs[role=group][aria-label="Блок"]: buttons „Блок А“ + „42 свободни“ with aria-pressed;
 //     on a block route, the other block is a Link to its page
 //   p.fp__types: TypeCounts, „56 двустайни · 32 тристайни · 8 ателиета“; „— …“ before the data
 //   div.fp__grid: Facade + FloorList, sharing one useHotFloor
 Facade({ project, model, mode, block, caption, hotState, onOpenFloor })
-// 'full' and 'block':
+// 'full' and 'block': today's behaviour, panels included, for Многофамилна's pages until Tasks 14 and 15
+// 'picker' (new; only FloorPicker passes it):
 //   the other block sits under a paper veil (.7)
 //   the selected block's bands: hover → hot; click → onOpenFloor(block, floor)
 //   the hot band: brass at .22, with a 2 px brass edge
@@ -881,6 +945,19 @@ it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
   3. `npm run build && npm run smoke` → PASS.
   4. `npm run check:dist` → OK. FloorPicker and FloorList are now first-load JS on Golden Residence, which started 4,468 B under its cap; write its new room into the results note.
 - [ ] **Step 5:** Commit `feat(gr): pick a floor from a list beside the facade`.
+
+**Pre-flight rulings** (2026-12-07; they override the text above where they differ):
+- **The new look is a new mode, `mode="picker"`**, which only FloorPicker passes. `full` (MnHero), `block` (MnBlockPage) and `compact` (Home) keep today's behaviour, panels included, so Многофамилна's tests stay green unmodified.
+  - This task deletes no panel file. Task 14 deletes `full`'s old path. Task 15 deletes `block`'s old path, the panels (`FacadeSurfaces`, `FloorPanel`, `FloorSheet`), `mini` mode and the morph.
+- **Focus.** Focus return on close tries the row (`a[data-k]`) first, and keeps the rail path that Многофамилна uses until Task 14.
+- **`.blk__name`.** Copy it into `gr.css`; the original in `blockGrid.css` stays for MnBlocks until Task 14.
+- **Also update:**
+  - the rail cases in `src/explorer/useExplorerState.test.jsx`;
+  - the panel opening in `src/explorer/ExplorerContext.stage.test.jsx`;
+  - `src/pages/golden-residence/gr.prerender.test.jsx:61,78`;
+  - smoke's explorer steps (`scripts/smoke/smoke.mjs` ≈999-1170).
+- Remove `FloorRange`/`rangeLine` and `.fxp__soldout` if this task leaves them unused.
+- **Budget.** The old modes sit beside the new one until Task 15, and Golden Residence started 4,468 B under its cap. If `check:dist` fails, stop and report the overage with a per-module breakdown. Don't trim code to fit.
 
 ### Task 13: Day openings for Golden Residence and Home (Gate B)
 
@@ -951,6 +1028,13 @@ it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
   - Give them the local look: `npm run build`, then `node scripts/smoke/static-server.mjs build/client 4400`.
   - Wait for their OK before Task 14.
 
+**Pre-flight rulings** (2026-12-07; they override the text above where they differ):
+- Rewrite `src/pages/golden-residence/gr.test.jsx:72-76`, which pins the hero link „Изберете апартамент“.
+- **Step 6 (Gate B) is the controller's.** Stop after Step 5's commit and report; the controller makes the screenshots and asks the user.
+  - At Gate B the controller also raises two calls on that page:
+    - the parking cells keep their squares (spec G3 names three grids, not parking);
+    - `gr-dusk` stays a gallery plate and the share image (§5.8 names neither).
+
 ### Task 14: Многофамилна's page
 
 **Files:**
@@ -960,7 +1044,7 @@ it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
   - `mn.css:256-277` (the night grade goes)
   - `src/explorer/projects/mn.js:29-92` (the facade)
   - `src/explorer/blockFacade.jsx`
-  - `src/pages/mnogofamilna/mn-facade.css` (the lights go; `mn.js` imports it)
+  - `src/explorer/mn-facade.css` (the lights go; `mn.js` imports it)
   - `src/routes/mnogofamilna.jsx:50,56-63`, `src/routes/mnogofamilna-block.jsx:32`
   - `src/pages/projects/buildings.js` (`explorer: '#explorer'`)
   - `scripts/images/sources.json` (drop `mn-dusk-off`)
@@ -981,7 +1065,7 @@ it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
   - `lightIslands.test.jsx` (`.mnx`)
 
 **Interfaces, consumed:**
-- `FloorPicker({ initialBlock, routeBlock, facade })` (Task 12);
+- `FloorPicker({ initialBlock, routeBlock, facadeProject })` and Facade's `mode="picker"` (Task 12);
 - the explorer head's copy (Task 12): `h2` „Изберете <em>етаж</em>“, the help line „Изберете блок, после етаж: ще видите плана на етажа с всеки апартамент и площите на стаите. Наличността е от таблиците на КСМ Строй.“, then `StatusLegend` and `StaleNotice`;
 - `mn-day` and the wash (Task 13).
 
@@ -1020,11 +1104,18 @@ it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
   5. A 1440 px screenshot of `#explorer` shows each band on its floor of mn-front.
 - [ ] **Step 5:** Commit `feat(mn): day hero; pick a floor beside the day facade`.
 
+**Pre-flight rulings** (2026-12-07; they override the text above where they differ):
+- **The facade.** MnBlocks's FloorPicker draws Facade's `mode="picker"`. MnHero no longer draws the facade, so `full`'s old path has no user left: delete it here, with its tests. The panels stay for `block` mode until Task 15.
+- **„По критерии“.** MnBlocks keeps a „По критерии“ link to `#spisak` (spec §5.3 keeps both ways in). Rewrite `src/pages/mnogofamilna/mn.test.jsx:67-97,157-160`, which look up „Запитване“ and „По критерии“ inside `#explorer`.
+- **`blockGrid.css`.** Delete it with BlockGrid, `.blk__name` included; `gr.css` has its own copy since Task 12.
+- **The lights' leftovers.** The block pages' caption „Светят етажите…“ goes with the lights. Delete `src/assets/mnogofamilna/mn-dusk-off-2400.webp` along with its image entry.
+
 ### Task 15: Многофамилна's block pages
 
 **Files:**
 - Modify:
-  - `src/pages/mnogofamilna/MnBlockPage.jsx:134-230`: `Floors` becomes `<FloorPicker routeBlock={block} facade="block" />`
+  - `src/pages/mnogofamilna/MnBlockPage.jsx:134-230`: `Floors` becomes `<FloorPicker routeBlock={block} facadeProject={blockFacade(project, block, sizes)} />`
+  - `src/explorer/FloorPicker.jsx`, `src/explorer/Facade.jsx` (block pages move to the picker look)
   - `mn-block.css` (185-207 and 289-295 go)
   - `src/explorer/PlanSvg.jsx` and `planModes.js` (`mini` goes)
 - Delete: `src/pages/mnogofamilna/FloorRows.jsx`, with its tests
@@ -1034,7 +1125,7 @@ it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
   - `mn-block.motion.test.jsx:192,204`
   - `PlanSvg.test.jsx` (the mini cases go)
 
-**Interfaces, consumed:** `FloorPicker({ routeBlock, facade: 'block' })` (Task 12); `blockFacade(project, block, sizes)`, as today.
+**Interfaces, consumed:** `FloorPicker({ routeBlock, facadeProject })` and Facade's `mode="picker"` (Task 12); `blockFacade(project, block, sizes)`, as today.
 
 - [ ] **Step 1: Tests**
   - 'runs floors 10 to 2 as rows, the attic named': 9 `a.flr`; the first reads „Етаж 10“ with „тавански“.
@@ -1045,6 +1136,19 @@ it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** Tests PASS; `npm run build && npm run smoke` → PASS.
 - [ ] **Step 5:** Commit `feat(mn): block pages share the floor list`.
+
+**Pre-flight rulings** (2026-12-07; they override the text above where they differ):
+- **This task owns block mode.**
+  - FloorPicker draws the narrowed project in the picker look.
+  - Then delete, each with its tests:
+    - `block` mode's old path;
+    - the panels: `FacadeSurfaces.jsx`, `FloorPanel.jsx`, `FloorSheet.jsx`, and the parts of `FloorFacts.jsx` and `surfaces.js` nothing else uses;
+    - PlanSvg's `mini` mode;
+    - the floor view's opening morph and its plumbing (`fromRect`, PlanStage.test's morph cases).
+- **Tests.** List and rewrite the mn-block motion, row and CSS tests, `src/pages/mnogofamilna/mn-block.load.test.jsx:44,64` and `src/explorer/surfaceModel.test.js:95`.
+  - Keep the warm-up that `mn-block.load.test.jsx` pins.
+  - Retire the middle-row highlight and the pinned facade explicitly, with their tests.
+- **Dead code.** Remove what nothing uses any more (`FloorRange`/`rangeLine`, planMotion's `.u-label`).
 
 ### Task 16: Продажби
 
@@ -1093,6 +1197,9 @@ it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
   4. `MSYS_NO_PATHCONV=1 npm run perf -- /projects` → within the LCP rule.
   5. `npm run check:dist` → OK: FloorList is now first-load JS on `/projects`.
 - [ ] **Step 5:** Commit `feat(projects): light gateway; floor rows link to their floors`.
+
+**Pre-flight rulings** (2026-12-07; they override the text above where they differ):
+- The attic row needs `floorWord`, which `MN_UNITS` lacks. Move `floorWord` (and `floorMeta`) into `mn.units.js`, and have `mn.js` use it from there.
 
 ### Task 17: Home's sections
 
@@ -1172,6 +1279,13 @@ it('no section of a real page is a dark island; VideoBand keeps its own') // lig
 - [ ] **Step 4:** Tests PASS; `node scripts/sweep/lightness.mjs --route /about --route /contact --route /404` → passes.
 - [ ] **Step 5:** Commit `feat(about, contact, 404): light; the night renders retire`.
 
+**Pre-flight rulings** (2026-12-07; they override the text above where they differ):
+- The 404 was redrawn in Task 7; here it is only restyled.
+- **The remaining dark boxes.** This task owns every dark box in Task 2's list that no other task removed, except the exempt ones (EuLine, the `/eu-proekt` plates, VideoBand).
+  - Examples: the `/blog` and `/about` `.grade` plates, and Home's EU poster if it measured dark.
+  - Golden Residence's gallery: `gr-dusk` stays one of its plates; if the gallery measured under 55, lead it with a day plate.
+- Run `MSYS_NO_PATHCONV=1 npm run perf -- /contact /about`: both first pictures change. Expected: within the LCP rule.
+
 ### Task 19: Acceptance (Gate C)
 
 - [ ] **Tests and lint:**
@@ -1197,3 +1311,7 @@ it('no section of a real page is a dark island; VideoBand keeps its own') // lig
 - [ ] **STOP, Gate C.**
   - Give the user the local review command and the screens to check: every route, in light and dark, at 390 and 1440 px.
   - Nothing is pushed.
+
+**Pre-flight rulings** (2026-12-07; they override the text above where they differ):
+- Start `node scripts/smoke/static-server.mjs build/client 4400` before `sweep.mjs` and the lightness run.
+- **Gate C is the controller's.** Stop after the checks, with the results note committed, and report.
