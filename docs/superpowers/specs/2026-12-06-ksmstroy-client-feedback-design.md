@@ -113,9 +113,9 @@ The user agreed to every proposal in Claude's reply ("yes, I agree with all list
 - **A. Light by default, with the switch kept.** Chosen by the user.
 - **B. Light only.** Rejected by the user.
 
-### 4.4 Photographs in the dark theme (open: Q1, §7)
+### 4.4 Photographs in the dark theme (decided: A)
 
-- **A. Day photographs in both themes (the default until the user answers).**
+- **A. Day photographs in both themes (chosen by the user on 2026-12-06: "Daytime in both").**
   - One image per section, and preloads that don't depend on the theme: one hero request per visit, with no JS on the light path.
   - The night renders and FacadeLights' lit-floor effect (Многофамилна's facade) retire, which frees first-load bytes on its pages.
   - The dark theme keeps its dark grounds and type.
@@ -427,7 +427,7 @@ The pinned CSS tests follow these changes: they are rewritten to the new rules.
 
 ## 7. Open questions
 
-- **Q1 (the user).** The dark theme's photographs: day in both themes (the default, §4.4 A), or the night renders kept in dark (B)?
+- **Q1 (answered).** The dark theme shows the same day photographs as the light one (§4.4 A).
 - **Q2 (KSM, through the user).**
   - Floors 2–9 are settled: the sheets give every floor identical areas.
   - Is there a drawing of Многофамилна's attic (floor 10), whose apartments are smaller?
@@ -436,7 +436,7 @@ The pinned CSS tests follow these changes: they are rewritten to the new rules.
   - The architect's PDFs of the 16 Golden Residence floors, for sharper print.
   - The masters of Многофамилна's day renders: the front is 1352 px today.
 
-None of them blocks the build: the defaults above stand until they are answered.
+Q2 and Q3 are for KSM and block nothing: the defaults above stand until KSM answers.
 
 ## 8. Left to the builder
 
