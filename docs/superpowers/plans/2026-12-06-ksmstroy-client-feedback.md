@@ -68,7 +68,12 @@
   - `/` ≤ 158,566 B; `/projects/golden-residence` ≤ 162,528 B.
   - The caps and `MIN_ROOM` change only with the user's OK.
   - The sheets, outlines, badge anchors, floor view and apartment view stay lazy.
-- **LCP.** For each route whose first picture changes, the median of 3 `npm run perf` runs is ≤ 2.50 s and ≤ that route's Task 1 baseline + 0.10 s.
+- **LCP.** For each route whose first picture changes:
+  - the median of 3 `npm run perf` runs is ≤ that route's Task 1 baseline + 0.10 s;
+  - where the baseline is under 2.40 s, it is also ≤ 2.50 s.
+
+  Runs spread by up to 0.3 s, so a miss is measured once more (3 more runs, the median of all 6) before it counts.
+- **Line numbers.** They are as of 072b7c1, the code map's commit, and earlier tasks move them. Find code by its selector, symbol or test name; never edit by line number alone.
 - **Accessibility.**
   - Status is never shown by colour alone: chips, tables, rows and legends carry a glyph or a word, and a plan unit's accessible name says its status.
   - Text pairs ≥ 4.5:1. Marks ≥ 3:1 on paper, except reserved yellow (Task 3).
@@ -379,7 +384,8 @@ it('starts every page under the header') // #main has pt-[var(--header-h)] on th
 - **The crop rule:**
   - There is one rectangle per block in normalized space (`CROP.А`, `CROP.Б` in `crops.mjs`), read by hand off А5 and Б5.
   - It covers the building, its dimension lines and its axis bubbles, and none of the title block, the apartment table or the key plan.
-  - To reach a floor, it goes through `invertFit` with the block's 5th-floor fit, then that floor's `applyFit`; it is clamped and rounded.
+  - To reach a floor, it goes through `invertFit` with the block's 5th-floor fit, then that floor's `applyFit` (from `transforms.json`); it is clamped and rounded.
+  - **The crops are frozen** in `sources.json` once this task commits. `crops.mjs` is not rerun after that: a new crop would change the image, and every outline sits on the image.
 
 - [ ] **Step 1: Tests**
   - `lib.mjs`:
@@ -409,11 +415,11 @@ it('starts every page under the header') // #main has pt-[var(--header-h)] on th
   - `scripts/plans/template-b.json`
   - `scripts/plans/overrides.json`
   - `scripts/plans/outlines.mjs`
+  - `scripts/plans/fits.json`: the А1 and Б1 fits. `outlines.mjs` prefers it to `transforms.json`, which stays as Task 5 left it.
   - `src/data/maps/golden-residence.sheets.json` (generated)
   - `src/data/maps/golden-residence.sheets.test.js`
 - Modify:
   - `scripts/plans/lib.mjs` (adds `wallCentre`, ported from the mockups' `snap.mjs`, and `fitSearch`)
-  - `scripts/plans/transforms.json` (the А1 and Б1 fits)
   - `src/data/maps/mnogofamilna.floors.json` (badges)
 
 **Interfaces, produced:**
@@ -444,7 +450,8 @@ it('starts every page under the header') // #main has pt-[var(--header-h)] on th
 it('holds the sixteen floors, А-1 to Б-8')
 it('gives each floor the units 01–12, each with one outline and one badge')
 it('keeps every point and badge inside its sheet') // against gr-sheets.json's w × h
-it('puts each badge outside every apartment, within 160 px of its own')
+it('puts each badge in the corridor: never more than 10 px inside an apartment, and within 160 px of its own')
+// snapping moves edges up to 8 px and some anchors clear their neighbours by 5–7 px; hence the 10 px tolerance
 it('lets no two outlines overlap more than 6 px deep') // overlap area on a 2 px grid ÷ the longer side of the bbox intersection
 it('draws simple polygons') // ≥ 4 points, no self-crossing, area > 0
 it('gives each of Многофамилна's 8 shapes a badge')
@@ -455,9 +462,14 @@ it('gives each of Многофамилна's 8 shapes a badge')
 - [ ] **Step 4: By hand, block А's template.**
   1. Re-read А_03's top edge on А5 at 1:1 (on every floor it is 9 px off, a tracing error) and fix it in `template-a.json`.
   2. Run `--floor` on А-2 … А-8. Expected for each: median ≤ 0.3 px, no applied edge over 3 px.
+  3. **А510's badge.** The mockup's hand fix, [1352, 878], lies 14 px inside А511's traced outline (x 1156–1382, y 656–892), so the test fails on it. Read that spot on А5 at 1:1 and decide:
+     - if the sheet prints „А 510“ there, that spot is corridor, and А511's outline goes back to its walls;
+     - otherwise, move the badge to the nearest clear corridor spot.
+
+     Gate A shows the result.
 - [ ] **Step 5: The А1 and Б1 fits.**
   1. Run `fitSearch(template, sheet)` over s 0.985–1.015 (step 0.0005) and tx, ty −24…24 (step 0.5, normalized px), minimizing the median edge-to-wall offset.
-  2. Write the results into `transforms.json`.
+  2. Write the results into `fits.json`.
 - [ ] **Step 6: By hand, block Б's template.**
   1. Mirror А's template and fit it to Б5 with `fitSearch`.
   2. Move each vertex onto Б5's wall centres, reading 1:1 crops.
@@ -867,6 +879,7 @@ it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
   1. Tests PASS.
   2. `npx vitest run tests/contracts` → PASS.
   3. `npm run build && npm run smoke` → PASS.
+  4. `npm run check:dist` → OK. FloorPicker and FloorList are now first-load JS on Golden Residence, which started 4,468 B under its cap; write its new room into the results note.
 - [ ] **Step 5:** Commit `feat(gr): pick a floor from a list beside the facade`.
 
 ### Task 13: Day openings for Golden Residence and Home (Gate B)
@@ -882,6 +895,12 @@ it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
   - `home.prerender.test.jsx:77`
   - `home.css.test.js:134,172,229`
   - `lightIslands.test.jsx` (`.grhero`, `.hero`)
+
+**Interfaces:**
+- Consumed: Task 1's tokens; `ResponsivePicture`'s `priority`, `eager` and `fetchPriority`.
+- Produced, used again by Tasks 14, 16 and 18:
+  - `mnDay['mn-day']`, from `src/data/images/mn-day.json`;
+  - **the wash:** `linear-gradient(90deg, color-mix(in srgb, var(--onyx) 97%, transparent) 0%, color-mix(in srgb, var(--onyx) 93%, transparent) 30%, color-mix(in srgb, var(--onyx) 55%, transparent) 46%, transparent 60%)`.
 
 **The `mn-day` entry:**
 
@@ -961,6 +980,11 @@ it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
   - `mn-block.prerender.test.jsx:143`
   - `lightIslands.test.jsx` (`.mnx`)
 
+**Interfaces, consumed:**
+- `FloorPicker({ initialBlock, routeBlock, facade })` (Task 12);
+- the explorer head's copy (Task 12): `h2` „Изберете <em>етаж</em>“, the help line „Изберете блок, после етаж: ще видите плана на етажа с всеки апартамент и площите на стаите. Наличността е от таблиците на КСМ Строй.“, then `StatusLegend` and `StaleNotice`;
+- `mn-day` and the wash (Task 13).
+
 **MnHero:**
 - `section.mnhero#top`.
 - `mn-day`, `priority`, `sizes="100vw"`, with the Golden Residence wash.
@@ -1010,6 +1034,8 @@ it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
   - `mn-block.motion.test.jsx:192,204`
   - `PlanSvg.test.jsx` (the mini cases go)
 
+**Interfaces, consumed:** `FloorPicker({ routeBlock, facade: 'block' })` (Task 12); `blockFacade(project, block, sizes)`, as today.
+
 - [ ] **Step 1: Tests**
   - 'runs floors 10 to 2 as rows, the attic named': 9 `a.flr`; the first reads „Етаж 10“ with „тавански“.
   - 'opens a row's floor with the floor view's plain fade': no `fromRect`.
@@ -1035,6 +1061,12 @@ it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
   - `projects.css.test.js`
   - `scripts/smoke/smoke.mjs:315-319,1318-1343`
 
+**Interfaces, consumed:**
+- `FloorList({ project, model, block })` (Task 11), with no `onOpen`;
+- `floorHref(projectId, letter, floor)` (Task 9);
+- `mn-day` (Task 13);
+- `renderSiteAt(path)` from `tests/contracts/site.jsx`.
+
 **Gateway:**
 - `article.gw__half`, without `.dark`.
 - The picture: gr-cornerView with `priority`; mn-day eager.
@@ -1059,6 +1091,7 @@ it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
   2. `npm run build && npm run smoke` → PASS.
   3. `node scripts/sweep/lightness.mjs --route /projects` → passes.
   4. `MSYS_NO_PATHCONV=1 npm run perf -- /projects` → within the LCP rule.
+  5. `npm run check:dist` → OK: FloorList is now first-load JS on `/projects`.
 - [ ] **Step 5:** Commit `feat(projects): light gateway; floor rows link to their floors`.
 
 ### Task 17: Home's sections
@@ -1069,6 +1102,8 @@ it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
   - `src/pages/home/ServicesSection.jsx:81`, `WorksSection.jsx:195`, `TeaserSection.jsx`
   - `home.css:432-488,673,799`
 - Test: `lightIslands.test.jsx` (`.svc__cols`, `.works__media`), `home.css.test.js`, `teaser.test.jsx`
+
+**Interfaces, consumed:** Facade's compact mode on paper (Task 12); `renderSiteAt(path)` from `tests/contracts/site.jsx`.
 
 **The sections:**
 - **Services:** no `.dark`; the photographs framed, with no `brightness` and no darkening `::after`; ink text.
@@ -1101,6 +1136,12 @@ it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
   - `not-found.prerender.test.jsx:122`
   - `lightIslands.test.jsx`, rewritten: 'no section of a real page is a dark island; VideoBand keeps its own'
   - the grain tests: `root.test.jsx:491`, `shell.test.jsx:300-323`
+
+**Interfaces, consumed:**
+- `gr-sheets.json['gr-sheet-a5']` (Task 5);
+- `mn-day` (Task 13);
+- `data-lightness="exempt"` (Task 2);
+- `.dark`, still defined for VideoBand (Task 1).
 
 **The pages:**
 - **The wall:**
