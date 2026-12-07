@@ -104,3 +104,38 @@ First run of `node scripts/sweep/lightness.mjs` (light theme, 390 and 1440, the 
 - **The rectangles**, on the 1200-wide grid of the 5th floor's sheet: А 108–968 × 30–839, Б 103–963 × 30–839. The foot is set by floor 1, whose lower dimension lines end at 829, below its terraces; the 5th floor's end at 774. The sheets have no axis bubbles. The podium's thin contour runs on into the neighbouring block, so each crop cuts it on that side.
 - **Block А's print on floors 2–8 is soft in the drawing itself.** Those seven PNGs hold less detail than А1 and block Б: at the apartment view's zoom „30.4“, „13.8“ and „14.2“ can be misread, where block Б's read at once (`scripts/.preview/plans/print-a502-b502-a510.png`: А502, Б502, А510). No encoding fixes it, and no size check can catch it: `digitPx` measures how tall the digits are, not how clear. The fix is a new export of А2–А8 like А1's, or the architect's PDFs (spec Q3).
 - **Lossless WebP** would be smaller than quality 90, and exact, for the nine crisp sheets: А1 and Б1 177 KB, Б2–Б8 147–152 KB. For А2–А8 it is about three times larger (422–438 KB). The pipeline has no lossless option.
+
+## Task 6: outlines and badges
+
+`node scripts/plans/outlines.mjs` puts the 192 apartments on their floors' sheets (`src/data/maps/golden-residence.sheets.json`; А-5 also alone, in `golden-residence.a5.json`) and Многофамилна's eight on its drawing (`mnogofamilna.floors.json`). A block is traced once, on its 5th floor. How far each edge was from the middle of its wall, in the whole sheet's pixels, before it was moved there (every edge is in `scripts/.preview/plans/snap-report.txt`):
+
+```
+А-1: 86 edges, median 0.0 px, max applied 0.5 px, 32 no wall, 0 flagged; by hand, at most 0.0 px off
+А-2: 90 edges, median 0.1 px, max applied 1.0 px, 27 no wall, 0 flagged
+А-3: 90 edges, median 0.1 px, max applied 0.9 px, 27 no wall, 0 flagged
+А-4: 90 edges, median 0.3 px, max applied 1.3 px, 27 no wall, 0 flagged
+А-5: 90 edges, median 0.0 px, max applied 1.0 px, 27 no wall, 0 flagged
+А-6: 90 edges, median 0.3 px, max applied 1.3 px, 27 no wall, 0 flagged
+А-7: 90 edges, median 0.1 px, max applied 1.0 px, 27 no wall, 0 flagged
+А-8: 90 edges, median 0.1 px, max applied 1.0 px, 27 no wall, 0 flagged
+Б-1: 86 edges, median 0.0 px, max applied 0.5 px, 32 no wall, 0 flagged; by hand, at most 0.0 px off
+Б-2: 90 edges, median 0.8 px, max applied 2.3 px, 27 no wall, 0 flagged
+Б-3: 90 edges, median 0.0 px, max applied 1.5 px, 27 no wall, 0 flagged
+Б-4: 90 edges, median 0.0 px, max applied 1.5 px, 27 no wall, 0 flagged
+Б-5: 90 edges, median 0.0 px, max applied 0.5 px, 27 no wall, 0 flagged
+Б-6: 90 edges, median 0.0 px, max applied 0.5 px, 27 no wall, 0 flagged
+Б-7: 90 edges, median 0.0 px, max applied 0.5 px, 27 no wall, 0 flagged
+Б-8: 90 edges, median 0.7 px, max applied 1.3 px, 27 no wall, 0 flagged
+mn: 52 edges, median 0.3 px, max applied 0.6 px, 1 no wall, 0 flagged
+```
+
+- **Terraces.** An outline takes in the terraces that share its apartment's tint and have an area printed. On floors 2–8 that is one of 3.9 m² for 03–05 and 07–10, two for 06, one of 2.6 m² for 01, 02 and 11, and none for 12. A parapet is no wall, so these are the edges with „no wall“: they are carried over, not moved. Each is within 0.4 px of its parapet on А2–А8 and 0.9 px on Б2–Б8, its lines compared with the 5th floor's. Многофамилна's one such edge is a 17 px stub of wall by А5's terrace.
+- **Floor 1 has its own outlines** (`overrides.json`, traced on А1 and Б1): terraces of 5.1 m² for 03–10 (two for 06), the tiled strip along the façade for 01 (5 m²) and 02 (9.8 m²), and none for 11. The wide paving beyond them has no tint and no area, so it is in no outline. Solid lines do divide it, in line with the walls between the apartments, so KSM may sell or assign each part with the apartment behind it: a question for Gate A. If it does, only `overrides.json` changes.
+- **Against the architect's tints,** on all sixteen sheets: every outline holds one tint, its apartment's own, and no tint is left outside (a 3 px sliver by 101's strip apart).
+- **Print.** At a floor's opening size no badge, and no outline, covers a room's area or another badge. With an apartment opened as Task 8 frames it, its digits are at least 14.4 px, for all 192.
+
+Corrections to the spec (§5.6.2):
+
+- **А510's badge is at [1372, 898], not [1352, 878].** The sheet shows the spec's spot on А511's kitchen counter: the corridor starts at y 895, and „А 510“ is printed at about (1361, 918). On the label itself the badge would lie over А509's. It covers the label's upper half. Б510's is the same, mirrored.
+- **The landing's А1 fit is not 1% short.** Against the walls it is a median 0.4 px off and at most 2.0 (Б1's 0.5 and 1.5). The fits found (`fits.json`) bring the medians to 0.3 and 0.0.
+- **Многофамилна's outlines are traced again,** not only given badges. The old ones cut through bedrooms, left out every terrace and took in some of the common corridor. Today's Многофамилна pages draw the new ones too.
