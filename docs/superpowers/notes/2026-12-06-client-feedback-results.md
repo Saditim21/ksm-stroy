@@ -179,9 +179,10 @@ Corrections to the spec (§5.6.2):
   | 390 × 844 | 12.3, then 18.0 | 10.8, then 16.2 |
   | 390 × 664 (an iPhone with Safari's bars) | 9.9, then 14.9 | 7.5, then 12.0 |
 
-- **The plan has 812 × 812 px at 1440 × 900** (776 × 812 needed), from a click and from a link.
+- **The plan has 812 × 812 px at 1440 × 900** (776 × 812 needed), from a click and from a link. The EU row has no height today (`--eu-h: 0px`). If it came back with 36 px, a link would give the plan 812 × 776, and А 510's digits 13.8 px.
 - **Lightness** (`lightness.mjs`, light theme, А 502 at 390 and 1440): 84.3 and 87.4 (14.4 and 12.4 before).
 - **Многофамилна's block А opens closer than 2 px to a unit.** Its drawing has 1.46 px to a unit and prints the areas small, so its apartments open as close as the zoom goes: А-808's are 1.46 times as large as at 2. Block Б's line art has no areas that read, and opens at 2.
 - **On a phone a tall apartment's plan takes the screen less 230 px.** The zoom and one and a half lines of the caption then show over the inquiry at every height, which says there is more below. At .62 of the screen the caption ended exactly at the inquiry on a 390 × 664 phone, and the view looked complete.
-- **`--up-strip`** colours the scrollbar's strip: the scrim over the page's ground, or the view's own ground where it fills the screen. In the dark theme the strip is 4 or 5 levels darker than what is beside it, as under the floor view: the page's grain does not reach it.
-- **First-load room** (`npm run check:dist`, B): `/` 10,101 (4,827 under its cap); `/projects/golden-residence` 5,616 (4,304 under its cap); Многофамилна's main page 4,908 and its block pages 5,001.
+- **The phone's plan is sized by `aspect-ratio: auto …`,** which takes the ratio to what is within the padding. As a content-box with a `calc()` width it was too short in WebKit 26.4, which took the padding off the width twice: А 502's plan was 498 px tall at 390 × 844, against 531 in Chrome. Both now give the same in 11 cases.
+- **`--up-strip`** colours the scrollbar's strip: the scrim over the page's ground, or the view's own ground where it fills the screen. In the dark theme the strip is 4 or 5 levels darker than what is beside it, as under the floor view: the page's grain does not reach it. One case does not match: the light theme over Многофамилна's dark facade, `#A8A39B` beside `#1D1B16`. The apartments listed on Продажби link there, with no floor view under the apartment's.
+- **First-load room** (`npm run check:dist`, B): `/` 10,102 (4,828 under its cap); `/projects/golden-residence` 5,610 (4,298 under its cap); Многофамилна's main page 4,897 and its block pages 4,992.

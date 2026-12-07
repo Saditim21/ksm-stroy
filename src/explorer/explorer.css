@@ -1662,15 +1662,15 @@
      as that makes it. A tall one leaves the zoom and the start of its line in
      view over the inquiry, which says there is more below (--over: what a
      project puts over the plan); on a tablet it has .7 of the screen. No
-     taller than it opens. */
+     taller than it opens. With `auto` the ratio is that of what is within the
+     padding; a content-box sheet comes out too short in Safari. */
   .up__sheet {
     flex: none;
-    box-sizing: content-box;
-    width: calc(100% - 24px);
-    min-height: 140px;
-    max-height: min(var(--tallest), calc(var(--screen-h) * .7), calc(var(--screen-h) - 254px - var(--over, 0px)));
+    width: 100%;
+    min-height: 164px;
+    max-height: min(calc(var(--tallest) + 24px), calc(var(--screen-h) * .7 + 24px), calc(var(--screen-h) - 230px - var(--over, 0px)));
     padding: 12px;
-    aspect-ratio: var(--unit);
+    aspect-ratio: auto var(--unit);
   }
   .up__bar {
     align-items: stretch;

@@ -279,7 +279,7 @@ function Panel({ plans, dated = null, model, unit, onClose, onStep, onInquire })
   const [previous, next] = [stepUnit(model, unit, -1), stepUnit(model, unit, 1)]
   const [letter, number] = splitLabel(unit.label)
   const note = NOTES[statusKeyOf(unit.status)]
-  // „Блок А · Етаж 5 · Тристаен · Изложение: Юг/Изток“.
+  // „Блок А · Етаж 5 · Тристаен“; the exposure follows in a span of its own.
   const word = plan.floorWord?.(unit)
   const sub = [`Блок${NBSP}${unit.block}`, `Етаж${NBSP}${unit.floor}${word ? `, ${word}` : ''}`, typeName(unit.type)].filter(Boolean).join(' · ')
 

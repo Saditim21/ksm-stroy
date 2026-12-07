@@ -394,6 +394,15 @@ describe('the apartment view', () => {
     expect(bottom).toBeGreaterThanOrEqual(58 + 2 * 12)
   })
 
+  // `auto`: the ratio is that of what is within the padding. Safari gets a
+  // content-box sheet wrong, taking its padding off the width twice, and drew
+  // the plans up to 33 px shorter than Chrome.
+  it('gives a phone’s plan the apartment’s own shape, 12 px in from the screen’s sides', () => {
+    const sheet = declaredFor('.up__sheet', [PHONE])
+    expect(sheet).toMatchObject({ width: '100%', padding: '12px', 'aspect-ratio': 'auto var(--unit)' })
+    expect(sheet).not.toHaveProperty('box-sizing')
+  })
+
   it('sets nothing under 14 px, and every control at least 44 px high', () => {
     const sizes = ofView.flatMap(({ selector, declarations }) => declarations
       .filter(({ prop }) => prop === 'font-size' || prop === 'font')
