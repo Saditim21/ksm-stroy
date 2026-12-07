@@ -495,7 +495,10 @@
   .subj {
     position: relative;
     justify-items: start;
-    padding: 26px var(--gut) 8px;
+    /* The island's own ground (.ask__media.dark): its ivory text reads on it
+       in either theme, until the island goes. */
+    background: var(--onyx);
+    padding: 26px var(--gut) 20px;
     text-align: left;
   }
   .subj__opt {

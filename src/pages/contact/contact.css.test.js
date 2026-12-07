@@ -153,3 +153,11 @@ it('leaves the subjects to the theme', () => {
   const css = readFileSync(join(cwd(), PAGE), 'utf8')
   expect(css).not.toContain('data-theme')
 })
+
+// On a phone the subjects leave the photograph, yet sit in the dark island
+// (.ask__media.dark): they carry the island's ground (--onyx) so their ivory
+// text reads in either theme.
+it('gives the phone subjects the island’s ground', () => {
+  const values = declaredFor('.subj', [PHONE])
+  expect(values.background).toBe('var(--onyx)')
+})
