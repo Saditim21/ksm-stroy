@@ -11,6 +11,7 @@ test('defaults to the four known statuses, in their order', () => {
     .toEqual(['Свободен', 'Резервиран', 'Продаден', 'Блокиран'])
   expect(legend.textContent.replace(/\s+/g, ' ').trim()).toBe('Свободен Резервиран Продаден Блокиран')
   expect(legend).toHaveClass('legend')
+  expect(legend.querySelector('.st--chip')).toBeNull()
   expect([...legend.querySelectorAll('.sw')].map((swatch) => swatch.dataset.status)).toEqual(['available', 'reserved', 'sold', 'blocked'])
 })
 

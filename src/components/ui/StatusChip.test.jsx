@@ -8,26 +8,26 @@ import StatusChip from './StatusChip'
 const chipOf = (label) => screen.getByText(label)
 
 test.each([
-  ['available', 'Свободен', 'sw--free'],
-  ['reserved', 'Резервиран', 'sw--reserved'],
-  ['sold', 'Продаден', 'sw--sold'],
-  ['blocked', 'Блокиран', 'sw--blocked'],
+  ['available', 'Свободен', 'st--free'],
+  ['reserved', 'Резервиран', 'st--reserved'],
+  ['sold', 'Продаден', 'st--sold'],
+  ['blocked', 'Блокиран', 'st--blocked'],
 ])('%s reads „%s“ beside its swatch (%s)', (status, label, look) => {
   render(<StatusChip status={status} />)
   const chip = chipOf(label)
   expect(chip).toHaveTextContent(new RegExp(`^${label}$`))
-  expect(chip).toHaveClass('st')
-  const swatch = chip.querySelector('.sw')
-  expect(swatch).toHaveClass(look)
-  expect(swatch).toHaveAttribute('data-status', status)
-  expect(swatch).toHaveAttribute('aria-hidden', 'true')
+  expect(chip).toHaveClass('st', 'st--chip', look)
+  expect(chip.querySelector('.sw')).toBeNull()
+  const glyph = chip.querySelector('svg')
+  expect(glyph).toHaveAttribute('aria-hidden', 'true')
+  expect(glyph.querySelector('path, circle')).not.toBeNull()
 })
 
 test('unknown reads „Няма информация“ beside the blocked look', () => {
   render(<StatusChip status="unknown" />)
-  const swatch = chipOf('Няма информация').querySelector('.sw')
-  expect(swatch).toHaveClass('sw--blocked')
-  expect(swatch).toHaveAttribute('data-status', 'unknown')
+  const chip = chipOf('Няма информация')
+  expect(chip).toHaveClass('st--blocked')
+  expect(chip.querySelector('svg')).not.toBeNull()
 })
 
 // Ruling R1: an unknown status shows the text the owner wrote in the sheet

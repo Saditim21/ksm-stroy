@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
-import { STATUS_ORDER } from './status'
-import StatusChip from './StatusChip'
+import { STATUS_LABEL } from '../../utils/propertyStatus'
+import { STATUS_ORDER, statusKeyOf } from './status'
+import StatusSwatch from './StatusSwatch'
 
 // The key to the status looks (spec §7.9): labels only, each with its
 // swatch, by default the four statuses the sheets use in their order
@@ -15,7 +16,10 @@ export default function StatusLegend({ statuses = STATUS_ORDER, className = '' }
         <Fragment key={status}>
           {i > 0 ? ' ' : null}
           <li>
-            <StatusChip status={status} />
+            <span className="st">
+              <StatusSwatch status={status} />
+              {STATUS_LABEL[statusKeyOf(status)]}
+            </span>
           </li>
         </Fragment>
       ))}

@@ -16,6 +16,25 @@
   font-weight: 500;
   white-space: nowrap;
 }
+/* A chip (StatusChip): a tinted pill, the glyph and the word in the status's
+   -ink on its -bg. Blocked, and a status the rules do not know, are stone on
+   umber-2. The legend and the counts keep the plain swatch and word. */
+.st--chip {
+  gap: 7px;
+  padding: 5px 11px 5px 8px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.st--chip svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.st--free { background: var(--status-free-bg); color: var(--status-free-ink); }
+.st--reserved { background: var(--status-reserved-bg); color: var(--status-reserved-ink); }
+.st--sold { background: var(--status-sold-bg); color: var(--status-sold-ink); }
+.st--blocked { background: var(--umber-2); color: var(--stone); }
 /* A count's number (StatusCount). */
 .st b {
   color: var(--ivory);
