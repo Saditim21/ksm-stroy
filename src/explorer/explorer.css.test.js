@@ -47,7 +47,8 @@ describe('the facade’s layout (spec §7.2)', () => {
   // container, so the root's sizes need a wrapper's.
   it('measures the root on a wrapper: the container is not the rule that sets the sizes', () => {
     const containers = declaring('container-type')
-    expect(containers.map((rule) => [rule.selector, valueOf(rule, 'container-type')])).toEqual([['.fx-wrap', 'inline-size']])
+    // The floor view's side is one too, for its table (below).
+    expect(containers.map((rule) => [rule.selector, valueOf(rule, 'container-type')])).toEqual([['.fx-wrap', 'inline-size'], ['.ps__side', 'inline-size']])
     for (const rule of containers) expect(valueOf(rule, '--sw')).toBeUndefined()
   })
 
@@ -246,12 +247,30 @@ describe('the floor view', () => {
     expect(declaredFor('.ps__plan .ground').fill).toBe('none')
   })
 
-  // A column would lie over an apartment on a smaller plan; under the lowest
-  // apartment every sheet has the room for a row.
-  it('sets the zoom in one row, „Целият план“ in words', () => {
+  // From 701 px up every sheet has the room for a row under its lowest
+  // apartment. In a shorter window a row would lie over some (fix round 1).
+  it('sets the zoom in one row, and in a short window in a column beside the sheet, „Целият план“ in words', () => {
     expect(declaredFor('.ps__zoom')).toMatchObject({ position: 'absolute', display: 'flex' })
     expect(declaredFor('.ps__zoom', [PHONE]).position).toBe('static')
+    const LOW = ['@media (min-width: 901px) and (max-height: 700px)']
+    const column = declaredFor('.ps__zoom', LOW)
+    expect(column).toMatchObject({ inset: '0 0 auto auto', 'flex-direction': 'column', width: '68px', 'min-height': '100%' })
+    expect(declaredFor('.ps__sheet > svg', LOW)).toEqual({ width: `calc(100% - ${column.width})` })
+    // Three of 44 px fit a large phone on its side; on a lower one the column
+    // is longer than the sheet, with its own ground over the note's line.
+    expect(declaredFor('.ps__zoom button', LOW)).toMatchObject({ flex: '1 0 44px', 'max-height': '52px' })
+    expect(declaredFor('.ps__zoom button:last-child', LOW)['font-size']).toBe('14px')
     expect(rules.filter((rule) => rule.selectors.includes('.ps__zoom span'))).toEqual([])
+  })
+
+  it('keeps a step with nothing to do readable', () => {
+    expect(declaredFor('.ps__zoom [aria-disabled="true"]').color).toBe('color-mix(in srgb, var(--ivory) 50%, transparent)')
+  })
+
+  // --brass is 4.30:1 on the page's ground, where a phone's title lies.
+  it('sets a phone’s title in the darker gold', () => {
+    expect(declaredFor('.ps__title em').color).toBe('var(--brass)')
+    expect(declaredFor('.ps__title em', [PHONE]).color).toBe('var(--brass-l)')
   })
 
   // What holds a plan clips it (extract §8.3.4): the plan's own box does.
@@ -280,8 +299,27 @@ describe('the floor view', () => {
   // leave the table no room.
   it('scrolls the foot with them on a short screen', () => {
     const SHORT = ['@media (min-width: 901px) and (max-height: 560px)']
-    expect(declaredFor('.ps__side', SHORT)).toEqual({ display: 'block', overflow: 'auto', 'overscroll-behavior': 'contain' })
+    expect(declaredFor('.ps__side', SHORT)).toMatchObject({ display: 'block', overflow: 'auto', 'overscroll-behavior': 'contain' })
     expect(declaredFor('.ps__scroll', SHORT)).toEqual({ overflow: 'visible' })
+  })
+
+  // Fix round 1. A sticky head stops below its scroller's padding, and rows
+  // showed over it; a collapsed border is the table's, and scrolled away.
+  it('sticks the table’s head to the very top, with its rule', () => {
+    expect(declaredFor('.ps__scroll').padding).toBe('0 20px')
+    expect(declaredFor('.ps__legend')['margin-top']).toBe('18px')
+    expect(declaredFor('.ps .utable th')).toMatchObject({ 'border-bottom': '0', 'box-shadow': 'inset 0 -1.5px var(--ivory)' })
+  })
+
+  // Fix round 1, WCAG 2.4.11. The head is 66 px where „Обща площ“ takes two
+  // lines, and 47 px on a phone, under the 54 px of „Към сградата“.
+  it('stops what the keyboard reaches below the head', () => {
+    const room = (...of) => Number.parseFloat(declaredFor(...of)['scroll-padding-top'])
+    expect(room('.ps__scroll')).toBeGreaterThanOrEqual(66)
+    expect(room('.ps__side', ['@media (min-width: 901px) and (max-height: 560px)'])).toBeGreaterThanOrEqual(66)
+    expect(room('.ps', [PHONE])).toBeGreaterThanOrEqual(54 + 47)
+    // A small phone's table shows no head.
+    expect(room('.ps', ['@media (max-width: 560px)'])).toBe(62)
   })
 
   it('scrolls as one on a phone, under „Към сградата“, and its floors sideways', () => {
@@ -296,10 +334,8 @@ describe('the floor view', () => {
       expect(declaredFor(`.ps__floors[data-more="${more}"]`, [PHONE])['mask-image'], more).toBe(`linear-gradient(to ${side}, transparent, #000 28px)`)
     }
     expect(declaredFor('.ps__floors[data-more="before after"]', [PHONE])['mask-image']).toBe('linear-gradient(to right, transparent, #000 28px calc(100% - 28px), transparent)')
-    // The table's head stops under it, and so does what the keyboard reaches.
-    const under = Number.parseFloat(declaredFor('.ps__close', [PHONE])['min-height'])
-    expect(declaredFor('.ps .utable th', [PHONE]).top).toBe(`${under}px`)
-    expect(Number.parseFloat(declaredFor('.ps', [PHONE])['scroll-padding-top'])).toBeGreaterThan(under)
+    // The table's head stops under it.
+    expect(declaredFor('.ps .utable th', [PHONE]).top).toBe(declaredFor('.ps__close', [PHONE])['min-height'])
   })
 
   // One finger pans a zoomed sheet: there has to be a place left to scroll
@@ -309,9 +345,10 @@ describe('the floor view', () => {
   })
 
   // Four columns at 14 px or more are wider than a small phone, and than the
-  // 372 px side.
+  // 372 px side. The attic's side is as wide as the window, and keeps them
+  // there (fix round 1): its container leaves it out.
   it('lays a narrow table’s rows in two lines, the area with its word', () => {
-    const SMALL = ['@media (max-width: 560px), (min-width: 901px) and (max-width: 1239px)']
+    const SMALL = ['@media (max-width: 560px), (min-width: 901px) and (max-width: 1239px)', '@container (max-width: 560px)']
     expect(declaredFor('.ps .utable tr.row', SMALL)).toMatchObject({ display: 'grid', 'grid-template-columns': 'minmax(0, 1fr) auto' })
     expect(declaredFor('.ps .utable .cst', SMALL)['grid-area']).toBe('1 / 2')
     expect(declaredFor('.ps .utable .car::before', SMALL).content).toBe("'Обща площ '")

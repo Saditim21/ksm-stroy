@@ -494,6 +494,18 @@ describe('the motion', () => {
     expect(document.querySelector('.ps__ghost')).toBeNull()
   })
 
+  // On a phone the bar has no box of its own to fade (display: contents): its
+  // text would lie over the page's until the ground is up.
+  it('morphs on a phone with the bar’s parts unseen, each on its own', () => {
+    const phone = document.head.appendChild(document.createElement('style'))
+    phone.textContent = '.ps__bar { display: contents }'
+    renderStage({ fromRect: rect(FROM) })
+    phone.remove()
+    const parts = ['.ps__close', '.ps__id', '.ps__ctl', '.ps__side'].map((part) => stage().querySelector(part))
+    expect(recorder.tweens.find(({ method, targets }) => method === 'set' && Array.isArray(targets)).targets).toEqual(parts)
+    expect(recorder.timelines[0].steps[4].targets).toEqual(parts)
+  })
+
   it.each([
     ['no mini plan grows into it, as a deep link or a rail opens it', () => ({})],
     ['the floor has no plan to grow', () => ({ ...MN, floor: 10, fromRect: rect(FROM) })],

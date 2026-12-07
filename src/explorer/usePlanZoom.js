@@ -14,7 +14,10 @@ import { usePlanSize } from './planModes'
 //   step in reaches it at once.
 // - Barely over the fit a plan looks fitted, and one finger would not scroll
 //   the page: zoomOut(), and the last finger to lift, go to the fit from there.
-// - The wheel zooms around the pointer, and never scrolls the page.
+// - The wheel zooms around the pointer, and never scrolls the page. But where
+//   what holds the plan scrolls, as the floor view does in a narrow window, a
+//   plain wheel scrolls that, and Ctrl + wheel zooms. A trackpad's pinch comes
+//   as Ctrl + wheel too, and zooms as far as the fingers spread.
 // - A press that travels further than its pointer's tolerance (TAP_TOLERANCE)
 //   is a drag: it opens nothing, wherever it ends, and pans a zoomed plan. Two
 //   fingers zoom and pan together.
@@ -31,7 +34,7 @@ import { usePlanSize } from './planModes'
 // which steps would do nothing: where a plan can't zoom, both are true.
 const MAX_SCALE = 2
 const STEP = 1.5
-// For every 100 px the wheel turns.
+// For every 100 px the wheel turns, and the most for one event with Ctrl.
 const WHEEL_STEP = 1.25
 // Times the fit: under it a plan looks fitted. A step in that is smaller than
 // this would not show either.
@@ -44,6 +47,15 @@ const FITTED = Object.freeze({ level: 1, x: 0.5, y: 0.5 })
 const distance = ([ax, ay], [bx, by]) => Math.hypot(ax - bx, ay - by)
 // The middle of one point or two.
 const middleOf = (points) => [0, 1].map((axis) => points.reduce((sum, point) => sum + point[axis], 0) / points.length)
+
+// Whether what holds the plan scrolls. The page doesn't count: a dialog locks
+// it.
+function inScroller(svg) {
+  for (let node = svg.parentElement; node && node !== document.body; node = node.parentElement) {
+    if (node.scrollHeight > node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY)) return true
+  }
+  return false
+}
 
 export default function usePlanZoom({ fit, pxPerUnit = 1, readable = null, resetKey }) {
   const [svg, svgRef] = useState(null)
@@ -99,8 +111,12 @@ export default function usePlanZoom({ fit, pxPerUnit = 1, readable = null, reset
   useEffect(() => {
     if (!svg) return undefined
     const onWheel = (event) => {
+      const { ctrlKey, deltaY } = event
+      if (!ctrlKey && inScroller(svg)) return
       event.preventDefault()
-      zoomTo((level) => level * WHEEL_STEP ** (-event.deltaY / 100), fromMiddle([event.clientX, event.clientY]))
+      // With Ctrl, a pinch's own scale; for a mouse's wheel, at most a step.
+      const times = ctrlKey ? Math.min(WHEEL_STEP, Math.max(1 / WHEEL_STEP, Math.exp(-deltaY / 100))) : WHEEL_STEP ** (-deltaY / 100)
+      zoomTo((level) => level * times, fromMiddle([event.clientX, event.clientY]))
     }
     // For Safari, which may scroll with two fingers wherever it may with one,
     // and go on with the one a pinch leaves; Chrome does neither. A tap's own

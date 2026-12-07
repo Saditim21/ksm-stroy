@@ -103,7 +103,9 @@ function morph(gsap, { root, svg, ghost, plan, fromRect, onDone }) {
   }
   Object.assign(ghost.style, { left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px` })
   const drawing = svg.querySelector('.drawing')
-  const rest = [root.querySelector('.ps__bar'), root.querySelector('.ps__side')]
+  // A phone's bar has no box of its own to fade (explorer.css): its parts do.
+  const bar = root.querySelector('.ps__bar')
+  const rest = [...(getComputedStyle(bar).display === 'contents' ? bar.children : [bar]), root.querySelector('.ps__side')]
   // „rgb(246, 242, 234)“, from the same colour unseen: from any other it
   // would pass through a grey.
   const ground = getComputedStyle(root).backgroundColor

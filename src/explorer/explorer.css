@@ -755,10 +755,41 @@
 .ps__zoom button + button { border-left: 1px solid var(--hair); }
 .ps__zoom button:last-child { padding: 0 18px; }
 .ps__zoom [aria-disabled="true"] {
-  color: color-mix(in srgb, var(--ivory) 36%, transparent);
+  color: color-mix(in srgb, var(--ivory) 50%, transparent);
   cursor: default;
 }
 .ps__zoom :focus-visible { outline-offset: -6px; }
+/* In a short window the row would lie over the lowest apartments. The zoom is
+   a column beside the sheet there, as narrow as „Целият план“ on two lines
+   allows. Its buttons are 44 to 52 px high. */
+@media (min-width: 901px) and (max-height: 700px) {
+  .ps__sheet > svg { width: calc(100% - 68px); }
+  .ps__zoom {
+    inset: 0 0 auto auto;
+    flex-direction: column;
+    width: 68px;
+    min-height: 100%;
+    border: 0;
+    border-left: 1px solid var(--hair);
+  }
+  .ps__zoom button {
+    flex: 1 0 44px;
+    min-width: 0;
+    max-height: 52px;
+  }
+  .ps__zoom button + button {
+    border-top: 1px solid var(--hair);
+    border-left: 0;
+  }
+  .ps__zoom button:last-child {
+    padding: 0;
+    border-bottom: 1px solid var(--hair);
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .ps__zoom button:last-child svg { display: none; }
+  .ps__zoom :focus-visible { outline-offset: -3px; }
+}
 .ps__note {
   padding: 12px 24px;
   border-top: 1px solid var(--hair);
@@ -780,8 +811,12 @@
   .ps__body--bare .ps__foot { padding-inline: max(20px, calc((100% - 680px) / 2)); }
 }
 /* The side: the key, the counts and the table scroll as one, so that a short
-   screen still has room for rows; the foot stays under them. */
+   screen still has room for rows; the foot stays under them. No padding at
+   the top of what scrolls: the table's head would stick below it, with rows
+   showing over the head. What the keyboard reaches stops below the head,
+   which is up to 66 px high. A container, for the attic's table (below). */
 .ps__side {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -789,9 +824,10 @@
 .ps__scroll {
   flex: 1;
   min-height: 0;
-  padding: 18px 20px 0;
+  padding: 0 20px;
   overflow: auto;
   overscroll-behavior: contain;
+  scroll-padding-top: 68px;
 }
 /* Shorter still, a laptop zoomed in or a large phone on its side, the foot
    would leave them no room: it scrolls with them. */
@@ -800,12 +836,14 @@
     display: block;
     overflow: auto;
     overscroll-behavior: contain;
+    scroll-padding-top: 68px;
   }
   .ps__scroll { overflow: visible; }
 }
 .ps__legend {
   justify-content: space-between;
   gap: 6px 10px;
+  margin-top: 18px;
 }
 .ps__legend .st {
   gap: 7px;
@@ -886,10 +924,12 @@
 }
 .utable tr.is-sold td:not(.cst) { color: var(--ivory-3); }
 .ps .utable { font-size: 16.5px; }
+/* Its rule is a shadow: a collapsed border would scroll away with the rows. */
 .ps .utable th {
   padding: 14px 7px;
-  border-bottom: 1.5px solid var(--ivory);
+  border-bottom: 0;
   background: var(--onyx);
+  box-shadow: inset 0 -1.5px var(--ivory);
   font-size: 14px;
   font-weight: 600;
   letter-spacing: .02em;
@@ -1381,15 +1421,16 @@
 /* ---------- phones: the floor view, the unit panel, a block page's head ---------- */
 /* The floor view scrolls as one under „Към сградата“, which stays at the top,
    the screen's width: the title, the switches, the sheet from edge to edge,
-   its zoom in a row under it, and the table. The unit panel in one column,
-   its plan over its details. */
+   its zoom in a row under it, and the table, whose head stops under „Към
+   сградата“. What the keyboard reaches stops below both. The unit panel in
+   one column, its plan over its details. */
 @media (max-width: 900px) {
   .ps {
     display: block;
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     overflow: hidden auto;
     overscroll-behavior: contain;
-    scroll-padding-top: 62px;
+    scroll-padding-top: 104px;
   }
   .ps__bar { display: contents; }
   .ps__close {
@@ -1406,6 +1447,8 @@
   .ps__close:focus-visible { outline-offset: -5px; }
   .ps__id { padding: 14px 16px 0; }
   .ps__title { font-size: 34px; }
+  /* On the page's ground, not the bar's: --brass is 4.30:1 there. */
+  .ps__title em { color: var(--brass-l); }
   .ps__ctl { padding: 12px 16px 16px; }
   .ps__switch {
     flex: 1 1 auto;
@@ -1448,7 +1491,7 @@
   }
   .ps__note { padding: 12px 16px; }
   .ps__scroll {
-    padding: 16px 16px 0;
+    padding: 0 16px;
     overflow: visible;
   }
   .ps__legend {
@@ -1527,56 +1570,61 @@
 /* A small phone, and the floor view's 372 px side: the table's four columns,
    at 14 px or more, are wider than that. Each row goes in two lines, its
    number and its status over its type and its area, whose word the head no
-   longer says. The key and four counts go two by two. */
+   longer says. The key and four counts go two by two. The container leaves
+   out the attic's side: with no sheet beside it, it is the window's width. */
 @media (max-width: 560px), (min-width: 901px) and (max-width: 1239px) {
-  .ps__legend {
-    display: grid;
-    grid-template-columns: auto auto;
-    justify-content: start;
-    gap: 6px 28px;
-  }
-  .ps__counts { gap: 6px; }
-  .ps__counts li {
-    flex-basis: 80px;
-    padding: 10px 6px;
-    font-size: 14px;
-  }
-  .ps__counts li:first-child:nth-last-child(4),
-  .ps__counts li:first-child:nth-last-child(4) ~ li { flex-basis: 40%; }
-  .ps .utable,
-  .ps .utable tbody { display: block; }
-  .ps .utable thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-  }
-  .ps .utable tr.row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 4px 12px;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--hair);
-  }
-  .ps .utable td {
-    padding: 0;
-    border: 0;
-  }
-  .ps .utable .uid { font-size: 20px; }
-  .ps .utable .cst { grid-area: 1 / 2; }
-  .ps .utable .car,
-  .ps .utable .cst { justify-self: end; }
-  .ps .utable .car::before {
-    content: 'Обща площ ';
-    color: var(--stone);
+  @container (max-width: 560px) {
+    .ps__legend {
+      display: grid;
+      grid-template-columns: auto auto;
+      justify-content: start;
+      gap: 6px 28px;
+    }
+    .ps__counts { gap: 6px; }
+    .ps__counts li {
+      flex-basis: 80px;
+      padding: 10px 6px;
+      font-size: 14px;
+    }
+    .ps__counts li:first-child:nth-last-child(4),
+    .ps__counts li:first-child:nth-last-child(4) ~ li { flex-basis: 40%; }
+    .ps .utable,
+    .ps .utable tbody { display: block; }
+    .ps .utable thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+    }
+    .ps .utable tr.row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 4px 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--hair);
+    }
+    .ps .utable td {
+      padding: 0;
+      border: 0;
+    }
+    .ps .utable .uid { font-size: 20px; }
+    .ps .utable .cst { grid-area: 1 / 2; }
+    .ps .utable .car,
+    .ps .utable .cst { justify-self: end; }
+    .ps .utable .car::before {
+      content: 'Обща площ ';
+      color: var(--stone);
+    }
   }
 }
 
 /* The block switch over the floors: its buttons say „Блок“ themselves, and
-   the sheet comes that much higher. */
+   the sheet comes that much higher. The table shows no head here, so what the
+   keyboard reaches stops right below „Към сградата“. */
 @media (max-width: 560px) {
+  .ps { scroll-padding-top: 62px; }
   .ps__switch:first-child > span { display: none; }
 }
 

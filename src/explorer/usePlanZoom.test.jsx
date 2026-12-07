@@ -184,6 +184,39 @@ describe('the pointer', () => {
     expect(boxOf(svg)).toEqual({ x: 0, y: 0, w: 1452, h: 1366 })
   })
 
+  // Fix round 1: in a narrow window the floor view scrolls as one, and the
+  // sheet spans it. A plan that took the wheel there left no way past it.
+  it('leaves a plain wheel to a view that scrolls, and zooms there with Ctrl', () => {
+    const { svg, container } = renderPlan()
+    let content = 900
+    container.style.overflowY = 'auto'
+    Object.defineProperties(container, { clientHeight: { value: 400 }, scrollHeight: { get: () => content } })
+    for (const deltaY of [100, -100]) expect(fireEvent.wheel(svg, { deltaY, clientX: 550, clientY: 300 })).toBe(true)
+    expect(scale()).toBeCloseTo(OPENING)
+
+    expect(fireEvent.wheel(svg, { deltaY: -100, ctrlKey: true, clientX: 550, clientY: 300 })).toBe(false)
+    expect(scale()).toBeCloseTo(OPENING * 1.25)
+    // Zoomed in too, and back to a view with nothing to scroll.
+    expect(fireEvent.wheel(svg, { deltaY: 100, clientX: 550, clientY: 300 })).toBe(true)
+    expect(scale()).toBeCloseTo(OPENING * 1.25)
+    content = 400
+    expect(fireEvent.wheel(svg, { deltaY: 100, clientX: 550, clientY: 300 })).toBe(false)
+    expect(scale()).toBeCloseTo(OPENING)
+  })
+
+  // A browser sends a trackpad's pinch as Ctrl and the wheel, in small steps:
+  // of a pinch to 1.1 times the size, deltaY is -100 * ln 1.1.
+  it('zooms as far as a trackpad’s pinch, and with Ctrl a mouse’s wheel by its usual step', () => {
+    const { svg } = renderPlan()
+    for (let i = 0; i < 4; i += 1) fireEvent.wheel(svg, { deltaY: -100 * Math.log(1.1), ctrlKey: true, clientX: 600, clientY: 450 })
+    expect(scale()).toBeCloseTo(OPENING * 1.1 ** 4)
+    press('Целият план')
+    for (const [deltaY, level] of [[-100, 1.25], [-120, 1.25 ** 2], [100, 1.25]]) {
+      fireEvent.wheel(svg, { deltaY, ctrlKey: true, clientX: 600, clientY: 450 })
+      expect(scale()).toBeCloseTo(OPENING * level)
+    }
+  })
+
   // Review Focus 5.
   it('pans on a drag, and a drag that ends on an apartment opens nothing', () => {
     const onUnit = vi.fn()
