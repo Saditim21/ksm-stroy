@@ -6,13 +6,14 @@ import a5 from '../../data/maps/golden-residence.a5.json'
 // sheet, as the explorer's plan stage shows it, with one apartment missing.
 // The page is not in the drawing, and the drawing shows it.
 //
-// - The explorer's own sheet of блок А's 5th floor (gr-sheet-a5, from the
-//   image pipeline: src/data/images/gr-sheets.json, its one 1452 px rung),
-//   its AVIF, else its WebP, at .4 (notfound.css). It is the page's largest
-//   picture, so it is fetched first and never faded (Diptych §5.5). Its
-//   manifest stays with Golden Residence's chunks: this module names the two
-//   files itself, and not-found.prerender.test.jsx holds them to the
-//   manifest.
+// - The explorer's sheet of блок А's 5th floor, cut as gr-sheet-a5 is but
+//   a picture of its own (lost-plan, from the image pipeline:
+//   src/data/images/lost.json, rungs of 760 and 1452 px: here it is a
+//   decoration, at .4, so it need not be as sharp as the explorer's), its
+//   AVIF, else its WebP (notfound.css). It is the page's largest picture, so
+//   it is fetched first and never faded (Diptych §5.5). Its manifest is
+//   imported by no module: this one names the files itself, and
+//   not-found.prerender.test.jsx holds them to the manifest.
 // - Over it, in the sheet's own pixels (the viewBox is the whole sheet), the
 //   explorer's brass outlines of the floor's apartments, from
 //   src/data/maps/golden-residence.a5.json (the 5th floor alone, which the
@@ -32,7 +33,16 @@ import a5 from '../../data/maps/golden-residence.a5.json'
 // so none of it reaches another route's first load: the block pages load the
 // 404 page lazily (src/routes/BlockRoute.jsx).
 
-const PLAN = '/img/gr-sheet-a5-1452'
+// Each rung's stem, as the pipeline names it (assets.test.js finds them here).
+const RUNGS = [
+  { stem: '/img/lost-plan-760', w: 760 },
+  { stem: '/img/lost-plan-1452', w: 1452 },
+]
+const srcSet = (ext) => RUNGS.map(({ stem, w }) => `${stem}.${ext} ${w}w`).join(', ')
+// The drawing's width on screen: the figure's half of the page less its
+// padding on a desktop, at most 760 px; the page's width less its gutters
+// on a phone.
+const SIZES = '(max-width: 900px) min(760px, calc(100vw - 40px)), min(760px, 42vw)'
 const { width, height } = a5
 
 // An outline as an SVG path.
@@ -69,8 +79,8 @@ export default function LostPlan() {
     <figure className="lost__plan" aria-hidden="true">
       <div className="lost__draw">
         <picture>
-          <source type="image/avif" srcSet={`${PLAN}.avif`} />
-          <img className="lost__drawing" src={`${PLAN}.webp`} width={width} height={height} alt="" fetchPriority="high" decoding="async" />
+          <source type="image/avif" srcSet={srcSet('avif')} sizes={SIZES} />
+          <img className="lost__drawing" src={`${RUNGS[0].stem}.webp`} srcSet={srcSet('webp')} sizes={SIZES} width={width} height={height} alt="" fetchPriority="high" decoding="async" />
         </picture>
         <svg ref={ref} viewBox={`0 0 ${width} ${height}`} focusable="false">
           <path className="lost__cut" d={GONE} />

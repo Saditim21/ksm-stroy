@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { goOffline } from '../../tests/contracts/site'
-import grSheets from '../data/images/gr-sheets.json'
+import lost from '../data/images/lost.json'
 import a5 from '../data/maps/golden-residence.a5.json'
 import App from '../root'
 import { DISPLAY_FONT_PRELOADS } from '../utils/fontLinks'
@@ -32,7 +32,8 @@ const textOf = (element) => element.textContent.replace(/\s+/g, ' ').trim()
 // Block А's 5th floor, on its own architect's sheet, as the explorer draws
 // it: each apartment's outline, by its number on the floor
 // (golden-residence.a5.json, in the sheet's pixels).
-const SHEET = grSheets['gr-sheet-a5']
+// Its own picture, a decoration: the same crop as the sheet, at two rungs.
+const SHEET = lost['lost-plan']
 const outline = ({ polygons }) => `M${polygons[0].map((point) => point.join(' ')).join('L')}Z`
 const MISSING = '04'
 // By suffix: a JSON object lists „10“–„12“ before „01“.
@@ -121,20 +122,25 @@ describe('the drawing: block А’s 5th floor with one apartment missing', () =>
     expect(drawing.querySelector('svg').getAttribute('viewBox')).toBe(`0 0 ${a5.width} ${a5.height}`)
   })
 
-  // The explorer's own drawing of блок А's 5th floor (gr-sheet-a5, from the
-  // image pipeline): its AVIF, else its WebP, the page's first image, fetched
-  // first.
+  // The explorer's drawing of блок А's 5th floor, cut as the sheet gr-sheet-a5
+  // is but smaller (lost-plan, from the image pipeline: 760 and 1452 px): its
+  // AVIF, else its WebP, the page's first image, fetched first.
   it('lays the floor over the explorer’s sheet of блок А, fetched first', () => {
     const drawing = figure()
     const plan = SHEET
     expect(a5.image).toBe('gr-sheet-a5')
     expect([plan.w, plan.h]).toEqual([a5.width, a5.height])
-    const widest = plan.widths.at(-1)
+    const [small, widest] = plan.widths
+    expect(plan.widths).toEqual([760, 1452])
+    const sizes = '(max-width: 900px) min(760px, calc(100vw - 40px)), min(760px, 42vw)'
     const img = drawing.querySelector('picture img')
 
     expect(drawing.querySelector('picture source').getAttribute('type')).toBe('image/avif')
-    expect(drawing.querySelector('picture source').getAttribute('srcset')).toBe(`${plan.path}-${widest}.avif`)
-    expect(img.getAttribute('src')).toBe(`${plan.path}-${widest}.webp`)
+    expect(drawing.querySelector('picture source').getAttribute('srcset')).toBe(`${plan.path}-${small}.avif ${small}w, ${plan.path}-${widest}.avif ${widest}w`)
+    expect(drawing.querySelector('picture source').getAttribute('sizes')).toBe(sizes)
+    expect(img.getAttribute('src')).toBe(`${plan.path}-${small}.webp`)
+    expect(img.getAttribute('srcset')).toBe(`${plan.path}-${small}.webp ${small}w, ${plan.path}-${widest}.webp ${widest}w`)
+    expect(img.getAttribute('sizes')).toBe(sizes)
     expect([img.getAttribute('width'), img.getAttribute('height')]).toEqual([String(plan.w), String(plan.h)])
     expect(img.getAttribute('fetchpriority')).toBe('high')
     expect(img.getAttribute('loading')).not.toBe('lazy')

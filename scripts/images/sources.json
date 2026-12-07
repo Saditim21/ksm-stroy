@@ -2126,6 +2126,21 @@
     }
   },
   {
+    "id": "lost-plan",
+    "group": "lost",
+    "src": "src/assets/продажби/project 2/architectures-a/architecture-a-floor-5.png",
+    "crop": {
+      "left": 182,
+      "top": 51,
+      "width": 1452,
+      "height": 1366
+    },
+    "widths": [
+      760,
+      1452
+    ]
+  },
+  {
     "id": "gr-sheet-a6",
     "group": "gr-sheets",
     "src": "src/assets/продажби/project 2/architectures-a/architecture-a-floor-6.png",

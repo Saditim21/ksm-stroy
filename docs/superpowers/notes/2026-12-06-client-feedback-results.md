@@ -141,3 +141,13 @@ Corrections to the spec (§5.6.2):
 - **А510's badge is at [1372, 902], not [1352, 878].** The sheet shows the spec's spot on А511's kitchen counter: the corridor starts at y 895, and „А 510“ is printed at about (1361, 918). Centred on the label, the badge would lie over А509's; here it clears А509's and still covers the whole label. Б510's is at [528, 1092].
 - **The landing's А1 fit is not 1% short.** Against the walls it is a median 0.4 px off and at most 2.0 (Б1's 0.5 and 1.5). The fits found (`fits.json`) bring the medians to 0.3 and 0.0.
 - **Многофамилна's outlines are traced again,** not only given badges. The old ones cut through bedrooms, left out every terrace and took in some of the common corridor. Today's Многофамилна pages draw the new ones too.
+
+## Task 7: plans per floor
+
+- **Plans.** Every floor has its own plan (`plansOf(project)['А-5']`). Golden Residence's floors each draw their own architect's sheet; Многофамилна's А-2…А-9 draw the typical drawing (1748 px WebP), Б-2…Б-9 the line art, and the attic (А-10, Б-10) has no drawing and no outlines.
+- **First-load room** (`npm run check:dist`, B): `/` 10,141 (4,867 under its cap); `/projects/golden-residence` 5,780 (4,468 under its cap); Многофамилна's main page 5,134 and its block pages 5,066; `/404` 27,217. The sheets' data is in the `gr.plans` chunk alone.
+- **/404's LCP.** With the 1452 px sheet itself as the 404's first picture (174 KB), the LCP was 2.71 s in three runs: over the 2.50 s limit. The 404 draws it as a decoration at .4, so it now has a picture of its own, `lost-plan` (group `lost`, the same crop as `gr-sheet-a5`, default quality), at 760 and 1452 px, with `sizes` for its real width.
+  - After: `MSYS_NO_PATHCONV=1 npm run perf -- /404`: LCP 1.97 s, 1.97 s, 1.96 s, median **1.97 s** (before LCP 251.5 KiB, performance 99).
+  - LCP element: `img.lost__drawing` (`figure.lost__plan > div.lost__draw > picture > img`).
+  - Files: a phone (Lighthouse's mobile run) loads `lost-plan-760.avif`, 35,121 B; a desktop at 1440 px too (the drawing is 605 px wide), 35,121 B AVIF (43,832 B WebP). The 1452 px rung (64,655 B AVIF, 87,360 B WebP) is for a screen that needs twice the pixels, a 390 px phone at 3x included.
+  - Checked in 1440 px and 390 px screenshots: the outlines sit on the walls.
