@@ -659,7 +659,20 @@ it('frames every Golden Residence apartment at 1440 × 900 so its digits reach 1
 
 **Pre-flight rulings** (2026-12-07; they override the text above where they differ):
 - **The drag threshold** is `TAP_TOLERANCE` by pointer type, from `src/components/explorer/useZoomPan.js` (mouse 4, touch 8, pen 6), not a flat 4 px. Building `usePlanZoom` on `useZoomPan` itself is your call: it serves only a dev page and steps by 1.2. The values pinned in this task stand.
-- **Patterns and badges.** The patterns go here, in every mode (correction 7 is amended). Badges draw only in `stage` and `crop` modes; `mini` keeps its outlines without badges until Task 15 deletes it.
+- **Patterns and badges.** The patterns go here, in every mode (correction 7 is amended). Badges draw only in `stage` mode: the approved apartment view has none (Task 10), and `mini` keeps its outlines without badges until Task 15 deletes it.
+- **Badge size and place** (added after Task 6; it replaces "the same size on screen" above). When a floor opens at 1440 × 900, the corridor badges are as little as 1.7 px apart, so on a smaller plan they would overlap. `badgeFit(k, plan)` in `planGeometry.js` returns `{ size, at }`, where k is viewBox units per CSS px:
+  - `full = Math.min(960 / plan.imageWidth, 800 / plan.imageHeight)`, in CSS px per unit: the opening size at which `golden-residence.sheets.test.js` keeps the badges clear of each other.
+  - `size = Math.min(1, 1 / k / full)`. At .78 or more (digits of 11 px and up), `at` is `'label'`: the badge sits at `shape.badge`, `size` times its full size.
+  - Smaller still (phones, small laptops), it is `{ size: 1, at: 'middle' }`: each badge sits at its shape's `label`, full size. The printed areas are under 4.5 px tall there, so it hides nothing readable. Zooming in takes the badges back to the corridor.
+  - So `labelPoint` stays. Among equally deep points it takes the one nearest the middle of the polygon's box, so that apartment 12's number is centred.
+  - Tests, in place of 'keeps the badge the same size on screen when the plan zooms':
+
+```js
+it('keeps the badge the same size on screen from the opening size up') // the viewBox halves → scale(k) halves
+it('shrinks the badges with the plan below the opening size, down to 11 px digits')
+it('puts each number in the middle of its apartment on a phone, and back at its label once zoomed in')
+it('fits each number inside its apartment, clear of the others, on a sheet 366 px wide') // all 16 floors, and Многофамилна
+```
 - **Многофамилна and missing data.**
   - `plan--mn`'s .42 dim goes on paper.
   - A unit whose status is unknown (no data) draws in the blocked grey with no tint, stays a button and keeps today's accessible name.
@@ -805,6 +818,7 @@ it('is light, and sets the sheet on paper in the dark theme')
 
 **Pre-flight rulings** (2026-12-07; they override the text above where they differ):
 - `src/pages/mnogofamilna/mn.test.jsx:193-212` (the „План на апартамента“ switch and `.up__date`) stays green, unchanged.
+- **No badge on the apartment view's plan** (added after Task 6). "And badged" above is wrong: spec §5.5 and the approved mockup have none, and the frame would cut it on 27 of the 192 apartments (61 on a phone). The sheet's own „А 502“ stays visible under the veil.
 - **Copy.**
   - The type word is capitalised („Тристаен“).
   - Every status that offers an inquiry today gets „Изпратете запитване за <label>“.
