@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { cwd } from 'node:process'
 import { expect, it } from 'vitest'
@@ -9,7 +9,7 @@ import { LIGHT_PALETTE, PALETTE } from './palette.js'
 // source, Tailwind's colours and src/index.css's :root variables both carry it.
 
 const c = config.theme.extend.colors
-const indexCss = readFileSync(join(cwd(), 'src/index.css'), 'utf8')
+const indexCss = readFileSync(join(cwd(), 'src/index.css'), 'utf8').replace(/\r\n/g, '\n')
 
 function channel(v) {
   const s = v / 255
@@ -39,8 +39,10 @@ it('carries the Diptych palette', () => {
     onyx: '#0E0D0B', umber: '#1A1714', 'umber-2': '#211D19', card: '#1A1714', ivory: '#EFE9DD',
     'ivory-2': 'rgba(239, 233, 221, 0.82)', 'ivory-3': 'rgba(239, 233, 221, 0.62)', stone: '#9B9488',
     hair: 'rgba(155, 148, 136, 0.3)', 'hair-2': 'rgba(155, 148, 136, 0.16)', 'hair-ctl': 'rgba(155, 148, 136, 0.62)',
-    brass: '#B8954A', 'brass-l': '#D8BD7A', 'status-free': '#4FBF85', 'status-reserved': '#E9953F',
+    brass: '#B8954A', 'brass-l': '#D8BD7A', 'status-free': '#4FBF85', 'status-reserved': '#E8B931',
     'status-sold': '#D4574E', 'status-blocked': '#8A867D',
+    'status-free-ink': '#4FBF85', 'status-reserved-ink': '#E8B931', 'status-sold-ink': '#E8776F',
+    'status-free-bg': '#243528', 'status-reserved-bg': '#3F3419', 'status-sold-bg': '#3B231E',
   })
   expect(Object.isFrozen(PALETTE)).toBe(true)
   // Tailwind's colours are the palette's custom properties alone (spec M3/M4
@@ -58,8 +60,10 @@ it('carries the light palette, key for key', () => {
     onyx: '#F6F2EA', umber: '#EFE9DE', 'umber-2': '#E6DED0', card: '#FCFAF6', ivory: '#17140F',
     'ivory-2': 'rgba(23, 20, 15, 0.8)', 'ivory-3': 'rgba(23, 20, 15, 0.66)', stone: '#5B5448',
     hair: 'rgba(23, 20, 15, 0.2)', 'hair-2': 'rgba(23, 20, 15, 0.1)', 'hair-ctl': 'rgba(23, 20, 15, 0.5)',
-    brass: '#8E6D2C', 'brass-l': '#735619', 'status-free': '#237F4E', 'status-reserved': '#B0621A',
-    'status-sold': '#BA4136', 'status-blocked': '#7A756B',
+    brass: '#8E6D2C', 'brass-l': '#735619', 'status-free': '#1F8A52', 'status-reserved': '#D9A40B',
+    'status-sold': '#BE3B31', 'status-blocked': '#7A756B',
+    'status-free-ink': '#17673D', 'status-reserved-ink': '#6E5100', 'status-sold-ink': '#9A2D25',
+    'status-free-bg': '#DDF0E3', 'status-reserved-bg': '#FBEFC4', 'status-sold-bg': '#F7DCD8',
   })
   expect(Object.isFrozen(LIGHT_PALETTE)).toBe(true)
   expect(Object.keys(LIGHT_PALETTE)).toEqual(Object.keys(PALETTE))
@@ -97,8 +101,70 @@ it('meets the contrast floors in the light theme', () => {
     expect(contrast(L['brass-l'], ground)).toBeGreaterThanOrEqual(4.5)
     expect(contrast(L.brass, ground)).toBeGreaterThanOrEqual(3)
     expect(contrast(blend(L['hair-ctl'], ground), ground)).toBeGreaterThanOrEqual(3)
-    for (const s of ['status-free', 'status-reserved', 'status-sold', 'status-blocked'])
-      expect(contrast(L[s], ground)).toBeGreaterThanOrEqual(3)
+  }
+})
+
+const STATUSES = ['free', 'reserved', 'sold']
+const dark = { ...PALETTE }
+
+it('shows reserved in yellow in both themes, never orange', () => {
+  expect(LIGHT_PALETTE['status-reserved']).toBe('#D9A40B')
+  expect(PALETTE['status-reserved']).toBe('#E8B931')
+  const css = [indexCss]
+  const walk = (dir) => {
+    for (const f of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, f.name)
+      if (f.isDirectory()) walk(path)
+      else if (f.name.endsWith('.css')) css.push(readFileSync(path, 'utf8'))
+    }
+  }
+  walk(join(cwd(), 'src'))
+  for (const orange of ['#E9953F', '#B0621A', '#C06E1C']) for (const text of css) expect(text.toUpperCase()).not.toContain(orange)
+})
+
+it('sets status text in -ink, on -bg, and every mark in the mark colour', () => {
+  const sheets = []
+  const walk = (dir) => {
+    for (const f of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, f.name)
+      if (f.isDirectory()) walk(path)
+      else if (f.name.endsWith('.css')) sheets.push(readFileSync(path, 'utf8'))
+    }
+  }
+  walk(join(cwd(), 'src'))
+  for (const css of sheets) {
+    expect(css).not.toMatch(/(^|[^-])color:\s*var\(--status-(free|reserved|sold)\)/m)
+    expect(css).not.toMatch(/background(-color)?:\s*var\(--status-\w+-ink\)/)
+    expect(css).not.toMatch(/(^|[^-])color:\s*var\(--status-\w+-bg\)/m)
+  }
+})
+
+it('gives status text 4.5:1 on paper, card and its own chip ground', () => {
+  const L = LIGHT_PALETTE
+  for (const s of STATUSES)
+    for (const ground of [L.onyx, L.card, L[`status-${s}-bg`]])
+      expect(contrast(L[`status-${s}-ink`], ground), s).toBeGreaterThanOrEqual(4.5)
+})
+
+it('gives free, sold and blocked marks 3:1 on paper; reserved stays yellow', () => {
+  const L = LIGHT_PALETTE
+  for (const ground of [L.onyx, L.umber])
+    for (const s of ['status-free', 'status-sold', 'status-blocked']) expect(contrast(L[s], ground), s).toBeGreaterThanOrEqual(3)
+  // Yellow is the client's (§5.7); its marks always sit by a word or a glyph.
+  expect(contrast(L['status-reserved'], L.onyx)).toBeGreaterThan(1.9)
+})
+
+it('gives every badge 4.5:1', () => {
+  for (const [text, ground] of [['#FFFFFF', '#17673D'], ['#FFFFFF', '#BE3B31'], ['#FFFFFF', '#7A756B'], ['#17140F', '#D9A40B']])
+    expect(contrast(text, ground), `${text} on ${ground}`).toBeGreaterThanOrEqual(4.5)
+})
+
+it('derives each dark -bg from its mark, and keeps every dark -ink readable', () => {
+  for (const s of STATUSES) {
+    const [r, g, b] = rgbOf(dark[`status-${s}`])
+    expect(dark[`status-${s}-bg`].toLowerCase(), s).toBe(blend(`rgba(${r}, ${g}, ${b}, 0.18)`, '#1A1714'))
+    for (const ground of [dark[`status-${s}-bg`], dark.umber, dark.onyx])
+      expect(contrast(dark[`status-${s}-ink`], ground), s).toBeGreaterThanOrEqual(4.5)
   }
 })
 

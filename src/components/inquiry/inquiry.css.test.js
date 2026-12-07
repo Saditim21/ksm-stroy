@@ -47,7 +47,7 @@ it('hides a sent form, for the thank-you in its place', () => {
 // Spec §2.1: status-sold marks an invalid field.
 it('marks an invalid field and its message in status-sold', () => {
   expect(declaredFor(".field [aria-invalid='true']")['border-color']).toBe('var(--status-sold)')
-  expect(declaredFor('.field__err').color).toBe('var(--status-sold)')
+  expect(declaredFor('.field__err').color).toBe('var(--status-sold-ink)')
 })
 
 it('sets the select’s brass chevron, its options on umber', () => {

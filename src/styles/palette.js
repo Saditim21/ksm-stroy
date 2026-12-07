@@ -7,7 +7,8 @@
 // Warm near-black grounds, ivory text, brass only as a line, the one italic
 // word or an active state, never a fill. hair-ctl outlines a control and
 // reaches 3:1 on both grounds (WCAG 1.4.11). The four statuses always come
-// with a pattern, a glyph and a word (spec §7.9).
+// with a pattern, a glyph and a word (spec §7.9). Each has three roles: the
+// mark (bars, swatches, outlines, dots), the text (-ink) and the chip ground (-bg).
 export const PALETTE = Object.freeze({
   onyx: '#0E0D0B',
   umber: '#1A1714',
@@ -23,9 +24,15 @@ export const PALETTE = Object.freeze({
   brass: '#B8954A',
   'brass-l': '#D8BD7A',
   'status-free': '#4FBF85',
-  'status-reserved': '#E9953F',
+  'status-reserved': '#E8B931',
   'status-sold': '#D4574E',
   'status-blocked': '#8A867D',
+  'status-free-ink': '#4FBF85',
+  'status-reserved-ink': '#E8B931',
+  'status-sold-ink': '#E8776F',
+  'status-free-bg': '#243528',
+  'status-reserved-bg': '#3F3419',
+  'status-sold-bg': '#3B231E',
 })
 
 // The light theme („травертин“, the site's default since client feedback
@@ -48,8 +55,14 @@ export const LIGHT_PALETTE = Object.freeze({
   'hair-ctl': 'rgba(23, 20, 15, 0.5)',
   brass: '#8E6D2C',
   'brass-l': '#735619',
-  'status-free': '#237F4E',
-  'status-reserved': '#B0621A',
-  'status-sold': '#BA4136',
+  'status-free': '#1F8A52',
+  'status-reserved': '#D9A40B',
+  'status-sold': '#BE3B31',
   'status-blocked': '#7A756B',
+  'status-free-ink': '#17673D',
+  'status-reserved-ink': '#6E5100',
+  'status-sold-ink': '#9A2D25',
+  'status-free-bg': '#DDF0E3',
+  'status-reserved-bg': '#FBEFC4',
+  'status-sold-bg': '#F7DCD8',
 })

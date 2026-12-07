@@ -6,7 +6,7 @@
    - a control's border is hair-ctl, which reaches 3:1 on onyx (spec §2.1);
    - the fields keep the site's focus ring (spec §11, ruling F9), and the
      concept's brass-l underline stays as a second cue;
-   - an invalid field and its message are status-sold;
+   - an invalid field is status-sold, its message status-sold-ink;
    - hover effects only where a pointer hovers (spec §2.2).
 
    The component's own stylesheet (InquirySection.jsx): plain CSS, in no
@@ -98,7 +98,7 @@
 .field [aria-invalid='true'],
 .field [aria-invalid='true']:focus { border-color: var(--status-sold); }
 .field__err {
-  color: var(--status-sold);
+  color: var(--status-sold-ink);
   font-size: 13px;
   line-height: 1.4;
 }
@@ -159,7 +159,7 @@
   accent-color: var(--brass);
 }
 .form__fail {
-  color: var(--status-sold);
+  color: var(--status-sold-ink);
   font-size: 14px;
   line-height: 1.5;
 }

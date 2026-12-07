@@ -122,7 +122,7 @@ describe('the edge panel and the sheet (spec §7.3, §7.5)', () => {
   })
 
   it('says „Разпродаден етаж“ in the sold colour, in the 28 px italic', () => {
-    expect(declaredFor('.fxp__soldout')).toMatchObject({ 'font-style': 'italic', 'font-size': '28px', color: 'var(--status-sold)' })
+    expect(declaredFor('.fxp__soldout')).toMatchObject({ 'font-style': 'italic', 'font-size': '28px', color: 'var(--status-sold-ink)' })
   })
 })
 

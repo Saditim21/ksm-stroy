@@ -410,7 +410,7 @@
   font-weight: 600;
 }
 .fxp__soldout {
-  color: var(--status-sold);
+  color: var(--status-sold-ink);
   font-family: var(--serif);
   font-size: 28px;
   font-style: italic;
