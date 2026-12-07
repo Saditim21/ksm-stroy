@@ -97,7 +97,7 @@ function Seal() {
     <section className="doc" id="top" aria-labelledby="eu-h">
       <Seam className="doc__seam" />
       <div className="seal">
-        <span className="eu__plate seal__plate">
+        <span className="eu__plate seal__plate" data-lightness="exempt">
           <ResponsivePicture image={images['eu-cofunded-bg']} alt="Съфинансирано от Европейския съюз" sizes={EMBLEM} eager imgClassName="seal__emblem" />
           <ResponsivePicture
             image={images['eu-pkip']}

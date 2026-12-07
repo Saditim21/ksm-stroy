@@ -71,7 +71,7 @@ export default function EuLine({ variant = 'row' }) {
     // Whole class names, which Tailwind's content scan keeps
     // (src/styles/shell.css sits in its components layer).
     return (
-      <div className={variant === 'footer' ? 'eu eu--footer' : 'eu eu--menu'}>
+      <div className={variant === 'footer' ? 'eu eu--footer' : 'eu eu--menu'} data-lightness="exempt">
         <Plate widths={WIDTHS.plate} />
         <p>
           {variant === 'footer' ? <FullText /> : <ShortText />} <More />
@@ -81,7 +81,7 @@ export default function EuLine({ variant = 'row' }) {
   }
 
   return (
-    <div className="eu eu--row">
+    <div className="eu eu--row" data-lightness="exempt">
       <Plate widths={WIDTHS.row} eager />
       <More />
     </div>

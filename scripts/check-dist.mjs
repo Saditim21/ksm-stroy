@@ -42,6 +42,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
+import { MUST_BE_V2 } from './routes.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 // React Router's build output: what the host serves.
@@ -101,28 +102,6 @@ const CAPS = {
   '/': 158_566,
   '/projects/golden-residence': 162_528,
 }
-
-// Every route the build prerenders, each rebuilt for v2 (M2: `/`, the Golden
-// Residence page and its block pages; M3: Многофамилна's page and block
-// pages; M4: Контакти, Продажби, Обекти, За нас, `/eu-proekt` and the 404).
-// The list and the build must agree: a page the build adds fails until it is
-// listed here, and a listed page the build no longer prerenders fails too
-// (spec M3/M4 §9).
-const MUST_BE_V2 = [
-  '/',
-  '/about',
-  '/projects',
-  '/projects/golden-residence',
-  '/projects/golden-residence/block-a',
-  '/projects/golden-residence/block-b',
-  '/projects/mnogofamilna-sgrada',
-  '/projects/mnogofamilna-sgrada/block-a',
-  '/projects/mnogofamilna-sgrada/block-b',
-  '/contact',
-  '/blog',
-  '/eu-proekt',
-  '/404',
-]
 
 // What each legacy library leaves in minified code (spec §12): framer-motion
 // the data attribute of its optimised appear animations, swiper its slide
