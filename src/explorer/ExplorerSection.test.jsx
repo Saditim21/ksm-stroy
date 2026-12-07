@@ -496,7 +496,7 @@ it('forgets the opening once an inquiry has closed the dialogs', async () => {
   fireEvent.click(rail('А', 5))
   const stage = screen.getByRole('dialog', { name: named('Блок А · Етаж 5') })
   fireEvent.click(within(stage).getByRole('row', { name: /^А 502\b/ }))
-  fireEvent.click(within(screen.getByRole('dialog', { name: 'А 502' })).getByRole('button', { name: 'Изпратете запитване' }))
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'А 502' })).getByRole('button', { name: named('Изпратете запитване за А 502') }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
   fireEvent.click(screen.getByRole('button', { name: 'go' }))

@@ -149,15 +149,15 @@ describe('unit panel', () => {
   const facts = (dialog) => [...dialog.querySelectorAll('.up__dl dt')].map(text)
 
   // Spec M3 §6.4: the title splits on the dash as on the space, „А-*101*“;
-  // no Идеални части while the data has none; the date line.
+  // no Идеални части, which the data has none of; the date line.
   it('names А-101 „А-“ with its number in the italic, without Идеални части, with its date', async () => {
     const dialog = await openUnit('А-101')
 
-    const title = dialog.querySelector('.up__id')
-    expect(text(title)).toBe('А-101')
-    expect(title.querySelector('em')).toHaveTextContent(/^101$/)
-    expect(title.firstChild.textContent).toBe('А-')
-    expect(facts(dialog)).toEqual(['Застроена площ', 'Обща площ', 'Вид', 'Изложение', 'Статус'])
+    expect(dialog).toHaveAccessibleName('А-101')
+    const number = dialog.querySelector('.up__id em')
+    expect(number).toHaveTextContent(/^101$/)
+    expect(number.previousSibling.textContent).toBe('А-')
+    expect(facts(dialog)).toEqual(['Обща площ', 'Застроена площ'])
     expect(within(dialog).queryByText(/Идеални/)).toBeNull()
     expect(text(dialog.querySelector('.up__date'))).toMatch(/^по данни към 01\.12\.2025\.?$/i)
   })
@@ -176,7 +176,7 @@ describe('unit panel', () => {
   it('a unit’s inquiry presets Многофамилна', async () => {
     const dialog = await openUnit('А-802')
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Изпратете запитване' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: named('Изпратете запитване за А-802') }))
     expect(presetInquiry).toHaveBeenCalledTimes(1)
     expect(presetInquiry).toHaveBeenCalledWith({ option: 'mnogofamilna', pick: { project: MN, label: 'А-802' } })
   })

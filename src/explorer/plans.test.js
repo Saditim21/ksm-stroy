@@ -54,7 +54,7 @@ describe('Многофамилна’s plans, data and a chunk', () => {
       expect(plan.pxPerUnit).toBe(mnImages['mn-plan-drawing'].widths.at(-1) / plan.imageWidth)
       expect(plan.digitPx).toBeNull()
       expect(plan.areas).toBe(true)
-      expect(plan.note).toBe('Разпределение на типов етаж (етажи 2–9) по архитектурния проект')
+      expect(plan.note).toBe('Разпределение на типов етаж (етажи 2–9) по архитектурния проект')
       expect(plan.shapes).toBe(mnFloors[0].shapes)
       expect(plan.shapes.every((shape) => shape.badge)).toBe(true)
       expect(plan.className).toBe('plan--mn')

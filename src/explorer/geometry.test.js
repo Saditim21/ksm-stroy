@@ -4,7 +4,7 @@ import sheets from '../data/maps/golden-residence.sheets.json'
 import mnBuilding from '../data/maps/mnogofamilna.building.json'
 import mnFloors from '../data/maps/mnogofamilna.floors.json'
 import { bbox, facadeOf, floorShapes } from './geometry'
-import { badgeFit, cropFor, frameUnit, labelPoint, PANEL_PLAN_1440, planBox, planFor, planShapes } from './planGeometry'
+import { badgeFit, frameUnit, labelPoint, PANEL_PLAN_1440, planBox, planFor, planShapes } from './planGeometry'
 import { GR_PROJECT } from './projects/gr'
 
 // The explorer's geometry (spec §7.2, §7.4, §7.7; extract §4.20, §4.22, §5.3):
@@ -212,9 +212,9 @@ describe('badgeFit', () => {
 // The apartment view's plan (client feedback §5.5): one apartment, as large
 // as its column takes it.
 describe('frameUnit', () => {
-  it('centres a box in a view, 24 px clear of its edges, in the view’s own shape', () => {
-    expect(frameUnit({ x: 100, y: 200, w: 400, h: 150 }, { w: 648, h: 324 })).toEqual({ box: { x: 84, y: 167, w: 432, h: 216 }, scale: 1.5 })
-    expect(frameUnit({ x: 0, y: 0, w: 400, h: 100 }, { w: 424, h: 424 }, { margin: 12 }).scale).toBe(1)
+  it('centres a box in a view, 12 px clear of its edges, in the view’s own shape', () => {
+    expect(frameUnit({ x: 100, y: 200, w: 400, h: 150 }, { w: 624, h: 324 })).toEqual({ box: { x: 92, y: 167, w: 416, h: 216 }, scale: 1.5 })
+    expect(frameUnit({ x: 0, y: 0, w: 400, h: 100 }, { w: 448, h: 448 }, { margin: 24 }).scale).toBe(1)
   })
 
   it('draws a small one at 2 px to a unit, no larger', () => {
@@ -223,7 +223,7 @@ describe('frameUnit', () => {
 
   // §5.5: the printed areas must read without zooming.
   it('frames every Golden Residence apartment at 1440 × 900 so its digits reach 12 px', () => {
-    expect(PANEL_PLAN_1440).toEqual({ w: 800, h: 836 })
+    expect(PANEL_PLAN_1440).toEqual({ w: 776, h: 812 })
     const apartments = Object.entries(sheets).flatMap(([key, { digitPx, units }]) => (
       Object.entries(units).map(([suffix, { polygons }]) => ({ name: `${key} ${suffix}`, digitPx, polygon: polygons[0] }))
     ))
@@ -231,22 +231,5 @@ describe('frameUnit', () => {
     for (const { name, digitPx, polygon } of apartments) {
       expect(frameUnit(bbox(polygon), PANEL_PLAN_1440).scale * digitPx, name).toBeGreaterThanOrEqual(12)
     }
-  })
-})
-
-describe('cropFor (spec §7.7)', () => {
-  it('frames a box with its margin, matched to the aspect and centred on it', () => {
-    const crop = cropFor({ x: 0, y: 0, w: 100, h: 50 }, 1)
-    expect(crop.w).toBeCloseTo(crop.h)
-    expect(crop.x + crop.w / 2).toBeCloseTo(50)
-    expect(crop.y + crop.h / 2).toBeCloseTo(25)
-    // The margin: max(w, h) × 0.42 + 30 on each side of the longer side.
-    expect(crop.w).toBeCloseTo(100 + 2 * (100 * 0.42 + 30))
-  })
-
-  it('widens a box for a wide aspect', () => {
-    const crop = cropFor({ x: 10, y: 10, w: 40, h: 40 }, 2)
-    expect(crop.w / crop.h).toBeCloseTo(2)
-    expect(crop.h).toBeCloseTo(40 + 2 * (40 * 0.42 + 30))
   })
 })

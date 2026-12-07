@@ -12,6 +12,7 @@ import { trapTab } from '../utils/trapTab'
 import { planBox } from './planGeometry'
 import { floorKey } from './model'
 import PlanSvg from './PlanSvg'
+import PlanZoom, { Sign } from './PlanZoom'
 import { afterimage, crossfadePlan } from './planMotion'
 import usePlanZoom from './usePlanZoom'
 
@@ -58,17 +59,6 @@ const STAGE_PAD = 14
 const FOCUS_AFTER_MS = 700
 const FOCUS_AT_ONCE_MS = 30
 const CLOSE_FADE_S = 0.3
-
-// A control's sign, drawn, on a box of `size`.
-const sign = (size, d) => (
-  <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true" focusable="false">
-    <path d={d} fill="none" stroke="currentColor" strokeWidth="2" />
-  </svg>
-)
-const BACK = sign(18, 'M15 9H4M8 4L3 9l5 5')
-const PLUS = sign(22, 'M11 4v14M4 11h14')
-const MINUS = sign(22, 'M4 11h14')
-const WHOLE = sign(22, 'M3 8V3h5M19 8V3h-5M3 14v5h5M19 14v5h-5')
 
 // Where a plan's box lies inside an element of `rect` that fits it whole
 // (preserveAspectRatio meet), centred.
@@ -174,26 +164,14 @@ function Switch({ label, children, ...group }) {
   )
 }
 
-// The floor's sheet, whole until it is zoomed. A step with nothing to do is
-// aria-disabled, not disabled, which would drop the keyboard's focus.
+// The floor's sheet, whole until it is zoomed.
 function Sheet({ plan, block, ...svg }) {
   const { imageWidth: w, imageHeight: h, pxPerUnit } = plan
-  const { box, svgRef, handlers, fitted: whole, closest, zoomIn, zoomOut, fitAll } = usePlanZoom({ fit: { x: 0, y: 0, w, h }, pxPerUnit, resetKey: block })
+  const zoom = usePlanZoom({ fit: { x: 0, y: 0, w, h }, pxPerUnit, resetKey: block })
   return (
     <div className="ps__sheet" style={{ '--sheet': `${w} / ${h}` }}>
-      <PlanSvg plan={plan} mode="stage" label={`План на етажа, блок ${block}`} viewBox={box} svgRef={svgRef} handlers={handlers} {...svg} />
-      <div className="ps__zoom">
-        <button type="button" aria-label="Увеличете плана" aria-disabled={closest} onClick={zoomIn}>
-          {PLUS}
-        </button>
-        <button type="button" aria-label="Намалете плана" aria-disabled={whole} onClick={zoomOut}>
-          {MINUS}
-        </button>
-        <button type="button" aria-disabled={whole} onClick={fitAll}>
-          {WHOLE}
-          Целият план
-        </button>
-      </div>
+      <PlanSvg plan={plan} mode="stage" label={`План на етажа, блок ${block}`} viewBox={zoom.box} svgRef={zoom.svgRef} handlers={zoom.handlers} {...svg} />
+      <PlanZoom className="ps__zoom" zoom={zoom} whole="Целият план" />
     </div>
   )
 }
@@ -347,7 +325,7 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
       >
         <div className="ps__bar">
           <button type="button" className="ps__close" onClick={onClose}>
-            {BACK}
+            <Sign size={18} d="M15 9H4M8 4L3 9l5 5" />
             Към сградата
           </button>
           <div className="ps__id">

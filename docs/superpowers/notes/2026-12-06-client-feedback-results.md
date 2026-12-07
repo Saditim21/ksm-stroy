@@ -167,3 +167,21 @@ Corrections to the spec (§5.6.2):
 - **In windows over 900 px wide and at most 700 px high the zoom is a column beside the sheet,** 68 px wide. The row covers parts of apartments in windows up to 690 px high.
 - **The attic's table keeps its four columns over 900 px** by a container query on `.ps__side`, nested in the media query for the two-line rows. A container query alone (480 px) gave windows of 511 to 560 px four columns too. With a reader's text spacing those ran 33 px past a 520 px window.
 - **First-load room** (`npm run check:dist`, B): `/` 10,103 (4,829 under its cap); `/projects/golden-residence` 5,616 (4,304 under its cap); Многофамилна's main page 4,909 and its block pages 5,085.
+
+## Task 10: the apartment view
+
+- **Digits.** How tall the areas printed in the rooms are, in CSS px, as the view opens and after one press of „+“:
+
+  | Window | А 502 | А 510 |
+  |---|---|---|
+  | 1440 × 900 | 18.0, the closest (no „+“) | 14.5, then 18.0 |
+  | 1366 × 641 | 12.8, then 18.0 | 9.7, then 14.6 |
+  | 390 × 844 | 12.3, then 18.0 | 10.8, then 16.2 |
+  | 390 × 664 (an iPhone with Safari's bars) | 9.9, then 14.9 | 7.5, then 12.0 |
+
+- **The plan has 812 × 812 px at 1440 × 900** (776 × 812 needed), from a click and from a link.
+- **Lightness** (`lightness.mjs`, light theme, А 502 at 390 and 1440): 84.3 and 87.4 (14.4 and 12.4 before).
+- **Многофамилна's block А opens closer than 2 px to a unit.** Its drawing has 1.46 px to a unit and prints the areas small, so its apartments open as close as the zoom goes: А-808's are 1.46 times as large as at 2. Block Б's line art has no areas that read, and opens at 2.
+- **On a phone a tall apartment's plan takes the screen less 230 px.** The zoom and one and a half lines of the caption then show over the inquiry at every height, which says there is more below. At .62 of the screen the caption ended exactly at the inquiry on a 390 × 664 phone, and the view looked complete.
+- **`--up-strip`** colours the scrollbar's strip: the scrim over the page's ground, or the view's own ground where it fills the screen. In the dark theme the strip is 4 or 5 levels darker than what is beside it, as under the floor view: the page's grain does not reach it.
+- **First-load room** (`npm run check:dist`, B): `/` 10,101 (4,827 under its cap); `/projects/golden-residence` 5,616 (4,304 under its cap); Многофамилна's main page 4,908 and its block pages 5,001.

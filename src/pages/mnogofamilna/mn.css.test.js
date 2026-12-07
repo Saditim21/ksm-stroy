@@ -146,6 +146,13 @@ it('leaves the plan’s drawing as the explorer draws it', () => {
   expect(dialogs.flatMap((rule) => rule.selectors).filter((selector) => /\.plan|\.drawing/.test(selector))).toEqual([])
 })
 
+// Client feedback §5.5: the view around it follows the theme, so the plate
+// takes a light one's ground from the paper it lies on, never --ivory, which
+// is ink there.
+it('lays an apartment’s own plan on a light plate, over the floor’s', () => {
+  expect(declaredFor(dialogs, '.up__own')).toMatchObject({ position: 'absolute', inset: '0', background: 'var(--card)' })
+})
+
 // What Многофамилна's dialogs add, its apartments' own plans (the unit
 // panel's switch and plate), comes with its plans (mn.plans.js, which every
 // opening of the dialogs loads), not with the facade's lights, so the dialogs

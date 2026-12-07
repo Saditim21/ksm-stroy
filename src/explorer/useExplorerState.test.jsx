@@ -224,12 +224,12 @@ describe('a deep link', () => {
 // focus nowhere (presetInquiry focuses the form's first field after its
 // glide), and hands the unit to the form.
 describe('an inquiry from the unit panel', () => {
-  it('„Изпратете запитване“ on a free unit drops ?floor and ?unit in one replace, picks the unit and presets the form', async () => {
+  it('„Изпратете запитване за А 301“ drops ?floor and ?unit in one replace, picks the unit and presets the form', async () => {
     renderSiteAt('/projects/golden-residence/block-a?floor=3&unit=А%20301')
     const panel = await screen.findByRole('dialog', { name: 'А 301' }, { timeout: 15000 })
     const replaced = vi.spyOn(window.history, 'replaceState')
 
-    fireEvent.click(within(panel).getByRole('button', { name: 'Изпратете запитване' }))
+    fireEvent.click(within(panel).getByRole('button', { name: named('Изпратете запитване за А 301') }))
     await waitFor(() => expect(document.querySelector('.ps, .up')).toBeNull())
     expect(replaced.mock.calls.map(([, , url]) => url)).toEqual(['/projects/golden-residence/block-a'])
     expect(presetInquiry).toHaveBeenCalledWith({ option: 'golden-residence', pick: { project: 'golden-residence', label: 'А 301' } })

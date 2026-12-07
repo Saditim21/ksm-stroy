@@ -38,8 +38,9 @@ import { MN_UNITS } from './mn.units'
 // numbers of the 12 px rule of Golden Residence's sheets are not here: the
 // drawing's digits are not measured (digitPx is null).
 const GRID = Object.freeze({ imageWidth: floors[0].imageWidth, imageHeight: floors[0].imageHeight })
+// A no-break space in „етажи 2–9“.
 const NOTES = Object.freeze({
-  typical: 'Разпределение на типов етаж (етажи 2–9) по архитектурния проект',
+  typical: 'Разпределение на типов етаж (етажи 2–9) по архитектурния проект',
   lineArt: 'Планът на блок Б с площите на стаите предстои.',
   attic: 'Планът на таванския етаж с площите на стаите предстои.',
 })

@@ -187,17 +187,15 @@ describe('the badges', () => {
 })
 
 describe('the drawing', () => {
-  // The marks over a sheet are for paper, in either theme and while the
-  // dialogs around it are still dark.
-  it.each(['stage', 'crop'])('lies on paper in the %s, full size, and shows once it has loaded', (mode) => {
+  // The paper is what holds the plan: the two dialogs' .paper.
+  it.each(['stage', 'crop'])('lies under the %s, full size, and shows once it has loaded', (mode) => {
     const { container } = render(<PlanSvg plan={PLAN} units={UNITS} mode={mode} />)
     const svg = container.querySelector('svg')
-    const [ground, image] = svg.children
+    const [image] = svg.children
 
-    expect(svg).toHaveClass('plan', `plan--${mode}`, 'paper')
-    expect(ground).toHaveClass('ground')
+    expect(svg).toHaveClass('plan', `plan--${mode}`, { exact: true })
     expect(image).toHaveAttribute('href', '/img/gr-sheet-a5-1452.webp')
-    for (const node of [ground, image]) expect(['x', 'y', 'width', 'height'].map((name) => node.getAttribute(name) ?? '0')).toEqual(['0', '0', '1452', '1366'])
+    expect(['x', 'y', 'width', 'height'].map((name) => image.getAttribute(name))).toEqual(['0', '0', '1452', '1366'])
     expect(image).not.toHaveAttribute('data-loaded')
     fireEvent.load(image)
     expect(image).toHaveAttribute('data-loaded')
@@ -210,7 +208,7 @@ describe('the drawing', () => {
     const { svg } = renderStage()
     expect(svg.querySelector('filter, .drawing[filter]')).toBeNull()
 
-    // Two at once, as the stage under the unit panel.
+    // Two at once, as the floor view under the apartment's.
     const line = stage({ plan: { ...PLAN, className: 'plan--mn plan--line' } })
     const { container } = render(<div>{line}<div>{line}</div></div>)
     const ids = [...container.querySelectorAll('svg')].map((plan) => {
@@ -225,21 +223,25 @@ describe('the drawing', () => {
 
   it('is left out of a plan that has none', () => {
     const { container } = render(<PlanSvg plan={{ ...PLAN, drawing: null }} units={UNITS} mode="stage" />)
-    expect(container.querySelector('image, .ground')).toBeNull()
+    expect(container.querySelector('image')).toBeNull()
   })
 })
 
 // The apartment view's plan and the floors' mini plans: no numbers.
 describe('crop and mini', () => {
-  it('lights the crop’s own apartment, and draws no badge', () => {
+  // The veil reaches far past the sheet's edge, which would show through it,
+  // with the apartment for a hole.
+  it('veils the crop but for its own apartment, which it outlines alone, with no tint and nothing to click', () => {
     const { container } = render(<PlanSvg plan={PLAN} units={UNITS} mode="crop" focus="02" />)
     const svg = container.querySelector('svg')
+    const { d } = planShapes(PLAN)[1]
 
     expect(svg).toHaveAttribute('aria-hidden', 'true')
-    expect(svg).toHaveAttribute('data-has-focus')
-    expect(group(svg, '02')).toHaveAttribute('data-focus')
-    expect(svg.querySelector('.u-lit')).toHaveAttribute('d', group(svg, '02').querySelector('.u-shape').getAttribute('d'))
-    expect(badges(svg)).toHaveLength(0)
+    expect([...svg.children].map((node) => node.getAttribute('class'))).toEqual(['drawing', 'u-veil', 'units'])
+    expect(svg.querySelector('.u-veil')).toHaveAttribute('d', `M-1e4-1e4h3e4v3e4h-3e4z${d}`)
+    expect(svg.querySelectorAll('.units path')).toHaveLength(1)
+    expect(group(svg, '02').dataset.status).toBe('available')
+    expect(group(svg, '02').querySelector('.u-shape')).toHaveAttribute('d', d)
   })
 
   it('draws the mini plan’s 12 apartments by status, with no number and no drawing, hidden from assistive technology', () => {

@@ -149,29 +149,17 @@ export function badgeFit(k, plan) {
   return { size, placeOf: ({ badge, zoomed }) => badge.map((from, axis) => from + (zoomed[axis] - from) * moved) }
 }
 
-/** The apartment view's plan column at 1440 × 900, in CSS px: at least this
- * (client feedback §5.5). */
-export const PANEL_PLAN_1440 = Object.freeze({ w: 800, h: 836 })
+/** The apartment view's plan at 1440 × 900, in CSS px: at least this (client
+ * feedback §5.5). */
+export const PANEL_PLAN_1440 = Object.freeze({ w: 776, h: 812 })
 
 /** What frames a unit's box in a view of `view` CSS px (client feedback
  * §5.5): { box, scale }, as large as fits with `margin` px clear on every
  * side, and no larger than `max` px to a unit. The box is the view's shape,
  * centred on the unit's. */
-export function frameUnit({ x, y, w, h }, view, { margin = 24, max = 2 } = {}) {
+export function frameUnit({ x, y, w, h }, view, { margin = 12, max = 2 } = {}) {
   const scale = Math.min((view.w - margin * 2) / w, (view.h - margin * 2) / h, max)
   const width = view.w / scale
   const height = view.h / scale
   return { box: { x: x + (w - width) / 2, y: y + (h - height) / 2, w: width, h: height }, scale }
-}
-
-/** The crop that frames a unit's box (spec §7.7): a margin of
- * max(w, h) × 0.42 + 30 around it, widened or heightened to `aspect`
- * (width / height), centred on the box. */
-export function cropFor(box, aspect) {
-  const margin = Math.max(box.w, box.h) * 0.42 + 30
-  let w = box.w + margin * 2
-  let h = box.h + margin * 2
-  if (w / h < aspect) w = h * aspect
-  else h = w / aspect
-  return { x: box.x + box.w / 2 - w / 2, y: box.y + box.h / 2 - h / 2, w, h }
 }

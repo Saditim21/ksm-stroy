@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { rulesFor, rulesOf, valueOf } from '../test/css'
+import { PANEL_PLAN_1440 } from './planGeometry'
 
 // src/explorer/explorer.css: the explorer's section, the facade, its rails,
 // the edge panel, the plans and the phone sheet (spec §7.2–7.5, §7.9; extract
@@ -143,7 +144,7 @@ describe('the plan stage and the unit panel (spec §2.2, §7.4, §7.6, §7.7)', 
   it('stacks the stage at 50, the morph’s plan at 51 and the unit panel at 52, fixed over the screen', () => {
     expect(declaredFor('.ps')).toMatchObject({ position: 'fixed', inset: '0', 'z-index': '50', background: 'var(--onyx)' })
     expect(declaredFor('.ps__ghost')).toMatchObject({ position: 'fixed', 'z-index': '51', 'pointer-events': 'none', 'transform-origin': '0 0' })
-    expect(declaredFor('.up')).toMatchObject({ position: 'fixed', inset: '0', 'z-index': '52', background: 'rgba(8, 7, 6, .72)' })
+    expect(declaredFor('.up')).toMatchObject({ position: 'fixed', inset: '0', 'z-index': '52', background: 'rgba(40, 34, 26, .38)' })
   })
 
   // Spec §7.10 with §1.9, §14.1: on a deep link's landing the header keeps
@@ -196,14 +197,6 @@ describe('the plan stage and the unit panel (spec §2.2, §7.4, §7.6, §7.7)', 
     expect(rulesFor(rules, '.plan--line .drawing')).toEqual([])
   })
 
-  it('sizes the unit panel’s box from its screen, never wider than 1120 or taller than 680 px', () => {
-    expect(declaredFor('.up__box')).toMatchObject({ width: 'min(1120px, calc(100% - 32px))', height: 'min(680px, calc(100% - 48px))', 'grid-template-columns': '1fr 1fr' })
-  })
-
-  it('sets the unit panel in one column on a phone', () => {
-    expect(declaredFor('.up__box', [PHONE])['grid-template-columns']).toBe('1fr')
-  })
-
   // Spec §11, WCAG 1.4.10 and 1.4.12: down to 320 px, and with a reader's
   // text spacing, the stage and the sheet stay within the screen, their
   // controls whole. An `auto` column takes its content's widest line: the
@@ -242,9 +235,9 @@ describe('the floor view', () => {
 
   // The paper every Golden Residence sheet is drawn on: around it, another
   // tone would show the sheet's edge.
-  it('lies the sheet on its own paper’s tone', () => {
-    expect(declaredFor('.ps__plan').background).toBe('#F5F4ED')
-    expect(declaredFor('.ps__plan .ground').fill).toBe('none')
+  it('lies the sheet on its own paper’s tone, as the apartment view does', () => {
+    for (const selector of ['.ps__plan', '.up__sheet']) expect(declaredFor(selector).background, selector).toBe('#F5F4ED')
+    expect(rules.filter((rule) => rule.selector.includes('.ground'))).toEqual([])
   })
 
   // From 701 px up every sheet has the room for a row under its lowest
@@ -352,6 +345,76 @@ describe('the floor view', () => {
     expect(declaredFor('.ps .utable tr.row', SMALL)).toMatchObject({ display: 'grid', 'grid-template-columns': 'minmax(0, 1fr) auto' })
     expect(declaredFor('.ps .utable .cst', SMALL)['grid-area']).toBe('1 / 2')
     expect(declaredFor('.ps .utable .car::before', SMALL).content).toBe("'Обща площ '")
+  })
+})
+
+// Client feedback §5.5: one apartment, for readers who are often older.
+describe('the apartment view', () => {
+  const ofView = [...rules, ...rulesOf('src/explorer/projects/mn.plans.css')].filter((rule) => rule.selectors.some((selector) => /\.up(__|[\s>]|$)/.test(selector)))
+  // A length in px, its % of `whole`.
+  const px = (value, whole) => Function('min', 'max', `return ${value.replace(/clamp\((.*?), (.*), (.*?)\)/, 'max($1, min($2, $3))').replaceAll('calc', '').replaceAll('px', '').replace(/([\d.]+)%/g, `$1 / 100 * ${whole}`)}`)(Math.min, Math.max)
+
+  // The 12 px digits rest on this size (geometry.test.js).
+  it('gives the plan at least 776 × 812 px at 1440 × 900, the box 15 px clear of the screen', () => {
+    const { width, height, border, 'grid-template-columns': columns } = declaredFor('.up__box')
+    expect(border).toBe('1px solid var(--hair)')
+    const inside = { w: px(width, 1440) - 2, h: px(height, 900) - 2 }
+    expect(inside).toEqual({ w: 1318, h: 868 })
+    expect(inside.w - px(columns.replace('minmax(0, 1fr) ', ''), inside.w)).toBeGreaterThanOrEqual(PANEL_PLAN_1440.w)
+    expect(inside.h - px(declaredFor('.up__bar')['min-height'])).toBeGreaterThanOrEqual(PANEL_PLAN_1440.h)
+    expect(px(width, 2560)).toBe(1320)
+  })
+
+  // A tall apartment fills the plan's height, and a wide one its width.
+  it('lays nothing over the plan: the caption and the zoom share a bar under it', () => {
+    const over = ofView.filter((rule) => valueOf(rule, 'position') === 'absolute').flatMap((rule) => rule.selectors)
+    expect(over.filter((selector) => /cap|zoom|bar|views/.test(selector) && selector.includes('.up'))).toEqual([])
+    expect(declaredFor('.up__bar')).toMatchObject({ display: 'flex', 'align-items': 'center', 'border-top': '1px solid var(--hair)' })
+  })
+
+  it('veils the sheet around the apartment, and outlines it at 4 px', () => {
+    expect(declaredFor('.plan .u-veil')).toEqual({ fill: 'var(--onyx)', 'fill-opacity': '.72', 'fill-rule': 'evenodd' })
+    expect(declaredFor('.plan--crop .u-shape')).toEqual({ 'stroke-width': '4px' })
+  })
+
+  // A sticky child stops at its scroller's padding: there is none under it.
+  it('keeps the inquiry in view wherever the facts scroll, on a phone from the first frame', () => {
+    expect(declaredFor('.up__ask')).toMatchObject({ position: 'sticky', bottom: '0', background: 'var(--card)' })
+    expect(declaredFor('.up__r')).toMatchObject({ overflow: 'auto', 'overscroll-behavior': 'contain' })
+    expect(declaredFor('.up__r').padding).toMatch(/ 0$/)
+    expect(declaredFor('.up__r', [PHONE])).toEqual({ display: 'contents' })
+  })
+
+  it('fills a phone’s screen and scrolls there as one, under „Затворете“', () => {
+    expect(declaredFor('.up__box', [PHONE])).toMatchObject({ display: 'block', width: '100%', height: '100%', overflow: 'hidden auto', 'overscroll-behavior': 'contain', border: '0' })
+    expect(declaredFor('.up__close', [PHONE])).toMatchObject({ position: 'sticky', top: '0', width: '100%', 'min-height': '54px' })
+    // What the keyboard reaches stops clear of both bars (WCAG 2.4.11).
+    const [top, , bottom] = declaredFor('.up__box', [PHONE])['scroll-padding'].split(' ').map(Number.parseFloat)
+    expect(top).toBeGreaterThanOrEqual(54)
+    expect(bottom).toBeGreaterThanOrEqual(58 + 2 * 12)
+  })
+
+  it('sets nothing under 14 px, and every control at least 44 px high', () => {
+    const sizes = ofView.flatMap(({ selector, declarations }) => declarations
+      .filter(({ prop }) => prop === 'font-size' || prop === 'font')
+      .map(({ value }) => [selector, Number(/(\d+(?:\.\d+)?)px/.exec(value)?.[1])]))
+    expect(sizes.length).toBeGreaterThan(8)
+    for (const [selector, size] of sizes) expect(size, selector).toBeGreaterThanOrEqual(14)
+    const heights = ofView.filter((rule) => /button|__close|\.btn/.test(rule.selector)).flatMap(({ selector, declarations }) => declarations
+      .filter(({ prop, value }) => /^(min-)?height$/.test(prop) && value !== 'auto')
+      .map(({ value }) => [selector, Number.parseFloat(value)]))
+    expect(heights.length).toBeGreaterThan(3)
+    for (const [selector, height] of heights) expect(height, selector).toBeGreaterThanOrEqual(44)
+  })
+
+  // FR11: where a classic scrollbar (Windows) keeps its gutter, the strip
+  // takes the colour beside it (UnitPanel.jsx): the scrim's over the page, or
+  // the view's own where it fills the screen.
+  it('colours the scrollbar’s strip as what lies beside it', () => {
+    const [r, g, b, alpha] = declaredFor('.up').background.match(/[\d.]+/g).map(Number)
+    const scrim = [r, g, b].map((channel) => channel.toString(16).padStart(2, '0')).join('').toUpperCase()
+    expect(declaredFor(':root')['--up-strip']).toBe(`color-mix(in srgb, #${scrim} ${alpha * 100}%, var(--onyx))`)
+    expect(declaredFor(':root', [PHONE])['--up-strip']).toBe(declaredFor('.up__box').background)
   })
 })
 

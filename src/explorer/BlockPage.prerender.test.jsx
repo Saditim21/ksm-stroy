@@ -93,7 +93,7 @@ it('hydrates at ?floor=3&unit=А%20301 with no error, then opens the stage and t
   expect(stage.querySelector('.ps__title').textContent.replace(/\s+/g, ' ')).toBe('Блок А · Етаж 3')
   expect(stage).toHaveAttribute('aria-hidden', 'true')
   expect(stage).toHaveAttribute('inert')
-  expect(within(panel).getByRole('button', { name: 'Изпратете запитване' })).toBeInTheDocument()
+  expect(within(panel).getByRole('button', { name: named('Изпратете запитване за А 301') })).toBeInTheDocument()
   expect(errors).toEqual([])
   expect(logged.mock.calls).toEqual([])
 }, 30000)

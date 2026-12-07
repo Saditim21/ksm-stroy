@@ -489,8 +489,14 @@
   stroke-width: 9px;
   outline-color: transparent;
 }
-/* The crop's own apartment, in the unit panel: the others drop back. */
-.plan[data-has-focus] .u:not([data-focus]) { opacity: .4; }
+/* The apartment view's plan: its apartment in a heavier line, and the veil
+   over the rest of the sheet, in the light theme's ground (.paper). */
+.plan--crop .u-shape { stroke-width: 4px; }
+.plan .u-veil {
+  fill: var(--onyx);
+  fill-opacity: .72;
+  fill-rule: evenodd;
+}
 /* The stage's numbers, on pills in their status's colour, the free one's the
    darker green that white reads on. */
 .plan .u-badge { cursor: pointer; }
@@ -504,11 +510,10 @@
   dominant-baseline: central;
 }
 .plan .u-badge[data-status="reserved"] text { fill: var(--ivory); }
-/* The drawing under the apartments, in the stage and the crop, on paper its
-   own size: it fades in once it has loaded (PlanSvg.jsx), to --drawing, which
-   the stage's opening reads too (PlanStage.jsx). Its area is the plan's box;
-   what holds the plan clips it. */
-.plan .ground { fill: var(--card); }
+/* The drawing under the apartments, in the stage and the crop: it fades in
+   once it has loaded (PlanSvg.jsx), to --drawing, which the stage's opening
+   reads too (PlanStage.jsx). Its area is the plan's box; what holds the plan
+   clips it. */
 .plan .drawing {
   opacity: 0;
   pointer-events: none;
@@ -719,29 +724,35 @@
   background: #F5F4ED;
   color: var(--ivory);
 }
-.ps__plan .ground { fill: none; }
-.ps__sheet {
+.ps__sheet,
+.up__sheet {
   position: relative;
   flex: 1;
   min-height: 0;
 }
-.ps__sheet > svg {
+.ps__sheet > svg,
+.up__sheet > svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
 }
-/* In one row, low: a fitted sheet has no apartment there. */
-.ps__zoom {
-  position: absolute;
-  right: 14px;
-  bottom: 12px;
+/* The zoom (PlanZoom.jsx), the apartment view's too, whose bar has it. Here
+   it is low: a fitted sheet has no apartment there. */
+.ps__zoom,
+.up__zoom {
   display: flex;
   border: 1.5px solid var(--ivory);
   background: var(--card);
 }
-.ps__zoom button {
+.ps__zoom {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+}
+.ps__zoom button,
+.up__zoom button {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -752,13 +763,17 @@
   font-weight: 600;
   transition: background-color .2s;
 }
-.ps__zoom button + button { border-left: 1px solid var(--hair); }
-.ps__zoom button:last-child { padding: 0 18px; }
-.ps__zoom [aria-disabled="true"] {
+.ps__zoom button + button,
+.up__zoom button + button { border-left: 1px solid var(--hair); }
+.ps__zoom button:last-child,
+.up__zoom button:last-child { padding: 0 18px; }
+.ps__zoom [aria-disabled="true"],
+.up__zoom [aria-disabled="true"] {
   color: color-mix(in srgb, var(--ivory) 50%, transparent);
   cursor: default;
 }
-.ps__zoom :focus-visible { outline-offset: -6px; }
+.ps__zoom :focus-visible,
+.up__zoom :focus-visible { outline-offset: -6px; }
 /* In a short window the row would lie over the lowest apartments. The zoom is
    a column beside the sheet there, as narrow as „Целият план“ on two lines
    allows. Its buttons are 44 to 52 px high. */
@@ -1071,10 +1086,10 @@
   overflow: visible;
 }
 
-/* ---------- the unit panel (spec §7.7; extract §4.24) ---------- */
-/* Over the stage (z 52), on a dark, blurred backdrop: a box of at most
-   1120 × 680 inside the screen, two halves on a seam. Its motion is
-   UnitPanel.jsx's. */
+/* ---------- the apartment view (client feedback §5.5; UnitPanel.jsx) ---------- */
+/* Over the floor view (z 52), which shows through: a light box, the plan on
+   its paper beside the facts. Its readers are often older: nothing in it is
+   under 14 px, and every control is at least 44 px each way. */
 .up {
   position: fixed;
   inset: 0;
@@ -1082,143 +1097,253 @@
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
-  background: rgba(8, 7, 6, .72);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  background: rgba(40, 34, 26, .38);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
   color: var(--ivory);
 }
+/* The page's scrollbar strip under it (UnitPanel.jsx): that backdrop over the
+   page's ground, as beside it. */
+:root { --up-strip: color-mix(in srgb, #28221A 38%, var(--onyx)); }
+/* At 1440 × 900 the plan has 812 × 812 px, and the areas printed in every
+   apartment are at least 12 px high (PANEL_PLAN_1440, planGeometry.js). */
 .up__box {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  width: min(1120px, calc(100% - 32px));
-  height: min(680px, calc(100% - 48px));
+  grid-template-columns: minmax(0, 1fr) clamp(372px, 38.4%, 506px);
+  grid-template-rows: minmax(0, 1fr);
+  width: min(1320px, calc(100% - 32px));
+  height: min(960px, calc(100% - 30px));
   overflow: hidden;
   border: 1px solid var(--hair);
-  background: var(--umber);
+  background: var(--card);
+  box-shadow: 0 30px 80px rgba(23, 20, 15, .28);
 }
-.up__box > .seam { z-index: 2; }
-.up__l {
-  position: relative;
-  background: var(--onyx);
-}
-.up__l svg {
-  position: absolute;
-  inset: 28px;
-  width: calc(100% - 56px);
-  height: calc(100% - 56px);
-}
-.up__cap {
-  position: absolute;
-  bottom: 16px;
-  left: 22px;
-  color: var(--stone);
-  font-size: 12px;
-}
-.up__r {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  padding: 44px clamp(26px, 3.4vw, 52px) 30px;
-  overflow: auto;
-}
-.up__id { font: 500 clamp(48px, 4.4vw, 72px)/.9 var(--serif); }
-.up__id em { color: var(--brass-l); }
-.up__sub {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 20px;
-  margin-top: -6px;
-  color: var(--ivory-2);
-  font-size: 14px;
-}
-.up__dl {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border-top: 1px solid var(--hair-2);
-}
-.up__dl > div {
-  padding: 14px 0;
-  border-bottom: 1px solid var(--hair-2);
-}
-.up__dl > div:nth-child(odd) { padding-right: 16px; }
-.up__dl dt {
-  color: var(--stone);
-  font-size: 12px;
-  letter-spacing: .02em;
-}
-.up__dl dd {
-  margin-top: 4px;
-  font: 600 26px/1.1 var(--serif);
-  font-variant-numeric: lining-nums;
-}
-.up__dl dd small {
-  color: var(--ivory-3);
-  font: 500 13px var(--sans);
-}
-.up__dl dd.t {
-  margin-top: 6px;
-  font: 500 16px/1.4 var(--sans);
-}
-/* The action, then the floor's units, at the column's foot. */
-.up__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: auto;
-}
-.up__nav {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: auto;
-  padding-top: 14px;
-  border-top: 1px solid var(--hair-2);
-  font-size: 13px;
-}
-.up__actions + .up__nav { margin-top: 0; }
-.up__nav button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  color: var(--ivory-2);
-  transition: color .2s;
-}
-.up__nav svg {
-  width: 16px;
-  height: 10px;
+/* Between the two, a hair line. */
+.up__box > .seam {
+  grid-area: 1 / 2;
+  left: 0;
+  z-index: 2;
+  margin-left: 0;
+  background: var(--hair);
 }
 .up__close {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 18px;
+  right: 18px;
   z-index: 3;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: 54px;
+  height: 54px;
+  border: 1.5px solid var(--ivory);
+  background: var(--card);
+  font-size: 16px;
+  font-weight: 600;
+  transition: background-color .2s;
+}
+.up__close span { display: none; }
+/* The sheet to its area's edges, on its paper's tone, as in the floor view.
+   Nothing lies over it: a tall apartment fills its height, and a wide one its
+   width. */
+.up__l {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--card);
+  color: var(--ivory);
+}
+.up__sheet {
+  min-height: 100px;
+  background: #F5F4ED;
+}
+.up__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 4px 8px 4px 24px;
+  border-top: 1px solid var(--hair);
+}
+.up__cap {
+  color: var(--ivory-2);
+  font-size: 14.5px;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.up__zoom { flex: none; }
+.up__zoom button { height: 44px; }
+/* Where the two do not fit side by side, the zoom goes over the caption, by
+   the plan. */
+@media (max-width: 1240px) {
+  .up__bar {
+    flex-direction: column-reverse;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 6px;
+    padding-block: 6px;
+  }
+}
+/* The facts, the actions at their foot. --air is what the screen has over
+   600 px, up to 300: the space between them grows with it, so that a laptop
+   shows them whole. Where they scroll, the inquiry stays in view at the foot:
+   no padding under it, where it would stop. */
+.up__r {
+  --air: clamp(0px, calc(var(--screen-h) - 600px), 300px);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: calc(20px + var(--air) * .08) clamp(24px, 3.06vw, 44px) 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+/* The name, and under it the status beside the block, the floor and the
+   type. */
+.up__head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: calc(18px + var(--air) * .04);
+}
+.up__id { display: contents; }
+.up__name {
+  flex: 0 0 100%;
+  font: 500 calc(60px + var(--air) * .0534)/1 var(--serif);
+  font-variant-numeric: lining-nums;
+}
+.up__name em { color: var(--brass); }
+.up__head .st {
+  padding: 7px 14px 7px 10px;
+  font-size: 15.5px;
+}
+.up__sub {
+  color: var(--ivory-2);
+  font-size: 17px;
+  line-height: 1.4;
+}
+/* The exposure, whole: a line may break after a slash. */
+.up__sub span { display: inline-block; }
+/* Two by two, the first across, and the last where it is alone in its row.
+   Where there are only two, side by side, on one baseline. */
+.up__dl {
   display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  transition: color .2s;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--hair);
 }
-/* Its ×, two hairlines. */
-.up__close i {
-  position: relative;
-  width: 18px;
-  height: 18px;
+.up__dl > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(10px + var(--air) * .02) 0;
+  border-bottom: 1px solid var(--hair);
 }
-.up__close i::before,
-.up__close i::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: -2px;
-  left: -2px;
-  height: 1px;
-  background: currentColor;
-  transform: rotate(45deg);
+.up__dl > div:first-child:not(:nth-last-child(2)),
+.up__dl > div:nth-child(even):last-child:not(:nth-child(2)) { grid-column: 1 / -1; }
+.up__dl dt {
+  margin-bottom: 4px;
+  color: var(--stone);
+  font-size: 14.5px;
+  font-weight: 500;
 }
-.up__close i::after { transform: rotate(-45deg); }
+.up__dl dd {
+  font: 500 36px/1.1 var(--serif);
+  font-variant-numeric: lining-nums;
+}
+.up__dl > div:first-child dd {
+  font-size: 46px;
+  line-height: 1;
+}
+.up__dl small { font: 500 17px var(--sans); }
+.up__date,
+.up__note {
+  margin: 16px 0 0;
+  color: var(--ivory-2);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.up__ask {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  flex: none;
+  margin-top: auto;
+  padding-top: calc(14px + var(--air) * .0467);
+  background: var(--card);
+}
+.up__ask .btn,
+.up__r .up__call {
+  flex: none;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 10px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+}
+.up__r .up__call {
+  --b: var(--ivory);
+  margin-top: 12px;
+  border-width: 1.5px;
+}
+.up__nav {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: calc(12px + var(--air) * .0334);
+  padding: calc(6px + var(--air) * .0334) 0 calc(8px + var(--air) * .0667);
+  border-top: 1px solid var(--hair);
+  font-size: 16px;
+  font-weight: 600;
+}
+.up__note + .up__nav { margin-top: auto; }
+.up__note { margin-bottom: 16px; }
+.up__nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 44px;
+  min-height: 44px;
+}
+/* With no drawing, one narrower column: the plan's line, clear of the ×, over
+   the facts. */
+.up__box--bare {
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  width: min(560px, calc(100% - 32px));
+  height: auto;
+  max-height: calc(100% - 30px);
+}
+.up__box--bare > .seam { display: none; }
+.up__box--bare .up__l {
+  justify-content: center;
+  min-height: 90px;
+  padding: 18px 90px 18px clamp(24px, 3.06vw, 44px);
+  border-bottom: 1px solid var(--hair);
+}
+.up__box--bare .up__cap { font-size: 16px; }
+/* In a short window the facts scroll: a line over the inquiry, and their text
+   clear of the ×. */
+@media (min-width: 901px) and (max-height: 620px) {
+  .up__ask {
+    padding-block: 10px;
+    border-top: 1px solid var(--hair);
+  }
+  .up__head,
+  .up__dl,
+  .up__date,
+  .up__note { margin-right: 40px; }
+}
 
 /* A deep link's landing (spec §7.10 with §1.9, §14.1): the header keeps its
    EU row in view over the explorer (src/styles/shell.css), and the dialogs
@@ -1263,8 +1388,9 @@
   .ps__close:hover,
   .ps__switch a:hover,
   .ps__switch button:not([aria-pressed="true"]):hover,
-  .ps__zoom button:not([aria-disabled="true"]):hover { background: var(--umber-2); }
-  .up__close:hover,
+  .ps__zoom button:not([aria-disabled="true"]):hover,
+  .up__zoom button:not([aria-disabled="true"]):hover,
+  .up__close:hover { background: var(--umber-2); }
   .up__nav button:hover { color: var(--brass-l); }
   .bp__back:hover .arr { transform: translateX(-4px); }
 }
@@ -1418,12 +1544,11 @@
   .sheet { display: none !important; }
 }
 
-/* ---------- phones: the floor view, the unit panel, a block page's head ---------- */
+/* ---------- phones: the floor view, the apartment view, a block page's head ---------- */
 /* The floor view scrolls as one under „Към сградата“, which stays at the top,
    the screen's width: the title, the switches, the sheet from edge to edge,
    its zoom in a row under it, and the table, whose head stops under „Към
-   сградата“. What the keyboard reaches stops below both. The unit panel in
-   one column, its plan over its details. */
+   сградата“. What the keyboard reaches stops below both. */
 @media (max-width: 900px) {
   .ps {
     display: block;
@@ -1433,7 +1558,8 @@
     scroll-padding-top: 104px;
   }
   .ps__bar { display: contents; }
-  .ps__close {
+  .ps__close,
+  .up__close {
     position: sticky;
     top: 0;
     z-index: 2;
@@ -1444,7 +1570,8 @@
     border-color: var(--hair);
     background: var(--card);
   }
-  .ps__close:focus-visible { outline-offset: -5px; }
+  .ps__close:focus-visible,
+  .up__close:focus-visible { outline-offset: -5px; }
   .ps__id { padding: 14px 16px 0; }
   .ps__title { font-size: 34px; }
   /* On the page's ground, not the bar's: --brass is 4.30:1 there. */
@@ -1479,13 +1606,16 @@
     max-height: calc(var(--screen-h) * .7);
     aspect-ratio: var(--sheet);
   }
-  .ps__zoom {
+  .ps__zoom,
+  .up__zoom {
     position: static;
     border: 0;
     border-top: 1px solid var(--hair);
   }
-  .ps__zoom button { min-width: 64px; }
-  .ps__zoom button:last-child {
+  .ps__zoom button,
+  .up__zoom button { min-width: 64px; }
+  .ps__zoom button:last-child,
+  .up__zoom button:last-child {
     flex: 0 1 320px;
     border-right: 1px solid var(--hair);
   }
@@ -1500,23 +1630,72 @@
   }
   .ps .utable th { top: 54px; }
   .ps__foot { padding: 16px 16px 24px; }
+  /* The apartment view fills the screen, and scrolls as one too, under
+     „Затворете“: the plan, the zoom in a row under it, its line, then the
+     facts. They have no box of their own there, so that the inquiry stays at
+     the screen's foot from the first frame. */
+  :root { --up-strip: var(--card); }
   .up__box {
-    grid-template-columns: 1fr;
-    grid-template-rows: calc(var(--screen-h) * .38) minmax(0, 1fr);
-    width: calc(100% - 16px);
-    height: calc(100% - 24px);
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scroll-padding: 62px 0 96px;
+    border: 0;
+  }
+  .up__box::after {
+    content: '';
+    display: block;
+    height: max(12px, env(safe-area-inset-bottom));
   }
   .up__box > .seam { display: none; }
-  .up__l { border-bottom: 1px solid var(--brass); }
-  .up__l svg {
-    inset: 14px;
-    width: calc(100% - 28px);
-    height: calc(100% - 28px);
+  .up__close {
+    right: auto;
+    justify-content: flex-start;
+    height: auto;
   }
-  .up__cap { display: none; }
-  .up__r {
-    gap: 18px;
-    padding: 24px 20px 20px;
+  .up__close span { display: inline; }
+  /* As wide as the screen, the apartment 12 px in from its sides, and as tall
+     as that makes it. A tall one leaves the zoom and the start of its line in
+     view over the inquiry, which says there is more below (--over: what a
+     project puts over the plan); on a tablet it has .7 of the screen. No
+     taller than it opens. */
+  .up__sheet {
+    flex: none;
+    box-sizing: content-box;
+    width: calc(100% - 24px);
+    min-height: 140px;
+    max-height: min(var(--tallest), calc(var(--screen-h) * .7), calc(var(--screen-h) - 254px - var(--over, 0px)));
+    padding: 12px;
+    aspect-ratio: var(--unit);
+  }
+  .up__bar {
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    border-bottom: 1px solid var(--hair);
+  }
+  .up__zoom button { height: 52px; }
+  .up__bar .up__cap { padding: 10px 16px; }
+  .up__box--bare .up__l {
+    min-height: 0;
+    padding: 14px 16px;
+  }
+  .up__r { display: contents; }
+  .up__r > * { margin-inline: 16px; }
+  .up__head { margin-top: 18px; }
+  .up__name { font-size: 54px; }
+  .up__ask {
+    margin: 20px 0 0;
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--hair);
+  }
+  .up__r .up__call {
+    width: calc(100% - 32px);
+    margin-top: 0;
   }
   .bp.hinge { margin-top: 40px; }
   .bp__id { justify-items: start; }

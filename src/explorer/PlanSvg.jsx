@@ -34,33 +34,38 @@ import './explorer.css'
 //   every unit list names them (unitButtonLabel), which Enter, Space or a
 //   click opens (onUnit). Pointing at a unit, or focusing it, makes it hot
 //   (onHot);
-// - crop, the unit panel's: `viewBox` frames one unit, over the drawing;
-//   hidden from assistive technology.
-// The drawing is the plan's own (plan.drawing), where its project has one, on
-// a sheet of paper its size: the plan is a light island (.paper), whatever is
-// around it. It fades in once it has loaded (explorer.css), under the plan's
-// own class where it has one (plan.className). Its area is the plan's box's:
-// whatever holds the plan clips it (extract §8.3.4).
+// - crop, the apartment view's: `viewBox` frames one unit, `focus` (a
+//   suffix), over the drawing. It has its outline, with no tint and nothing to
+//   click, and a veil over everything else, the sheet's edge too. Hidden from
+//   assistive technology.
+// The drawing is the plan's own (plan.drawing), where its project has one. It
+// fades in once it has loaded (explorer.css), under the plan's own class where
+// it has one (plan.className). What holds the plan is its paper, light in both
+// themes (.paper), and clips it (extract §8.3.4).
 //
 // `hot` (a suffix) is the unit a pointer, the keyboard or the stage's table
-// is on, and `focus` the crop's own unit. Its outline is drawn once more, at
-// 5 px, over the others': neighbours share a wall, where the later one's line
-// covers the earlier's.
+// is on. Its outline is drawn once more, at 5 px, over the others': neighbours
+// share a wall, where the later one's line covers the earlier's.
 //
 // `svgRef` and `handlers` are the zoom's (usePlanZoom.js), whose `box` is the
 // `viewBox`.
 
+// The veil's outside: past anything a crop can show around its sheet. The
+// apartment's outline after it is its hole (even-odd).
+const VEIL = 'M-1e4-1e4h3e4v3e4h-3e4z'
+
 export default function PlanSvg({ plan, units, mode = 'mini', viewBox, hot = null, focus = null, label, svgRef = null, handlers, onUnit, onHot }) {
   const { pad, drawing } = PLAN_MODES[mode] ?? PLAN_MODES.mini
   const interactive = mode === 'stage'
+  const crop = mode === 'crop'
   const [svg, setSvg] = useState(null)
   useImperativeHandle(svgRef, () => svg, [svg])
   const size = usePlanSize(interactive ? svg : null)
   const box = viewBox ?? planBox(plan, pad)
-  const shapes = planShapes(plan)
+  const shapes = planShapes(plan).filter(({ suffix }) => !crop || suffix === focus)
   const bySuffix = new Map(units.map((unit) => [unit.suffix, unit]))
   const statusOf = (suffix) => (bySuffix.has(suffix) ? statusKeyOf(bySuffix.get(suffix).status) : 'none')
-  const lit = shapes.find(({ suffix }) => suffix === (hot ?? focus) && bySuffix.has(suffix))
+  const lit = shapes.find(({ suffix }) => suffix === hot && bySuffix.has(suffix))
   const href = drawing ? plan.drawing ?? null : null
   // The drawing that has loaded: a new floor's waits for its own.
   const [loaded, setLoaded] = useState(null)
@@ -112,14 +117,13 @@ export default function PlanSvg({ plan, units, mode = 'mini', viewBox, hot = nul
   return (
     <svg
       ref={mode === 'mini' ? undefined : setSvg}
-      className={['plan', `plan--${mode}`, drawing && 'paper', plan.className].filter(Boolean).join(' ')}
+      className={['plan', `plan--${mode}`, plan.className].filter(Boolean).join(' ')}
       viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
       preserveAspectRatio="xMidYMid meet"
       role={interactive ? 'group' : undefined}
       aria-label={interactive ? label : undefined}
       aria-hidden={interactive ? undefined : 'true'}
       focusable="false"
-      data-has-focus={focus ? '' : undefined}
       onClick={onUnit ? openUnit : undefined}
       onKeyDown={interactive ? onKeyDown : undefined}
       {...pointing}
@@ -127,7 +131,6 @@ export default function PlanSvg({ plan, units, mode = 'mini', viewBox, hot = nul
     >
       {href ? (
         <>
-          <rect className="ground" width={plan.imageWidth} height={plan.imageHeight} />
           {ink ? <filter id={inkId}><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" /></filter> : null}
           <image
             className="drawing"
@@ -143,6 +146,7 @@ export default function PlanSvg({ plan, units, mode = 'mini', viewBox, hot = nul
           />
         </>
       ) : null}
+      {crop && shapes.length > 0 ? <path className="u-veil" d={VEIL + shapes[0].d} /> : null}
       <g className="units">
         {shapes.map(({ suffix, d }) => {
           const unit = bySuffix.get(suffix)
@@ -154,11 +158,10 @@ export default function PlanSvg({ plan, units, mode = 'mini', viewBox, hot = nul
               data-suffix={suffix}
               data-status={statusOf(suffix)}
               data-hot={hot === suffix && unit ? '' : undefined}
-              data-focus={focus === suffix ? '' : undefined}
             >
-              {unit ? <path className="u-fill" d={d} /> : null}
+              {unit && !crop ? <path className="u-fill" d={d} /> : null}
               <path className="u-shape" d={d} pathLength={mode === 'mini' ? '1' : undefined} />
-              {unit ? <path className="u-hit" d={d} data-suffix={suffix} {...button} /> : null}
+              {unit && !crop ? <path className="u-hit" d={d} data-suffix={suffix} {...button} /> : null}
             </g>
           )
         })}
