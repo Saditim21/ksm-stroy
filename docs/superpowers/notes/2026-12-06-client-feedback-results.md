@@ -47,7 +47,7 @@ A first perf pass overlapped a vitest run and read slower on a few routes; these
 
 ## Task 2: dark sections in light mode
 
-First run of `node scripts/sweep/lightness.mjs` (light theme, 390 and 1440, the 13 routes plus the two block-a floor/unit views): 176 boxes measured, 39 under L* 55 and not exempt. This is the work list for Tasks 9 to 18. `header.hdr` is measured over whatever sits under it (the fixed header is transparent over the hero). On the floor/unit views, fixed overlays (the floor and apartment views) land in the footer, `.bp`, `.ps` and `.up` shots.
+First run of `node scripts/sweep/lightness.mjs` (light theme, 390 and 1440, the 13 routes plus the two block-a floor/unit views): 154 boxes measured, 24 under L* 55 and not exempt. This is the work list for Tasks 9 to 18. `header.hdr` is measured over whatever sits under it (the fixed header is transparent over the hero). On the two dialog routes only the topmost open dialog is measured (`.ps` for `?floor=5`, `.up` for `&unit=`); their sections are measured on the plain route.
 
 ```
 / 390 header.hdr L* 12.3
@@ -70,23 +70,8 @@ First run of `node scripts/sweep/lightness.mjs` (light theme, 390 and 1440, the 
 /projects/golden-residence 1440 section#top.grhero L* 23.0
 /projects/mnogofamilna-sgrada 390 section#explorer.mnx L* 14.9
 /projects/mnogofamilna-sgrada 1440 section#explorer.mnx L* 12.2
-/projects/golden-residence/block-a?floor=5 390 div.bp L* 19.8
-/projects/golden-residence/block-a?floor=5 390 section#explorer.explorer L* 32.0
-/projects/golden-residence/block-a?floor=5 390 section#kontakti.sec L* 43.3
-/projects/golden-residence/block-a?floor=5 390 footer.ftr L* 45.3
-/projects/golden-residence/block-a?floor=5 390 div.ps L* 19.0
-/projects/golden-residence/block-a?floor=5 1440 header.hdr L* 22.1
-/projects/golden-residence/block-a?floor=5 1440 div.bp L* 21.2
-/projects/golden-residence/block-a?floor=5 1440 section#explorer.explorer L* 43.1
-/projects/golden-residence/block-a?floor=5 1440 div.ps L* 21.2
-/projects/golden-residence/block-a?floor=5&unit=А%20502 390 header.hdr L* 15.2
-/projects/golden-residence/block-a?floor=5&unit=А%20502 390 div.bp L* 18.2
-/projects/golden-residence/block-a?floor=5&unit=А%20502 390 section#explorer.explorer L* 42.4
-/projects/golden-residence/block-a?floor=5&unit=А%20502 390 div.ps L* 16.8
-/projects/golden-residence/block-a?floor=5&unit=А%20502 390 div.up L* 16.8
-/projects/golden-residence/block-a?floor=5&unit=А%20502 1440 header.hdr L* 14.2
-/projects/golden-residence/block-a?floor=5&unit=А%20502 1440 div.bp L* 11.1
-/projects/golden-residence/block-a?floor=5&unit=А%20502 1440 section#explorer.explorer L* 37.1
-/projects/golden-residence/block-a?floor=5&unit=А%20502 1440 div.ps L* 12.4
-/projects/golden-residence/block-a?floor=5&unit=А%20502 1440 div.up L* 12.4
+/projects/golden-residence/block-a?floor=5 390 div.ps L* 32.7
+/projects/golden-residence/block-a?floor=5 1440 div.ps L* 39.2
+/projects/golden-residence/block-a?floor=5&unit=А%20502 390 div.up L* 34.9
+/projects/golden-residence/block-a?floor=5&unit=А%20502 1440 div.up L* 33.0
 ```

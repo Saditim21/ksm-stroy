@@ -5,7 +5,8 @@
 //
 // It serves build/client itself (scripts/smoke/static-server.mjs, on a free
 // port), opens each route with empty storage (the theme set by --theme, the
-// intro seen), scrolls each box into view (header.hdr, main's sections, footer, .ps,
+// intro seen), scrolls each box into view (on a route that opens a dialog, only
+// that dialog: boxes.mjs) (header.hdr, main's sections, footer, .ps,
 // .up), waits for its images, screenshots it and prints
 //   lightness: <route> <width> <selector> L* <n>
 // In the light theme it exits 1 when a box averages under L* 55, unless the
@@ -14,12 +15,11 @@ import puppeteer from 'puppeteer-core'
 import { THEME_KEY } from '../../src/utils/theme.js'
 import { MUST_BE_V2 } from '../routes.mjs'
 import { createStaticServer } from '../smoke/static-server.mjs'
+import { boxesFor } from './boxes.mjs'
 import { meanLstar } from './lstar.mjs'
 
 const MIN_LSTAR = 55
 const VIEWPORTS = { 390: { width: 390, height: 844, isMobile: true, hasTouch: true }, 1440: { width: 1440, height: 900 } }
-// main > * is the route's page-frame alone (src/root.jsx), so its children are the sections.
-const BOXES = 'header.hdr, main > *:not(.page-frame), main > .page-frame > *, footer, .ps, .up'
 
 const all = (name) => process.argv.flatMap((a, i) => (a === `--${name}` && process.argv[i + 1] ? [process.argv[i + 1]] : []))
 const routes = all('route').length
@@ -120,7 +120,7 @@ async function main() {
           }, THEME_KEY, theme)
           await page.goto(origin + route, { waitUntil: 'networkidle2', timeout: 60000 })
           await delay(1500)
-          const boxes = await page.evaluate(tagBoxes, BOXES)
+          const boxes = await page.evaluate(tagBoxes, boxesFor(route))
           // The fixed header would sit on top of every box under it.
           await page.addStyleTag({ content: '[data-sweep-hide-header] header.hdr { visibility: hidden !important }' })
           for (const box of boxes) {
