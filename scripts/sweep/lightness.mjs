@@ -93,10 +93,11 @@ async function prepare(page, n) {
         await within(new Promise((resolve) => { const tick = () => (node.hasAttribute('data-loaded') ? resolve() : setTimeout(tick, 50)); tick() }), `drawing ${href} (data-loaded)`)
       }
     }))
-    // CSS transitions and Web Animations; GSAP's inline-style tweens are
+    // CSS transitions and Web Animations that finish (an endless one never
+    // would); GSAP's inline-style tweens are
     // caught by the re-shot in lightness.mjs.
     const idle = Date.now() + 5000
-    while (document.getAnimations().length && Date.now() < idle) await new Promise((resolve) => setTimeout(resolve, 100))
+    while (document.getAnimations().some((a) => a.effect?.getComputedTiming().endTime !== Infinity && a.playState === 'running') && Date.now() < idle) await new Promise((resolve) => setTimeout(resolve, 100))
     await new Promise((resolve) => setTimeout(resolve, 500))
   }, n)
 }
