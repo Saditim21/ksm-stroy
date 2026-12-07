@@ -18,8 +18,8 @@
 .gw {
   position: relative;
   display: flex;
-  height: var(--screen-h);
-  min-height: 680px;
+  height: calc(var(--screen-h) - var(--header-h));
+  min-height: calc(680px - var(--header-h));
   overflow: hidden;
   background: var(--onyx);
 }

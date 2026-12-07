@@ -107,7 +107,7 @@ it('keeps --screen-h following the screen once the app is up', async () => {
 // build the router themselves, with a page for each path, and keep it. The
 // app renders as Layout has it in the document, with LenisScrollSync after it.
 describe('arrival and focus', () => {
-  const page = (text, handle = { header: 'solid' }) => ({ Component: () => <p>{text}</p>, handle })
+  const page = (text, handle = {}) => ({ Component: () => <p>{text}</p>, handle })
   // The site keeps rendering while a route change's view transition is up (the
   // header, the data), and React runs that change's passive effects,
   // LenisScrollSync's among them, before it renders again. renderAgain()
@@ -130,7 +130,7 @@ describe('arrival and focus', () => {
         path: '/',
         Component: Site,
         children: [
-          { index: true, ...page('Начало', { header: 'overlay' }) },
+          { index: true, ...page('Начало', {}) },
           { path: 'eu-proekt', ...page('Проект на ЕС') },
           { path: 'about', ...page('Страницата за нас') },
           // A page with a section a link's hash can name.
@@ -141,7 +141,7 @@ describe('arrival and focus', () => {
                 <p>Екипът</p>
               </section>
             ),
-            handle: { header: 'solid' },
+            handle: {},
           },
         ],
       }],
@@ -491,7 +491,7 @@ describe('the page’s ground', () => {
   it('is the dark one under every page, whatever its handle says, with the page in its frame', async () => {
     goOffline()
     const router = createMemoryRouter(
-      [{ path: '/', Component: App, children: [{ index: true, Component: () => <p>Стара страница</p>, handle: { header: 'solid', legacy: true } }] }],
+      [{ path: '/', Component: App, children: [{ index: true, Component: () => <p>Стара страница</p>, handle: { legacy: true } }] }],
       { initialEntries: ['/'] },
     )
     render(<RouterProvider router={router} />)

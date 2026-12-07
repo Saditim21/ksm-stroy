@@ -7,7 +7,6 @@ import { robotsMeta } from './seo/meta'
 import { Arrival } from './shell/arrival'
 import SiteFooter from './shell/SiteFooter'
 import SiteHeader from './shell/SiteHeader'
-import { useRouteHandle } from './shell/handle'
 import { MOTION_GATE_SCRIPT, SCREEN_HEIGHT_SCRIPT, THEME_SCRIPT } from './utils/headScripts'
 import { normalizePathname } from './utils/pathname'
 import { trackScreenHeight } from './utils/screenHeight'
@@ -225,7 +224,6 @@ function PageFrame({ arrive: arrival }) {
 // Live availability is the platform store's (src/data/availability), which
 // needs no provider.
 export default function App() {
-  const { header } = useRouteHandle()
   useEffect(() => (typeof window.matchMedia === 'function' ? trackScreenHeight() : undefined), [])
   return (
     <>
@@ -235,7 +233,7 @@ export default function App() {
           <main
             id="main"
             tabIndex={-1}
-            className={`flex-1 overscroll-none focus:outline-none${header === 'overlay' ? '' : ' pt-[var(--header-h)]'}`}
+            className="flex-1 overscroll-none pt-[var(--header-h)] focus:outline-none"
           >
             <RouteTransition />
           </main>

@@ -39,14 +39,36 @@ afterEach(() => {
 })
 
 describe('the header', () => {
-  it('holds the logo, „Меню“, the phone and „Запитване“, and no page links', async () => {
+  it('holds the logo, the five page links, the theme switch, the phone and „Запитване“', async () => {
     renderSiteAt('/about')
     const header = await screen.findByRole('banner')
     expect(within(header).getByRole('link', { name: 'КСМ Строй, начална страница' })).toHaveAttribute('href', '/')
     expect(within(header).getByRole('button', { name: /Меню/ })).toHaveAttribute('aria-expanded', 'false')
+    expect(within(header).getByRole('button', { name: 'Тъмна тема' })).toBeInTheDocument()
     expect(within(header).getByRole('link', { name: '+359 887 886 166' })).toHaveAttribute('href', 'tel:+359887886166')
     expect(within(header).getByRole('link', { name: 'Запитване' })).toHaveAttribute('href', '/contact#zapitvane')
-    expect(within(header).queryByRole('link', { name: 'Продажби' })).toBeNull()
+    const nav = within(header).getByRole('navigation', { name: 'Основна навигация' })
+    const links = within(nav).getAllByRole('link')
+    expect(links.map((link) => [textOf(link), link.getAttribute('href')])).toEqual([
+      ['Начало', '/'],
+      ['Продажби', '/projects'],
+      ['Обекти', '/blog'],
+      ['За нас', '/about'],
+      ['Контакти', '/contact'],
+    ])
+    links.forEach((link) => {
+      expect(link).toHaveClass('hit')
+      expect(link.children).toHaveLength(1)
+      expect(link.firstElementChild.tagName).toBe('SPAN')
+    })
+  })
+
+  it('marks the current page', async () => {
+    renderSiteAt('/projects/golden-residence')
+    const nav = within(await siteHeader()).getByRole('navigation', { name: 'Основна навигация' })
+    expect(within(nav).getByRole('link', { name: 'Продажби' })).toHaveAttribute('aria-current', 'true')
+    expect(within(nav).getByRole('link', { name: 'Начало' })).not.toHaveAttribute('aria-current')
+    expect(within(nav).getByRole('link', { name: 'За нас' })).not.toHaveAttribute('aria-current')
   })
 
   // Polish spec §5: the theme switch stands before „Меню“.
@@ -112,7 +134,7 @@ describe('the header', () => {
   // „Запитване“ to it.
   it('takes „Запитване“ to the page’s own inquiry where the handle says it has one', async () => {
     const router = createMemoryRouter(
-      [{ path: '/', Component: App, children: [{ index: true, Component: () => <p id="zapitvane">Форма</p>, handle: { header: 'overlay', inquiry: true } }] }],
+      [{ path: '/', Component: App, children: [{ index: true, Component: () => <p id="zapitvane">Форма</p>, handle: { inquiry: true } }] }],
       { initialEntries: ['/'] },
     )
     render(<RouterProvider router={router} />)
@@ -122,10 +144,10 @@ describe('the header', () => {
   })
 
   it('inquiryTarget: the page’s own inquiry, else the contact page’s form with the project', () => {
-    expect(inquiryTarget({ header: 'overlay', inquiry: true })).toBe('#zapitvane')
-    expect(inquiryTarget({ header: 'solid', inquiry: true, project: 'golden-residence' })).toBe('#zapitvane')
-    expect(inquiryTarget({ header: 'solid', project: 'golden-residence' })).toBe('/contact?project=golden-residence#zapitvane')
-    expect(inquiryTarget({ header: 'solid' })).toBe('/contact#zapitvane')
+    expect(inquiryTarget({ inquiry: true })).toBe('#zapitvane')
+    expect(inquiryTarget({ inquiry: true, project: 'golden-residence' })).toBe('#zapitvane')
+    expect(inquiryTarget({ project: 'golden-residence' })).toBe('/contact?project=golden-residence#zapitvane')
+    expect(inquiryTarget({})).toBe('/contact#zapitvane')
   })
 
   // M3/M4 spec §7.1, §7.2, §8: a link to the contact form lands on it, with
@@ -156,96 +178,64 @@ describe('the header as the page scrolls', () => {
     Object.defineProperty(window, 'scrollY', { configurable: true, writable: true, value: 0 })
   })
 
-  // Spec §6.2: see-through over the hero until the page has scrolled 40 px,
-  // then solid; scrolled, the EU row slides away (data-scrolled moves the
+  // Solid on every page from the first paint: no overlay at 0 px. Scrolled
+  // 40 px, the EU row (none today) slides away (data-scrolled moves the
   // header up by its height) and the bar stays. It never hides.
-  it('is see-through over Home until 40 px, then solid, and never hides', async () => {
+  it.each(['/', '/about', '/projects', '/projects/golden-residence', '/projects/mnogofamilna-sgrada'])(
+    'is solid ink on paper on %s from the first paint',
+    async (path) => {
+      renderSiteAt(path)
+      const header = await siteHeader()
+      expect(header).not.toHaveAttribute('data-look')
+      expect(header).not.toHaveAttribute('data-scrolled')
+    },
+  )
+
+  it('moves up by the EU row once the page has scrolled 40 px, and never hides', async () => {
     renderSiteAt('/')
     const header = await siteHeader()
-    expect(header).toHaveAttribute('data-look', 'overlay')
-    expect(header).not.toHaveAttribute('data-scrolled')
 
     scrollTo(41)
-    await waitFor(() => expect(header).toHaveAttribute('data-look', 'solid'))
-    expect(header).toHaveAttribute('data-scrolled')
+    await waitFor(() => expect(header).toHaveAttribute('data-scrolled'))
+    expect(header).not.toHaveAttribute('data-look')
 
     scrollTo(40)
-    await waitFor(() => expect(header).toHaveAttribute('data-look', 'overlay'))
-    expect(header).not.toHaveAttribute('data-scrolled')
+    await waitFor(() => expect(header).not.toHaveAttribute('data-scrolled'))
 
     // Down past the first screen and back up a little: it stays.
     scrollTo(2000)
     await waitFor(() => expect(header).toHaveAttribute('data-scrolled'))
-    expect(header).toHaveAttribute('data-look', 'solid')
     expect(header).not.toHaveAttribute('data-hidden')
     scrollTo(1500)
     await waitFor(() => expect(header).toHaveAttribute('data-scrolled'))
     expect(header).not.toHaveAttribute('data-hidden')
   })
-
-  // The Golden Residence page, rebuilt in Diptych, opens on its hero, under
-  // the see-through header, as Home does.
-  it('is see-through over the Golden Residence hero until the page scrolls', async () => {
-    renderSiteAt('/projects/golden-residence')
-    const header = await siteHeader()
-    expect(header).toHaveAttribute('data-look', 'overlay')
-
-    scrollTo(41)
-    await waitFor(() => expect(header).toHaveAttribute('data-look', 'solid'))
-    expect(header).toHaveAttribute('data-scrolled')
-  })
-
-  // Polish spec §3, §4: Продажби opens on its two buildings' photographs and
-  // За нас on its wall, under the see-through header, as Home does.
-  it.each(['/about', '/projects'])('is see-through over the opening of %s until the page scrolls', async (path) => {
-    renderSiteAt(path)
-    const header = await siteHeader()
-    expect(header).toHaveAttribute('data-look', 'overlay')
-
-    scrollTo(41)
-    await waitFor(() => expect(header).toHaveAttribute('data-look', 'solid'))
-  })
-
-  // Многофамилна's page opens on its explorer below the header, so the bar is
-  // solid over it from the top, as on every page with no hero under it; the
-  // EU row stays until the page scrolls.
-  it.each(['/projects/mnogofamilna-sgrada'])('is solid from the top of %s', async (path) => {
-    renderSiteAt(path)
-    const header = await siteHeader()
-
-    expect(header).toHaveAttribute('data-look', 'solid')
-    expect(header).not.toHaveAttribute('data-scrolled')
-    scrollTo(300)
-    await waitFor(() => expect(header).toHaveAttribute('data-scrolled'))
-  })
 })
 
 // How each page of src/routes.js frames the shell: its module's `handle`
 // (src/shell/handle.js), read from the real modules. Home and the Golden
-// Residence page, rebuilt in Diptych, run under the see-through header, each
-// with an inquiry of its own, as the Golden Residence block pages,
-// Многофамилна's page and block pages (rebuilt in M3) and Контакти (M4) have
-// too under the solid header. Продажби and За нас open on photographs under
-// the see-through header too (polish spec §3, §4). Every other page is solid,
-// Обекти (M4) among them. No page is legacy any more (M3/M4 spec §9).
+// Residence page, rebuilt in Diptych, each with an inquiry of its own, as the
+// Golden Residence block pages, Многофамилна's page and block pages (rebuilt
+// in M3) and Контакти (M4) have too. No handle has a `header`: the header is
+// solid on every page. No page is legacy any more (M3/M4 spec §9).
 const GOLDEN_RESIDENCE = { project: 'golden-residence' }
 const MNOGOFAMILNA = { project: 'mnogofamilna-sgrada' }
 const HANDLES = {
-  '/': { header: 'overlay', inquiry: true },
-  '/about': { header: 'overlay' },
-  '/projects': { header: 'overlay' },
-  '/projects/golden-residence': { header: 'overlay', ...GOLDEN_RESIDENCE, inquiry: true },
-  '/projects/golden-residence/block-a': { header: 'solid', ...GOLDEN_RESIDENCE, inquiry: true },
-  '/projects/golden-residence/block-b': { header: 'solid', ...GOLDEN_RESIDENCE, inquiry: true },
-  '/projects/mnogofamilna-sgrada': { header: 'solid', ...MNOGOFAMILNA, inquiry: true },
-  '/projects/mnogofamilna-sgrada/block-a': { header: 'solid', ...MNOGOFAMILNA, inquiry: true },
-  '/projects/mnogofamilna-sgrada/block-b': { header: 'solid', ...MNOGOFAMILNA, inquiry: true },
+  '/': { inquiry: true },
+  '/about': {},
+  '/projects': {},
+  '/projects/golden-residence': { ...GOLDEN_RESIDENCE, inquiry: true },
+  '/projects/golden-residence/block-a': { ...GOLDEN_RESIDENCE, inquiry: true },
+  '/projects/golden-residence/block-b': { ...GOLDEN_RESIDENCE, inquiry: true },
+  '/projects/mnogofamilna-sgrada': { ...MNOGOFAMILNA, inquiry: true },
+  '/projects/mnogofamilna-sgrada/block-a': { ...MNOGOFAMILNA, inquiry: true },
+  '/projects/mnogofamilna-sgrada/block-b': { ...MNOGOFAMILNA, inquiry: true },
   // A redirect to /projects, which shows nothing of its own.
   '/projects/:id': undefined,
-  '/contact': { header: 'solid', inquiry: true },
-  '/blog': { header: 'solid' },
-  '/eu-proekt': { header: 'solid' },
-  '/*': { header: 'solid' },
+  '/contact': { inquiry: true },
+  '/blog': {},
+  '/eu-proekt': {},
+  '/*': {},
 }
 
 describe('each page’s handle', () => {
@@ -300,7 +290,7 @@ describe('the page’s ground', () => {
   it('is the dark ground under the grain, whatever the handle says', async () => {
     goOffline()
     const router = createMemoryRouter(
-      [{ path: '/', Component: App, children: [{ index: true, Component: () => <p>Стара страница</p>, handle: { header: 'solid', legacy: true } }] }],
+      [{ path: '/', Component: App, children: [{ index: true, Component: () => <p>Стара страница</p>, handle: { legacy: true } }] }],
       { initialEntries: ['/'] },
     )
     render(<RouterProvider router={router} />)
@@ -330,21 +320,17 @@ describe('the page’s ground', () => {
     expect(document.querySelector('.grain')).toHaveAttribute('aria-hidden', 'true')
   })
 
-  // Spec §4: an overlay page starts at the top, under the header; any other
-  // starts below it.
-  it('starts an overlay page at the top, under the header', async () => {
-    renderSiteAt('/')
-    await siteHeader()
+  // Every page starts below the header, the four with an opening too: their
+  // openings' heights have the header's taken off.
+  it.each(Object.keys(HANDLES).filter((path) => path !== '/projects/:id').map((path) => [path.replace('/*', '/nowhere')]))(
+    'starts %s below the header',
+    async (path) => {
+      renderSiteAt(path)
+      await siteHeader()
 
-    expect(document.getElementById('main')).not.toHaveClass('pt-[var(--header-h)]')
-  })
-
-  it('starts any other page below the header', async () => {
-    renderSiteAt('/eu-proekt')
-    await siteHeader()
-
-    expect(document.getElementById('main')).toHaveClass('pt-[var(--header-h)]')
-  })
+      expect(document.getElementById('main')).toHaveClass('pt-[var(--header-h)]')
+    },
+  )
 })
 
 describe('the menu', () => {
@@ -460,8 +446,8 @@ describe('the menu', () => {
         path: '/',
         Component: App,
         children: [
-          { path: 'about', Component: () => <p>Страницата за нас</p>, handle: { header: 'solid' } },
-          { path: 'blog', loader: () => loading, Component: () => <p>Обектите</p>, handle: { header: 'solid' } },
+          { path: 'about', Component: () => <p>Страницата за нас</p>, handle: {} },
+          { path: 'blog', loader: () => loading, Component: () => <p>Обектите</p>, handle: {} },
         ],
       }],
       { initialEntries: ['/about'] },

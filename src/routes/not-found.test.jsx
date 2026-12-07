@@ -117,7 +117,7 @@ describe('the page', () => {
     renderSiteAt('/nope')
     await screen.findByRole('heading', { level: 1, name: SENTENCE })
 
-    expect(handle).toEqual({ header: 'solid' })
+    expect(handle).toEqual({})
     expect(within(document.querySelector('header')).getByRole('link', { name: 'Запитване' })).toHaveAttribute('href', '/contact#zapitvane')
     expect(document.head.querySelectorAll('link[rel="preload"]')).toHaveLength(0)
   })

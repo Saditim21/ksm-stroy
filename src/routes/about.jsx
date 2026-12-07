@@ -22,7 +22,7 @@ import '../pages/about/about.css'
 // How the site's shell frames this page (src/shell/handle.js): over its
 // opening, the wall. It has no inquiry of its own: the header's „Запитване“
 // goes to the contact page's form (M3/M4 spec §8).
-export const handle = { header: 'overlay' }
+export const handle = {}
 
 // Both display faces, which the motto sets in the first viewport, its second
 // line italic: preloaded with

@@ -29,7 +29,7 @@ import '../pages/contact/contact.css'
 
 // How the site's shell frames this page (src/shell/handle.js): below the
 // solid header, with the inquiry the header's „Запитване“ goes to.
-export const handle = { header: 'solid', inquiry: true }
+export const handle = { inquiry: true }
 
 // Both display faces, which the title sets in the first viewport, and the
 // availability API, which Golden Residence's count and its apartments read:

@@ -23,7 +23,7 @@ import './home/home.css'
 
 // How the site's shell frames this page (src/shell/handle.js): the header's
 // „Запитване“ goes to the inquiry on the page.
-export const handle = { header: 'overlay', inquiry: true }
+export const handle = { inquiry: true }
 
 // The availability API, for the Golden Residence count, and both display
 // faces, which the opening sets in its first viewport: preloaded with the

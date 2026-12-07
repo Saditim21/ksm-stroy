@@ -16,7 +16,7 @@ const PROJECT = 'mnogofamilna-sgrada'
 // How the site's shell frames this page (src/shell/handle.js; ruling PF11):
 // below the solid header, a page of the project, with the inquiry the
 // header's „Запитване“ goes to.
-export const handle = { header: 'solid', project: PROJECT, inquiry: true }
+export const handle = { project: PROJECT, inquiry: true }
 
 // The page's head (root.jsx <Meta/>): the block's title (spec M3 §6.5), and
 // production's description pattern. Its share image is the building lit at

@@ -91,7 +91,7 @@ it('is a solid page that sends „Запитване“ to the contact form, and
   renderSiteAt('/eu-proekt')
   await screen.findByRole('heading', { level: 1, name: 'Дигитализация на предприятията' })
 
-  expect(euModule.handle).toEqual({ header: 'solid' })
+  expect(euModule.handle).toEqual({})
   expect('links' in euModule).toBe(false)
   expect(within(document.querySelector('header')).getByRole('link', { name: 'Запитване' })).toHaveAttribute('href', '/contact#zapitvane')
   expect(document.head.querySelectorAll('link[rel="preload"]')).toHaveLength(0)

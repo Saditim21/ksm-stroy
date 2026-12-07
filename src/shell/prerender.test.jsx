@@ -18,9 +18,9 @@ function prerender(path) {
       path: '/',
       Component: App,
       children: [
-        { index: true, ...page({ header: 'overlay' }) },
+        { index: true, ...page() },
         { path: 'about', ...page() },
-        { path: 'projects/golden-residence', ...page({ header: 'solid', project: 'golden-residence' }) },
+        { path: 'projects/golden-residence', ...page({ project: 'golden-residence' }) },
       ],
     }],
     { initialEntries: [path] },
@@ -36,8 +36,6 @@ test('Vite writes the year of the build into the code', async () => {
   expect(config.define.BUILD_YEAR).toBe(JSON.stringify(new Date().getFullYear()))
 })
 
-// „Продажби“ comes from the footer's quick links: the header holds no page
-// links (spec §6.2).
 test.each(['/', '/about', '/projects/golden-residence'])('%s: the shell prerenders complete with no window', (path) => {
   expect(typeof window).toBe('undefined')
   const html = prerender(path)
@@ -56,7 +54,9 @@ test.each(['/', '/about', '/projects/golden-residence'])('%s: nothing in the she
   expect(html).not.toMatch(/\bopacity-0\b|\binvisible\b|-translate-y-full|data-hidden|data-scrolled/)
 })
 
-test('the header starts see-through only over a page that asks for it', () => {
-  expect(prerender('/')).toContain('data-look="overlay"')
-  expect(prerender('/about')).toContain('data-look="solid"')
+test.each(['/', '/about', '/projects/golden-residence'])('%s: the header is solid from the first paint, with the page links', (path) => {
+  const html = prerender(path)
+  expect(html).not.toContain('data-look')
+  expect(html).toContain('aria-label="Основна навигация"')
+  expect(html).toMatch(/<main[^>]*pt-\[var\(--header-h\)\]/)
 })

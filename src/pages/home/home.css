@@ -121,7 +121,7 @@
   --xg: min(0px, max(calc((var(--s) - 1) * 100cqw), calc(var(--s) * 50cqw - 68cqw)));
   --xm: min(calc(var(--s) * 100cqw), max(0px, calc((1 + var(--s)) * 50cqw - 73cqw)));
   position: relative;
-  height: max(640px, var(--screen-h));
+  height: calc(max(640px, var(--screen-h)) - var(--header-h));
   overflow: hidden;
   background: var(--onyx);
   container-type: inline-size;

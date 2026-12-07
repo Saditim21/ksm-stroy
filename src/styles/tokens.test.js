@@ -71,8 +71,7 @@ it('carries the light palette, key for key', () => {
 })
 
 // The light values are :root's and .paper's; the dark ones are the choice
-// (:root[data-theme="dark"]) and the islands' (.dark, the header's overlay
-// look until Task 4 of the client-feedback plan drops it).
+// (:root[data-theme="dark"]) and the islands' (.dark).
 it('writes the light values on :root and .paper and the dark ones under :root[data-theme="dark"]', () => {
   const block = (selector) => {
     const at = indexCss.indexOf(`${selector} {`)
@@ -85,8 +84,7 @@ it('writes the light values on :root and .paper and the dark ones under :root[da
     expect(light).toContain('color-scheme: light;')
   }
   const dark = block(`:root[data-theme="dark"],
-  .dark,
-  .hdr[data-look="overlay"]`)
+  .dark`)
   for (const [key, value] of Object.entries(PALETTE)) expect(dark).toContain(`--${key}: ${value};`)
   expect(dark).toContain('color-scheme: dark;')
   expect(indexCss).not.toContain('[data-theme="light"]')
@@ -239,5 +237,5 @@ it('sets --hi for each ground', () => {
   const valueIn = (block) => /--hi: (#[0-9A-F]{6});/.exec(block.slice(0, block.indexOf('}')))?.[1]
   expect(valueIn(after('  :root'))).toBe('#000000')
   expect(valueIn(after('  .paper'))).toBe('#000000')
-  expect(valueIn(after('.hdr[data-look="overlay"]'))).toBe('#FFFFFF')
+  expect(valueIn(after('  .dark'))).toBe('#FFFFFF')
 })

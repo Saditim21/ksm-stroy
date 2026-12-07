@@ -17,7 +17,7 @@ function declaredFor(selector, atRules = []) {
 
 describe('#top, the two buildings', () => {
   it('sets the halves side by side, one screen tall, and one under the other on a phone', () => {
-    expect(declaredFor('.gw')).toMatchObject({ display: 'flex', height: 'var(--screen-h)' })
+    expect(declaredFor('.gw')).toMatchObject({ display: 'flex', height: 'calc(var(--screen-h) - var(--header-h))', 'min-height': 'calc(680px - var(--header-h))' })
     expect(declaredFor('.gw__half')).toMatchObject({ flex: '1 1 0' })
     expect(declaredFor('.gw', [PHONE])).toMatchObject({ 'flex-direction': 'column', height: 'auto' })
   })

@@ -31,7 +31,7 @@ import '../pages/mnogofamilna/mn.css'
 // How the site's shell frames this page (src/shell/handle.js; ruling PF11):
 // below the solid header, a page of the project, with the inquiry the
 // header's „Запитване“ goes to.
-export const handle = { header: 'solid', project: 'mnogofamilna-sgrada', inquiry: true }
+export const handle = { project: 'mnogofamilna-sgrada', inquiry: true }
 
 // The availability API, which the store reads for its live rows once they
 // exist, and both display faces, which the title sets in the first

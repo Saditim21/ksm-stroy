@@ -37,7 +37,7 @@
    motto and the words after the zoom stay on it. */
 .wl__pin {
   position: relative;
-  height: var(--screen-h);
+  height: calc(var(--screen-h) - var(--header-h));
   overflow: hidden;
 }
 .wl__grid {

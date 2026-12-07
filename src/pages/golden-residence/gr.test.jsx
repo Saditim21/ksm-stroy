@@ -355,8 +355,8 @@ it('runs the hero, the story, the explorer, the blocks, the gallery, parking and
 // project, with an inquiry of its own. Its preloads (the availability API and
 // both display faces) go out with the prerendered document only (ruling
 // C5.4, gr.prerender.test.jsx), so a render in the browser adds none.
-it('is an overlay page of Golden Residence with an inquiry of its own, and adds no preload in the browser', () => {
-  expect(grModule.handle).toEqual({ header: 'overlay', project: 'golden-residence', inquiry: true })
+it('is a page of Golden Residence with an inquiry of its own, and adds no preload in the browser', () => {
+  expect(grModule.handle).toEqual({ project: 'golden-residence', inquiry: true })
   expect('links' in grModule).toBe(false)
   expect(document.head.querySelectorAll('link[rel="preload"]')).toHaveLength(0)
 })

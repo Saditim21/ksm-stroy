@@ -26,7 +26,7 @@ function Probe({ name }) {
   }, [name, search, fresh])
   return <p>Страница {name}</p>
 }
-const PAGES = ['a', 'b'].map((name) => ({ path: name, Component: () => <Probe name={name} />, handle: { header: 'solid' } }))
+const PAGES = ['a', 'b'].map((name) => ({ path: name, Component: () => <Probe name={name} />, handle: {} }))
 const shows = (name) => screen.findByText(`Страница ${name}`)
 
 let restore

@@ -34,7 +34,7 @@ it('renders with no window, as the build does', () => {
 })
 
 it('frames the page with the header over its opening, the wall', () => {
-  expect(handle).toEqual({ header: 'overlay' })
+  expect(handle).toEqual({})
 })
 
 it('prerenders one H1, the motto, in two lines that part at the seam', () => {

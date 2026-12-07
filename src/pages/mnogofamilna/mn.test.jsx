@@ -406,7 +406,7 @@ describe('?view=list lands on #spisak with the EU row in view', () => {
   ])('stays where Back brings the reader to %s, and holds nothing', async (path, id) => {
     const jumps = landingAt(3000, id)
     const { router } = renderPagesAt('/about', [
-      { path: 'about', Component: () => <p>Страница за нас</p>, handle: { header: 'solid' } },
+      { path: 'about', Component: () => <p>Страница за нас</p>, handle: {} },
       pageOf('projects/golden-residence', grModule),
       pageOf('projects/mnogofamilna-sgrada', mnModule),
     ])
@@ -436,7 +436,7 @@ describe('?view=list lands on #spisak with the EU row in view', () => {
 it('is a solid page of Многофамилна with an inquiry of its own, and adds no preload in the browser', () => {
   renderSiteAt(PATH)
 
-  expect(mnModule.handle).toEqual({ header: 'solid', project: 'mnogofamilna-sgrada', inquiry: true })
+  expect(mnModule.handle).toEqual({ project: 'mnogofamilna-sgrada', inquiry: true })
   expect('links' in mnModule).toBe(false)
   expect(document.head.querySelectorAll('link[rel="preload"]')).toHaveLength(0)
 })

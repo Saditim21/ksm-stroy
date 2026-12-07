@@ -6,11 +6,12 @@ import { PRIMARY_PHONE } from '../config/site'
 import { normalizePathname } from '../utils/pathname'
 import SiteMenu from './SiteMenu'
 import ThemeSwitch from './ThemeSwitch'
+import { NAV, currentFor } from './nav'
 import { inquiryTarget, useRouteHandle } from './handle'
 
 // The site's header (spec §6.2; extract §4.2): one fixed element holding the
-// bar, with the logo, the theme switch, „Меню“, and from 901 px the phone and
-// „Запитване“. No page links: they are in the menu and the footer. The look
+// bar, with the logo, the five page links (from 1100 px; below it „Меню“ opens
+// them), the theme switch, and from 901 px the phone and „Запитване“. The look
 // is src/styles/shell.css's.
 //
 // It carries no EU row: the owner's call (2026-11-19). The footer, the menu
@@ -18,10 +19,8 @@ import { inquiryTarget, useRouteHandle } from './handle'
 // <div className="hdr__eu"><EuLine /></div> above the bar and set --eu-h to
 // 36px (src/index.css): its styles and the deep link's landing hold remain.
 //
-// - Over a page whose route handle asks for an overlay (src/shell/handle.js)
-//   it is see-through over a scrim until the page has scrolled 40 px; from
-//   there, and on any other page, it is solid: onyx at 86 % with a blur and a
-//   hairline.
+// - It is solid on every page, from the first paint: onyx (paper in the light
+//   theme) at 86 % with a blur and a hairline. Every page starts below it.
 // - Once the page has scrolled 40 px (data-scrolled) it moves up by the EU
 //   row, which slides away; the bar stays. It never hides.
 // - It is a view-transition group of its own: the doors leave it out, and it
@@ -68,7 +67,6 @@ export default function SiteHeader() {
     menuButton.current?.focus()
   }, [])
 
-  const overlay = handle.header === 'overlay' && !scrolled
   const inquiry = inquiryTarget(handle)
 
   return (
@@ -76,11 +74,18 @@ export default function SiteHeader() {
       <a href="#main" className="skip">
         Към съдържанието
       </a>
-      <header className="hdr" data-look={overlay ? 'overlay' : 'solid'} data-scrolled={scrolled ? '' : undefined}>
+      <header className="hdr" data-scrolled={scrolled ? '' : undefined}>
         <div className="hdr__bar">
           <Link to="/" aria-label="КСМ Строй, начална страница" className="hdr__logo">
             <Logo markClassName="text-brass" />
           </Link>
+          <nav className="hdr__nav" aria-label="Основна навигация">
+            {NAV.map(({ label, href }) => (
+              <Link key={href} to={href} prefetch="intent" aria-current={currentFor(href, pathname)} className="hit">
+                <span>{label}</span>
+              </Link>
+            ))}
+          </nav>
           <div className="hdr__right">
             <ThemeSwitch />
             <button

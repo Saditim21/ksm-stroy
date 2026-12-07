@@ -29,7 +29,7 @@ import '../pages/notfound/notfound.css'
 // pages' routes share.
 export const meta = notFoundMeta
 
-export const handle = { header: 'solid' }
+export const handle = {}
 
 const WAYS_BACK = [
   { label: 'Начало', to: '/' },

@@ -105,7 +105,9 @@ describe('the seam (spec §6.7)', () => {
   // On a phone its rows hold their content: text a reader spaces wider
   // (WCAG 1.4.12) makes it taller, never cramped (below).
   it('is one screen tall, at least 640 px, or 560 px at least on a phone', () => {
-    expect(declaredFor('.hero').height).toBe('max(640px, var(--screen-h))')
+    // The header is solid and the page starts below it, so the header's height
+    // comes off the opening's.
+    expect(declaredFor('.hero').height).toBe('calc(max(640px, var(--screen-h)) - var(--header-h))')
     expect(declaredFor('.hero', [PHONE])).toMatchObject({ height: 'auto', 'min-height': 'var(--hh)' })
   })
 

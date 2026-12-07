@@ -72,6 +72,12 @@ describe('#obekti, the works', () => {
   // words stay on it (a phone on its side, 844 × 390 or 932 × 430; the
   // final review's third finding), and the works' photographs are sized by
   // the height too, so their names stay on a short desktop.
+  // The page starts below the solid header, whose height comes off the wall's
+  // screen.
+  it('keeps the wall one screen less the header tall', () => {
+    expect(declaredFor('.wl__pin').height).toBe('calc(var(--screen-h) - var(--header-h))')
+  })
+
   it('keeps the pinned wall and track within a short screen', () => {
     expect(declaredFor('.wl__pin')['min-height']).toBeUndefined()
     expect(declaredFor('.trk[data-slide] .trk__pin')['min-height']).toBeUndefined()

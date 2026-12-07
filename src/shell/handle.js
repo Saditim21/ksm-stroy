@@ -3,15 +3,10 @@ import { useMatches } from 'react-router'
 // The route `handle` contract. A route module may export
 //
 //   export const handle = {
-//     header: 'overlay' | 'solid',
 //     project?: 'golden-residence' | 'mnogofamilna-sgrada',
 //     inquiry?: true,
 //   }
 //
-// - header: 'overlay' for a page whose hero runs under the header, which stays
-//   see-through over it until the page has scrolled 40 px; the page starts at
-//   the top of the screen. 'solid' for any other page, which starts below the
-//   header (spec §4, §6.2);
 // - project: the project the page belongs to; „Запитване“ carries it to the
 //   contact form as /contact?project=…#zapitvane;
 // - inquiry: the page has an inquiry of its own, #zapitvane, where the
@@ -22,8 +17,9 @@ import { useMatches } from 'react-router'
 // the legacy pages' `legacy`, and their light ground with it, left with them
 // (M3/M4 spec §9).
 //
-// The shell reads the deepest route's handle. A route without one is solid.
-const DEFAULT_HANDLE = Object.freeze({ header: 'solid' })
+// The shell reads the deepest route's handle. The header is the same on every
+// page, solid, and every page starts below it.
+const DEFAULT_HANDLE = Object.freeze({})
 
 export function useRouteHandle() {
   const matches = useMatches()

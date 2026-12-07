@@ -69,11 +69,9 @@
   /* The dark theme, and the dark islands in the light one: what sits on
      photographs (the openings, the works' panel, the film bands, the
      explorer's facade) keeps the dark values, so its text and lines stay
-     readable on the picture. So does the header over a page's dark opening,
-     until it turns solid. The same keys as src/styles/palette.js's PALETTE. */
+     readable on the picture. The same keys as src/styles/palette.js's PALETTE. */
   :root[data-theme="dark"],
-  .dark,
-  .hdr[data-look="overlay"] {
+  .dark {
     --onyx: #0E0D0B;
     --umber: #1A1714;
     --umber-2: #211D19;

@@ -27,7 +27,7 @@ import '../pages/golden-residence/gr.css'
 // How the site's shell frames this page (src/shell/handle.js): under the
 // see-through header, a page of the project, with the inquiry the header's
 // „Запитване“ goes to.
-export const handle = { header: 'overlay', project: 'golden-residence', inquiry: true }
+export const handle = { project: 'golden-residence', inquiry: true }
 
 // The availability API, for the free counts, and both display faces, which
 // the title sets in the first viewport: preloaded with the document the page

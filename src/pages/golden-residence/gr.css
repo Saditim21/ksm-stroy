@@ -41,7 +41,7 @@
   --gr-facts: .6s;
   --gr-actions: .7s;
   position: relative;
-  height: max(640px, var(--screen-h));
+  height: calc(max(640px, var(--screen-h)) - var(--header-h));
   background: var(--onyx);
 }
 [data-arrive="hero"] .grhero {

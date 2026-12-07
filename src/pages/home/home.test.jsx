@@ -124,8 +124,8 @@ it('keeps production’s head and shares its opening’s picture', () => {
   expect(head).toContainEqual({ property: 'og:image', content: 'https://www.ksmstroy.com/img/gr-dusk-og.jpg' })
 })
 
-it('is an overlay page with an inquiry of its own, and adds no preload in the browser', () => {
-  expect(homeModule.handle).toEqual({ header: 'overlay', inquiry: true })
+it('is a page with an inquiry of its own, and adds no preload in the browser', () => {
+  expect(homeModule.handle).toEqual({ inquiry: true })
   expect('links' in homeModule).toBe(false)
   expect(document.head.querySelectorAll('link[rel="preload"]')).toHaveLength(0)
 })

@@ -92,7 +92,7 @@ it('is a solid page with an inquiry of its own, and adds no preload in the brows
   renderSiteAt('/contact')
   await screen.findByRole('heading', { level: 1 })
 
-  expect(contactModule.handle).toEqual({ header: 'solid', inquiry: true })
+  expect(contactModule.handle).toEqual({ inquiry: true })
   expect('links' in contactModule).toBe(false)
   expect(document.head.querySelectorAll('link[rel="preload"]')).toHaveLength(0)
 })
@@ -471,7 +471,7 @@ describe('a link’s landing', () => {
   it('stays where Back brings the visitor to a link’s address, and holds nothing', async () => {
     const jumps = landingAt(3000)
     const { router } = renderPagesAt('/about', [
-      { path: 'about', Component: () => <p>Страница за нас</p>, handle: { header: 'solid' } },
+      { path: 'about', Component: () => <p>Страница за нас</p>, handle: {} },
       pageOf('contact', contactModule),
     ])
     await screen.findByText('Страница за нас')

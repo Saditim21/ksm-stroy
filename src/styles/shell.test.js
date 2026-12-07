@@ -14,6 +14,7 @@ const indexRules = rulesOf('src/index.css')
 const LAYER = '@layer components'
 const FINE = '@media (hover: hover) and (pointer: fine)'
 const PHONE = '@media (max-width: 900px)'
+const DESKTOP = '@media (min-width: 1100px)'
 
 // What the rules for `selector` inside exactly these at-rules declare,
 // together, later over earlier.
@@ -52,20 +53,34 @@ it('is a view-transition group of its own, grain, with no class', () => {
 })
 
 describe('the header (spec §6.2)', () => {
-  it('turns solid in 0.45 s and moves in 0.5 s', () => {
-    expect(declaredFor('.hdr').transition).toBe('background-color .45s var(--e-soft), transform .5s var(--e-out)')
-    expect(declaredFor('.hdr__bar').transition).toBe('border-color .45s var(--e-soft)')
+  it('moves in 0.5 s', () => {
+    expect(declaredFor('.hdr').transition).toBe('transform .5s var(--e-out)')
   })
 
-  it('is see-through over its scrim, then the ground at 86 % with the blur and a hair-2 rule', () => {
-    expect(declaredFor('.hdr::before').background).toBe('linear-gradient(rgba(14, 13, 11, .55), rgba(14, 13, 11, 0))')
-    expect(declaredFor('.hdr[data-look="solid"]')).toMatchObject({
+  it('is solid on every page: the ground at 86 % with the blur and a hair-2 rule, no overlay', () => {
+    const css = readFileSync(SHELL, 'utf8')
+    expect(css).not.toContain('data-look')
+    expect(css).not.toContain('.hdr::before')
+    expect(declaredFor('.hdr')).toMatchObject({
       // The ground's colour, so it follows the theme (polish spec §5).
       'background-color': 'color-mix(in srgb, var(--onyx) 86%, transparent)',
       'backdrop-filter': 'blur(14px) saturate(1.1)',
     })
-    expect(declaredFor('.hdr[data-look="solid"]::before').opacity).toBe('0')
-    expect(declaredFor('.hdr[data-look="solid"] .hdr__bar')['border-color']).toBe('var(--hair-2)')
+    expect(declaredFor('.hdr__bar')['border-bottom']).toBe('1px solid var(--hair-2)')
+  })
+
+  // The five page links show from 1100 px, „Меню“ below it.
+  it('shows the page links from 1100 px and „Меню“ below it', () => {
+    expect(declaredFor('.hdr__nav').display).toBe('none')
+    expect(declaredFor('.hdr__nav', [LAYER, DESKTOP]).display).toBe('flex')
+    expect(declaredFor('.hdr__menu').display).toBe('inline-flex')
+    expect(declaredFor('.hdr__menu', [LAYER, DESKTOP]).display).toBe('none')
+  })
+
+  it('sets the links like the approved mockup: 16.5 px, weight 500, 34 px apart, the current page underlined 1.5 px in brass', () => {
+    expect(declaredFor('.hdr__nav').gap).toBe('34px')
+    expect(declaredFor('.hdr__nav a')).toMatchObject({ 'font-size': '16.5px', 'font-weight': '500', 'border-bottom': '1.5px solid transparent' })
+    expect(declaredFor('.hdr__nav a[aria-current]')['border-bottom-color']).toBe('var(--brass)')
   })
 
   // Scrolled, the EU row slides away and the bar stays; the keyboard on the

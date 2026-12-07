@@ -79,7 +79,8 @@ describe('the hero (spec §6.14, §6.7)', () => {
   // 640 px at least, shared with Home's opening, so the hero move lands
   // exactly (spec §14.9); the render framed as Home's half frames it.
   it('is one screen tall, at least 640 px, the render framed as on Home', () => {
-    expect(declaredFor('.grhero').height).toBe('max(640px, var(--screen-h))')
+    // The page starts below the solid header, whose height comes off.
+    expect(declaredFor('.grhero').height).toBe('calc(max(640px, var(--screen-h)) - var(--header-h))')
     expect(declaredFor('.grhero__media img')['object-position']).toBe('50% 62%')
     expect(declaredFor('.grhero__media img', [PHONE])['object-position']).toBe('68% 62%')
   })

@@ -15,7 +15,7 @@ const PROJECT = 'golden-residence'
 // How the site's shell frames this page (src/shell/handle.js): below the solid
 // header, a page of the project, with the inquiry the header's „Запитване“
 // goes to.
-export const handle = { header: 'solid', project: PROJECT, inquiry: true }
+export const handle = { project: PROJECT, inquiry: true }
 
 // The page's head (root.jsx <Meta/>), as M1 set it. Its share image is the
 // facade its explorer opens on, on the site's onyx (spec M3/M4 §11;

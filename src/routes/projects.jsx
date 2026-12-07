@@ -32,7 +32,7 @@ import '../pages/projects/projects.css'
 // How the site's shell frames this page (src/shell/handle.js): over its
 // opening, the two buildings' photographs. It has no inquiry of its own: the
 // header's „Запитване“ goes to the contact page's form (M3/M4 spec §8).
-export const handle = { header: 'overlay' }
+export const handle = {}
 
 // The availability API, which Golden Residence's squares and counts read,
 // and the upright display face, which the title and the buildings' names

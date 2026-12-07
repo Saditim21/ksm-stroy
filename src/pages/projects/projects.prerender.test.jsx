@@ -37,7 +37,7 @@ it('renders with no window, as the build does', () => {
 })
 
 it('frames the page with the header over its opening', () => {
-  expect(handle).toEqual({ header: 'overlay' })
+  expect(handle).toEqual({})
 })
 
 describe('#top, the two buildings', () => {

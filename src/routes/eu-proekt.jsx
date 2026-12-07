@@ -40,7 +40,7 @@ export const meta = () => pageMeta({
 // How the site's shell frames this page (src/shell/handle.js): below the
 // solid header. It has no inquiry of its own: the header's „Запитване“ goes
 // to the contact page's form (M3/M4 spec §8).
-export const handle = { header: 'solid' }
+export const handle = {}
 
 // The upright display face, which the title sets in the first viewport (it
 // has no italic word, for it is the project's name): preloaded with the
