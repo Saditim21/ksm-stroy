@@ -4,8 +4,8 @@ import { renderToString } from 'react-dom/server'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { goOffline } from '../../tests/contracts/site'
-import grImages from '../data/images/golden-residence.json'
-import floors from '../data/maps/golden-residence.floors.json'
+import grSheets from '../data/images/gr-sheets.json'
+import a5 from '../data/maps/golden-residence.a5.json'
 import App from '../root'
 import { DISPLAY_FONT_PRELOADS } from '../utils/fontLinks'
 import NotFound, { handle } from './not-found'
@@ -29,11 +29,14 @@ const prerender = () => renderToString(page()).replaceAll('<!-- -->', '')
 const parse = (html) => new JSDOM(html).window.document
 const textOf = (element) => element.textContent.replace(/\s+/g, ' ').trim()
 
-// Block А's typical floor (one plan serves its eight floors, Diptych §9), as
-// the explorer draws it: each apartment's outline, by its number on the floor.
-const BLOCK_A = floors.find(({ appliesTo }) => appliesTo.project === 'golden-residence' && appliesTo.blocks.includes('А'))
+// Block А's 5th floor, on its own architect's sheet, as the explorer draws
+// it: each apartment's outline, by its number on the floor
+// (golden-residence.a5.json, in the sheet's pixels).
+const SHEET = grSheets['gr-sheet-a5']
 const outline = ({ polygons }) => `M${polygons[0].map((point) => point.join(' ')).join('L')}Z`
 const MISSING = '04'
+// By suffix: a JSON object lists „10“–„12“ before „01“.
+const UNITS = Object.entries(a5.units).sort(([a], [b]) => a.localeCompare(b))
 
 beforeEach(() => {
   goOffline()
@@ -84,7 +87,7 @@ describe('the words: the heading, its sentence and the ways back', () => {
 // outline: 11 outlines and the dashed one. A picture only, hidden from
 // assistive technology, with no text in it, least of all a project's name
 // (src/routes.test.jsx).
-describe('the drawing: block А’s typical floor with one apartment missing', () => {
+describe('the drawing: block А’s 5th floor with one apartment missing', () => {
   const figure = () => parse(prerender()).querySelector('#top figure.lost__plan')
 
   it('is hidden from assistive technology and holds no text', () => {
@@ -104,8 +107,8 @@ describe('the drawing: block А’s typical floor with one apartment missing', (
 
     expect(outlines).toHaveLength(11)
     expect(gone).toHaveLength(1)
-    expect(outlines.map((path) => path.getAttribute('d'))).toEqual(BLOCK_A.shapes.filter(({ unitSuffix }) => unitSuffix !== MISSING).map(outline))
-    expect(gone[0].getAttribute('d')).toBe(outline(BLOCK_A.shapes.find(({ unitSuffix }) => unitSuffix === MISSING)))
+    expect(outlines.map((path) => path.getAttribute('d'))).toEqual(UNITS.filter(([suffix]) => suffix !== MISSING).map(([, unit]) => outline(unit)))
+    expect(gone[0].getAttribute('d')).toBe(outline(a5.units[MISSING]))
     // Each outline draws once (pathLength 1), in turn (--i).
     expect(outlines.map((path) => path.getAttribute('pathLength'))).toEqual(Array(11).fill('1'))
     expect(outlines.map((path) => path.getAttribute('style'))).toEqual(outlines.map((_, i) => `--i:${i}`))
@@ -114,14 +117,18 @@ describe('the drawing: block А’s typical floor with one apartment missing', (
     const cut = drawing.querySelector('svg .lost__cut')
     expect(cut.getAttribute('d')).toBe(gone[0].getAttribute('d'))
     expect(cut.compareDocumentPosition(outlines[0]) & 4).toBe(4)
-    expect(drawing.querySelector('svg').getAttribute('viewBox')).toBe('150 66 850 720')
+    // The view box is the sheet's own size.
+    expect(drawing.querySelector('svg').getAttribute('viewBox')).toBe(`0 0 ${a5.width} ${a5.height}`)
   })
 
-  // The explorer's own drawing of блок А (plan-a, from the image pipeline):
-  // its AVIF, else its WebP, the page's first image, fetched first.
-  it('lays the floor over the explorer’s drawing of блок А, fetched first', () => {
+  // The explorer's own drawing of блок А's 5th floor (gr-sheet-a5, from the
+  // image pipeline): its AVIF, else its WebP, the page's first image, fetched
+  // first.
+  it('lays the floor over the explorer’s sheet of блок А, fetched first', () => {
     const drawing = figure()
-    const plan = grImages['plan-a']
+    const plan = SHEET
+    expect(a5.image).toBe('gr-sheet-a5')
+    expect([plan.w, plan.h]).toEqual([a5.width, a5.height])
     const widest = plan.widths.at(-1)
     const img = drawing.querySelector('picture img')
 

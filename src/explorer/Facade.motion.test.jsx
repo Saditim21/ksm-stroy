@@ -50,7 +50,7 @@ afterEach(() => {
 
 describe('the edge panel', () => {
   const renderPanel = (side, floor) => {
-    const props = { project: GR_PROJECT, side, plan: PLANS[side], onOpenFloor: vi.fn(), onUnit: vi.fn() }
+    const props = { project: GR_PROJECT, side, plans: PLANS, onOpenFloor: vi.fn(), onUnit: vi.fn() }
     const view = render(<FloorPanel {...props} floor={floor} />)
     return { ...view, show: (next) => view.rerender(<FloorPanel {...props} floor={next} />) }
   }
@@ -109,7 +109,7 @@ describe('the edge panel', () => {
 
 describe('the phone’s sheet', () => {
   const renderSheet = (floor) => {
-    const props = { project: GR_PROJECT, plan: PLANS['А'], anchor: null, onClose: vi.fn(), onStep: vi.fn(), onOpen: vi.fn(), onUnit: vi.fn() }
+    const props = { project: GR_PROJECT, plans: PLANS, anchor: null, onClose: vi.fn(), onStep: vi.fn(), onOpen: vi.fn(), onUnit: vi.fn() }
     const view = render(<FloorSheet {...props} floor={floor} />)
     return { ...view, show: (next) => view.rerender(<FloorSheet {...props} floor={next} />) }
   }

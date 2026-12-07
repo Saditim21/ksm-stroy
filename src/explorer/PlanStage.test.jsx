@@ -148,7 +148,7 @@ describe('the plan and the table', () => {
     const plan = within(stage()).getByRole('group', { name: 'План на етажа, блок А' })
 
     expect(plan).toHaveClass('plan', 'plan--stage')
-    expect(plan.querySelector('image.drawing')).toHaveAttribute('href', '/img/plan-a-1200.webp')
+    expect(plan.querySelector('image.drawing')).toHaveAttribute('href', '/img/gr-sheet-a5-1452.webp')
     const unit = within(plan).getByRole('button', { name: named('А 502, 3-стаен, 101,48 м², Свободен') })
     fireEvent.keyDown(unit, { key: 'Enter' })
     expect(onUnit).toHaveBeenLastCalledWith('А 502')
@@ -297,7 +297,7 @@ describe('the morph', () => {
 
     renderStage({ fromRect: rect(FROM) })
     const ghost = document.querySelector('.ps__ghost svg')
-    const full = planBox(PLANS['А'], 14)
+    const full = planBox(PLANS['А-5'], 14)
     const scale = Math.min(STAGE.width / full.w, STAGE.height / full.h)
     const sizes = () => ['--fs', '--hs', '--lw', '--dash'].map((name) => ghost.style.getPropertyValue(name))
     const landing = [`${10 / scale}px`, `${3 / scale}px`, `${1 / scale}px`, `${4 / scale} ${3 / scale}`]
@@ -306,7 +306,7 @@ describe('the morph', () => {
     expect(sizes()).toEqual(landing)
     // It grows from the mini plan's place, scaled down to the mini plan's
     // width there.
-    const mini = planBox(PLANS['А'], 4)
+    const mini = planBox(PLANS['А-5'], 4)
     const startWidth = mini.w * Math.min(FROM.width / mini.w, FROM.height / mini.h)
     expect(motion.gsap.set).toHaveBeenCalledWith(ghost.parentElement, expect.objectContaining({ scale: startWidth / (mini.w * scale) }))
 

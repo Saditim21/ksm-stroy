@@ -15,8 +15,9 @@ import PlanSvg from './PlanSvg'
 // region, so the keyboard hears the floor it moves to.
 //
 // `floor` is the facade's floor (model.js) or null, and null closes the
-// panel: it keeps the last floor on show while it slides out; `plan` is its
-// block's plan, and `project` the facade's (useExplorer.js). With motion
+// panel: it keeps the last floor on show while it slides out; `plans` are the
+// project's (plans.js), the floor's own found by its key, and `project` the
+// facade's (useExplorer.js). With motion
 // (useMotionNow) it slides in over 0.45 s expo.out, its plan drawing, and out
 // over 0.35 s expo.in; a new floor crossfades. Without, it is there at once.
 // The counts, the range line and the meta are FloorFacts.jsx's.
@@ -30,7 +31,7 @@ export function FloorTitle({ floor, className }) {
   )
 }
 
-export default function FloorPanel({ project, side, floor, plan, onOpenFloor, onUnit, onPointerEnter, onPointerLeave }) {
+export default function FloorPanel({ project, side, floor, plans, onOpenFloor, onUnit, onPointerEnter, onPointerLeave }) {
   const ref = useRef(null)
   const motionNow = useMotionNow()
   // The floor on show: the last one given, kept while the panel slides out.
@@ -38,6 +39,8 @@ export default function FloorPanel({ project, side, floor, plan, onOpenFloor, on
   if (floor && floor !== shown) setShown(floor)
   const open = Boolean(floor)
   const key = shown ? floorKey(shown.block, shown.floor) : null
+  // The floor's own plan, kept with it while the panel slides out.
+  const plan = key ? plans[key] : null
   const before = useRef({ open: false, key: null })
   const slide = useRef(null)
 

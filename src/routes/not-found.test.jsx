@@ -83,8 +83,8 @@ describe('the page', () => {
 
   // Spec §7.6: the explorer's brass unit outlines, one screen pixel wide
   // whatever the drawing's size (the concept's js/404.js; PlanSvg.jsx's
-  // fit()): the drawing's units per screen pixel, its viewBox's 850 over its
-  // width on screen, measured again as it changes size.
+  // fit()): the drawing's units per screen pixel, its viewBox's 1452 (the
+  // sheet's width) over its width on screen, measured again as it changes size.
   it('keeps the outlines one screen pixel wide as the drawing changes size', async () => {
     const watched = []
     vi.stubGlobal('ResizeObserver', class {
@@ -101,12 +101,12 @@ describe('the page', () => {
     await screen.findByRole('heading', { level: 1, name: SENTENCE })
 
     const svg = document.querySelector('main figure svg')
-    expect(svg.style.getPropertyValue('--u')).toBe('2.000')
+    expect(svg.style.getPropertyValue('--u')).toBe('3.416')
     const watch = watched.find(({ element }) => element === svg)
     expect(watch).toBeDefined()
     width = 680
     act(() => watch.callback([]))
-    expect(svg.style.getPropertyValue('--u')).toBe('1.250')
+    expect(svg.style.getPropertyValue('--u')).toBe('2.135')
   })
 
   // The shell: the page has no inquiry of its own, so the header's

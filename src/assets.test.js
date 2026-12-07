@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 // A page names a public image as a site path under /images/, /img/ or /og/:
 // - written out in a module or a stylesheet, after a quote, a backtick or a
 //   parenthesis: a file ('/og/ksm-stroy-1200x630.jpg'), or the stem of the
-//   image pipeline's AVIF and WebP pair ('/img/plan-a-1200', the 404's
+//   image pipeline's AVIF and WebP pair ('/img/gr-sheet-a5-1452', the 404's
 //   drawing);
 // - in an image manifest (src/data/images/*.json, scripts/images/
 //   build-images.mjs): each rung of an entry's ladder, `${path}-${w}.avif`

@@ -40,7 +40,7 @@ export function FacadePanels({ fx }) {
       project={fx.project}
       side={block}
       floor={hot?.on === 'panel' && fx.shape.get(hot.key).block === block ? fx.floor : null}
-      plan={plans[block]}
+      plans={plans}
       onOpenFloor={(b, f, unit, meta) => fx.open(floorKey(b, f), unit, meta)}
       onUnit={unitOf(fx)}
       onPointerEnter={() => {
@@ -60,13 +60,13 @@ export function FacadePanels({ fx }) {
 export function FacadeSheet({ fx }) {
   const plans = plansOf(fx.project)
   if (!plans) return null
-  const { hot, lens, shape } = fx
+  const { hot, shape } = fx
   const { min, max } = fx.project.floors
   return (
     <FloorSheet
       project={fx.project}
       floor={hot?.on === 'sheet' ? fx.floor : null}
-      plan={plans[lens ? shape.get(lens).block : fx.block]}
+      plans={plans}
       anchor={fx.anchor}
       onClose={fx.clearHot}
       onStep={(step) => {

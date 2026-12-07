@@ -134,7 +134,7 @@ function Panel({ plans, dated = null, model, unit, onClose, onStep, onInquire })
   const titleId = useId()
   const motionNow = useMotionNow()
   useScrollLock(SCRIM)
-  const plan = plans[unit.block]
+  const plan = plans[floorKey(unit.block, unit.floor)]
   const shape = planShapes(plan).find(({ suffix }) => suffix === unit.suffix)
   // The crop matches the plan's box in the left half, measured (cropFor):
   // the half's, less the switch where the apartment has a plan of its own.

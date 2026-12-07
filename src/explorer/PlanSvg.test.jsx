@@ -13,10 +13,10 @@ import { snapshotData } from './testing'
 // 5's units from the sheets snapshot.
 
 // Блок А's plan, as the surfaces have it once Golden Residence's plans are
-// in (plans.js): its floors map's entry, with the numbers it draws.
+// in (plans.js): its 5th floor's, on its own sheet, with the numbers it draws.
 let PLAN
 beforeAll(async () => {
-  PLAN = (await loadPlans(GR_PROJECT))['А']
+  PLAN = (await loadPlans(GR_PROJECT))['А-5']
 })
 const unitsOf = (key) => buildModel(snapshotData(), GR_PROJECT).floors.get(key).units
 const groups = (svg) => [...svg.querySelectorAll('g[data-suffix]')]

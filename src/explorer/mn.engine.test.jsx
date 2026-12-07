@@ -119,7 +119,7 @@ describe('MN model uses the snapshot until MN rows are live', () => {
 // is on floor 2.
 it('plan labels show the apartment number', async () => {
   const plans = await loadPlans(MN_PROJECT)
-  const { container } = render(<PlanSvg plan={plans['А']} units={MODEL.floors.get('А-2').units} mode="mini" />)
+  const { container } = render(<PlanSvg plan={plans['А-2']} units={MODEL.floors.get('А-2').units} mode="mini" />)
   const labels = [...container.querySelectorAll('.u-label')].map((label) => label.textContent)
 
   expect(labels).toEqual(['101', '102', '103', '104', '105', '106', '107', '108'])
@@ -129,13 +129,13 @@ it('plan labels show the apartment number', async () => {
 // Spec M3 §2, §6.4: floor 10 is „тавански етаж“; a floor has eight
 // apartments.
 it('floor meta', () => {
-  const { unmount } = render(<FloorMeta project={MN_PROJECT} plan={plansOf(MN_PROJECT)['Б']} floor={MODEL.floors.get('Б-10')} />)
+  const { unmount } = render(<FloorMeta project={MN_PROJECT} plan={plansOf(MN_PROJECT)['Б-10']} floor={MODEL.floors.get('Б-10')} />)
   const attic = text(document.querySelector('p'))
   expect(attic).toContain('8 апартамента')
   expect(attic).toContain('тавански етаж')
   unmount()
 
-  render(<FloorMeta project={MN_PROJECT} plan={plansOf(MN_PROJECT)['Б']} floor={MODEL.floors.get('Б-9')} />)
+  render(<FloorMeta project={MN_PROJECT} plan={plansOf(MN_PROJECT)['Б-9']} floor={MODEL.floors.get('Б-9')} />)
   expect(text(document.querySelector('p'))).toBe('8 апартамента')
 })
 

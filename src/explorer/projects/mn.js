@@ -15,14 +15,52 @@
 // stylesheet's (src/explorer/mn-facade.css), under the facade's class.
 //
 // Its plans' data are there at once (ruling PF3: the block pages prerender
-// mini plans of its one typical floor); its drawing and its apartments' own
-// plans are a chunk of their own (mn.plans.js), which the dialogs load.
+// mini plans of its typical floor, which serves floors 2–9; the attic has
+// none); its drawings and its apartments' own plans are a chunk of their own
+// (mn.plans.js), which the dialogs load.
 import mnNight from '../../data/images/mn-night.json'
 import building from '../../data/maps/mnogofamilna.building.json'
 import floors from '../../data/maps/mnogofamilna.floors.json'
 import { MN_FACTS } from '../../data/mnogofamilna/facts'
 import FacadeLights from '../FacadeLights'
 import { MN_UNITS } from './mn.units'
+
+// A floor's plan, from the data alone and, once the chunk is in, its drawings
+// and look (plans.js; planGeometry.js's planOf). The typical floor's outlines
+// serve floors 2–9 of both blocks, on the grid of 1200 × 618; each block has
+// its drawing under them:
+// - block А, the architect's drawing of the typical floor (mn-plan-drawing,
+//   1748 px wide: 1748 / 1200 pixels to a unit of the grid), with its rooms'
+//   areas, for which it carries a caption;
+// - block Б, the line art (mn-plan-line, 2400 px: 2 pixels to a unit), whose
+//   rooms' areas are still to come, under its own class (plan--line).
+// The attic has none: no drawing, no outlines, and a line saying so. The
+// numbers of the 12 px rule of Golden Residence's sheets are not here: the
+// drawing's digits are not measured (digitPx is null).
+const GRID = Object.freeze({ imageWidth: floors[0].imageWidth, imageHeight: floors[0].imageHeight })
+const NOTES = Object.freeze({
+  typical: 'Разпределение на типов етаж (етажи 2–9) по архитектурния проект',
+  lineArt: 'Планът на блок Б с площите на стаите предстои.',
+  attic: 'Планът на таванския етаж с площите на стаите предстои.',
+})
+const DRAWN = Object.freeze({
+  'А': Object.freeze({ pxPerUnit: 1748 / GRID.imageWidth, areas: true, note: NOTES.typical }),
+  'Б': Object.freeze({ pxPerUnit: 2400 / GRID.imageWidth, areas: false, note: NOTES.lineArt }),
+})
+
+function floorPlanOf(block, floor, { drawings, className } = {}) {
+  const base = { ...GRID, digitPx: null }
+  const map = floors.find(({ appliesTo }) => appliesTo.blocks.includes(block) && appliesTo.floors.includes(floor))
+  if (!map) return { ...base, image: null, pxPerUnit: 1, shapes: [], areas: false, note: NOTES.attic }
+  const line = block === 'Б'
+  return {
+    ...base,
+    ...DRAWN[block],
+    image: drawings?.[block] ?? null,
+    shapes: map.shapes,
+    className: className && (line ? `${className} plan--line` : className),
+  }
+}
 
 // Each block's band on the grid, as wide as its towers (the concept's
 // mnogofamilna.js:262): the lit render shows a floor through its band.
@@ -92,6 +130,7 @@ export const MN_PROJECT = Object.freeze({
   }),
   plans: Object.freeze({
     floors,
+    floorPlan: floorPlanOf,
     // „101“ on floor 2, as its label has it.
     unitNumber: (unit) => `${unit.floor - 1}${unit.suffix}`,
     // The top floor is the one production calls „Тавански етаж“ (spec §2),

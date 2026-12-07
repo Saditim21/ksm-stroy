@@ -11,6 +11,7 @@ import Facade from '../../explorer/Facade'
 import { FloorCounts } from '../../explorer/FloorFacts'
 import { facadeOf } from '../../explorer/geometry'
 import { loadSurfaces } from '../../explorer/loadSurfaces'
+import { floorKey } from '../../explorer/model'
 import { planOf } from '../../explorer/planGeometry'
 import { MN_PROJECT } from '../../explorer/projects/mn'
 import useExplorer from '../../explorer/useExplorer'
@@ -142,12 +143,14 @@ function Floors({ block }) {
   const rowsRef = useRef(null)
   // The floor whose row crosses the middle of a desktop's screen, or null.
   const [middle, setMiddle] = useState(null)
-  // The rows' plan: the block's typical floor, its numbers and its floors'
-  // words, from the project's plans' data (ruling PF3), composed as plans.js
-  // composes the dialogs' (planOf), which the rows draw without the drawing;
-  // plans.js itself, which loads the plans the dialogs draw, stays with them
-  // (surfaces.js).
-  const plan = useMemo(() => planOf(project.plans, block), [project, block])
+  // The rows' plans, a floor each: the block's typical floor (the attic has
+  // none), its numbers and its floors' words, from the project's plans' data
+  // (ruling PF3), composed as plans.js composes the dialogs' (planOf), which
+  // the rows draw without the drawing; plans.js itself, which loads the
+  // plans the dialogs draw, stays with them (surfaces.js).
+  const { min, max } = project.floors
+  const plans = useMemo(() => Object.fromEntries(Array.from({ length: max - min + 1 }, (_, i) => min + i)
+    .map((floor) => [floorKey(block, floor), planOf(project.plans, block, floor)])), [project, block, min, max])
 
   useMotion(ref, ({ ScrollTrigger }) => {
     if (!window.matchMedia(FINE).matches) return
@@ -224,7 +227,7 @@ function Floors({ block }) {
           <Dated>Светят етажите със свободни апартаменти</Dated>
         </p>
       </div>
-      <FloorRows project={project} model={model} block={block} plan={plan} hotState={hotState} onOpen={openRow} rowsRef={rowsRef} />
+      <FloorRows project={project} model={model} block={block} plans={plans} hotState={hotState} onOpen={openRow} rowsRef={rowsRef} />
     </section>
   )
 }

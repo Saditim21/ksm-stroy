@@ -40,37 +40,34 @@
   background: var(--umber);
   overflow: clip;
 }
-/* The floor's frame, the outlines' viewBox (150 66 850 720, LostPlan.jsx):
-   as wide as the half allows, at most 760 px, and short enough to leave the
-   screen 120 px under the header. The drawing runs on past it to the
-   figure's edges, as on the plan stage. */
+/* The floor's frame, the sheet's own size, 1452 × 1366, which is the outlines'
+   viewBox (LostPlan.jsx): as wide as the half allows, at most 760 px, and
+   short enough to leave the screen 120 px under the header. */
 .lost__draw {
   position: relative;
-  width: min(100%, 760px, calc((var(--screen-h) - var(--header-h) - 120px) * 850 / 720));
-  aspect-ratio: 850 / 720;
+  width: min(100%, 760px, calc((var(--screen-h) - var(--header-h) - 120px) * 1452 / 1366));
+  aspect-ratio: 1452 / 1366;
 }
 .lost__draw > picture {
   position: absolute;
   inset: 0;
 }
-/* The explorer's dark drawing of блок А (1200 × 845), laid so that the frame
-   shows its 150 66 850 720, the outlines' grid; at .4, as the concept has
-   it, from the first paint (the page's largest picture is never faded,
-   Diptych §5.5). */
+/* The explorer's sheet of блок А's 5th floor (1452 × 1366), filling the frame
+   exactly, as the outlines' grid does; at .4, as the concept has it, from the
+   first paint (the page's largest picture is never faded, Diptych §5.5). */
 .lost__drawing {
   position: absolute;
-  left: calc(-150 / 850 * 100%);
-  top: calc(-66 / 720 * 100%);
-  width: calc(1200 / 850 * 100%);
+  inset: 0;
+  width: 100%;
   max-width: none;
   height: auto;
   opacity: .4;
 }
 /* The outlines over it, in the drawing's own units: --u is one screen pixel
    in them (LostPlan.jsx measures it), at first a pixel at the drawing's
-   common size, 604 px wide on a 1440 px screen. */
+   common size, 604 px wide on a 1440 px screen (1452 / 604). */
 .lost__draw svg {
-  --u: 1.4;
+  --u: 2.4;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -139,7 +136,7 @@
   }
   .lost__draw { width: min(100%, 760px); }
   /* A pixel at 390 px (350 px of drawing), until measured. */
-  .lost__draw svg { --u: 2.4; }
+  .lost__draw svg { --u: 4.1; }
   .lost__text {
     gap: 22px;
     padding: 44px var(--gut) 88px;

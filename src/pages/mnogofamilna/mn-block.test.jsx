@@ -72,6 +72,20 @@ describe.each([
     expect(within(mains[0]).getByRole('heading', { level: 2, name: named('Свържете се с нас') })).toBeInTheDocument()
     expect([...mains[0].querySelectorAll('section[id]')].map((section) => section.id)).toEqual(['explorer', 'kontakti'])
   })
+
+  // Client feedback §5.6.2: the attic has no drawing and no outlines, so its
+  // row draws no mini plan; every other floor's draws its eight apartments.
+  it('draws a mini plan on every floor’s row but the attic’s', async () => {
+    await screen.findByRole('heading', { level: 1 }, { timeout: 15000 })
+    const attic = row(`${letter}-10`)
+
+    expect(attic.querySelector('.mbr__plan')).toBeNull()
+    expect(attic.querySelector('svg.plan')).toBeNull()
+    expect(within(attic).getByRole('button', { name: 'Отворете плана' })).toBeInTheDocument()
+    for (let floor = 2; floor <= 9; floor += 1) {
+      expect(row(`${letter}-${floor}`).querySelectorAll('.mbr__plan .u'), `floor ${floor}`).toHaveLength(8)
+    }
+  })
 })
 
 describe('a row and its floor on the facade, one hot floor (spec M3 §6.5)', () => {

@@ -167,6 +167,8 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
   const motionNow = useMotionNow()
   useScrollLock('var(--umber)')
   const data = model?.floors.get(floorKey(block, floor)) ?? { block, floor, units: [], counts: null }
+  // The floor's own plan: its sheet, its outlines.
+  const plan = plans[floorKey(block, floor)]
   // The unit pointed at, on the plan or in the table; and the last one, which
   // the inspector keeps while it fades.
   const [hot, setHot] = useState(null)
@@ -197,7 +199,7 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
         root,
         svg: root.querySelector('.ps__plan svg'),
         ghost: ghostRef.current,
-        plan: plans[block],
+        plan,
         fromRect,
         onDone: () => setGhost(false),
       })
@@ -298,7 +300,7 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
             <h2 className="ps__title" id={titleId}>
               Блок&nbsp;{block} · <em>Етаж {floor}</em>
             </h2>
-            <FloorMeta project={project} plan={plans[block]} floor={data} free dated={dated} className="ps__meta" />
+            <FloorMeta project={project} plan={plan} floor={data} free dated={dated} className="ps__meta" />
           </div>
           <div className="ps__mid">
             <div className="seg ps__blocks" role="group" aria-label="Блок">
@@ -328,7 +330,7 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
         <div className="ps__body">
           <div className="ps__plan">
             <PlanSvg
-              plan={plans[block]}
+              plan={plan}
               units={data.units}
               mode="stage"
               hot={hot}
@@ -390,7 +392,7 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
       </div>
       {ghost ? (
         <div ref={ghostRef} className="ps__ghost" aria-hidden="true">
-          <PlanSvg plan={plans[block]} units={data.units} mode="mini" fit={false} />
+          <PlanSvg plan={plan} units={data.units} mode="mini" fit={false} />
         </div>
       ) : null}
     </>,

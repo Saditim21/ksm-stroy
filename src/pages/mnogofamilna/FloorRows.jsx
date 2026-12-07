@@ -12,7 +12,8 @@ import PlanSvg from '../../explorer/PlanSvg'
 //   (FloorMeta);
 // - its counts by status (FloorCounts);
 // - its plan, every apartment in its status's colour (a mini PlanSvg),
-//   whose units open their apartment;
+//   whose units open their apartment; the attic, which has no outlines, has
+//   none;
 // - its range line, or „Разпродаден етаж“ (FloorRange), and „Отворете
 //   плана“, described by the floor's name.
 // The numbers are the explorer's model (model.js): the dated snapshot until
@@ -33,7 +34,7 @@ import PlanSvg from '../../explorer/PlanSvg'
 // The floor a row is of, by its key.
 const keyOf = (event) => event.target.closest?.('.mbr')?.dataset.k
 
-export default function FloorRows({ project, model, block, plan, hotState, onOpen, rowsRef }) {
+export default function FloorRows({ project, model, block, plans, hotState, onOpen, rowsRef }) {
   const { hot, setHot, scheduleClose, cancelClose } = hotState
   const { min, max } = project.floors
   const floors = Array.from({ length: max - min + 1 }, (_, i) => max - i)
@@ -66,6 +67,7 @@ export default function FloorRows({ project, model, block, plan, hotState, onOpe
         const key = floorKey(block, floor)
         const stats = model?.floors.get(key) ?? { block, floor, units: [], counts: null }
         const name = `mbr-${floor}`
+        const plan = plans[key]
         return (
           <article key={key} className={hot?.key === key ? 'mbr is-hot' : 'mbr'} data-k={key} aria-labelledby={name}>
             <p className="mbr__no" aria-hidden="true">
@@ -78,9 +80,11 @@ export default function FloorRows({ project, model, block, plan, hotState, onOpe
               </h3>
               <FloorMeta project={project} plan={plan} floor={stats} className="mbr__meta" />
               <FloorCounts counts={stats.counts} className="mbr__counts" />
-              <div className="mbr__plan">
-                <PlanSvg plan={plan} units={stats.units} mode="mini" onUnit={(unit, event) => onOpen(event.target.closest('.mbr'), unit.label)} />
-              </div>
+              {plan.shapes.length ? (
+                <div className="mbr__plan">
+                  <PlanSvg plan={plan} units={stats.units} mode="mini" onUnit={(unit, event) => onOpen(event.target.closest('.mbr'), unit.label)} />
+                </div>
+              ) : null}
               <div className="mbr__foot">
                 <FloorRange floor={stats} className="mbr__range" />
                 <Button variant="link" arrow className="mbr__go" aria-describedby={name} onClick={(event) => onOpen(event.currentTarget.closest('.mbr'))}>

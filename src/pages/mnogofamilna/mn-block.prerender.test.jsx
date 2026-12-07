@@ -122,11 +122,17 @@ describe.each([
       expect(textOf(row.querySelector('h3')), `${floor}`).toBe(`Етаж ${floor}`)
       expect(textOf(row.querySelector('.mbr__meta')), `${floor}`).toBe(floor === 10 ? 'тавански етаж · 8 апартамента' : '8 апартамента')
       expect(row.querySelectorAll('.mbr__counts .st'), `${floor}`).toHaveLength(4)
-      // A mini plan of the floor's 8 apartments, each in its status.
+      // A mini plan of the floor's 8 apartments, each in its status; the
+      // attic has no outlines, so no plan (client feedback §5.6.2).
       const plan = row.querySelector('.mbr__plan svg.plan.plan--mini')
-      const statuses = [...plan.querySelectorAll('.u')].map((unit) => unit.getAttribute('data-status'))
-      expect(statuses, `${floor}`).toHaveLength(8)
-      for (const status of statuses) expect(['available', 'reserved', 'sold'], `${floor}`).toContain(status)
+      if (floor === 10) {
+        expect(plan, `${floor}`).toBeNull()
+        expect(row.querySelector('.mbr__plan'), `${floor}`).toBeNull()
+      } else {
+        const statuses = [...plan.querySelectorAll('.u')].map((unit) => unit.getAttribute('data-status'))
+        expect(statuses, `${floor}`).toHaveLength(8)
+        for (const status of statuses) expect(['available', 'reserved', 'sold'], `${floor}`).toContain(status)
+      }
       expect(row.querySelector('.mbr__foot').textContent, `${floor}`).toMatch(/^(свобод|Няма свободни|Разпродаден етаж)/)
       expect(textOf(row.querySelector('.mbr__go')), `${floor}`).toBe('Отворете плана')
     }

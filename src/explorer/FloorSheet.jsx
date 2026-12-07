@@ -18,8 +18,9 @@ import { crossfadePlan, drawPlan } from './planMotion'
 // never shows from 901 px (explorer.css), where touch uses the edge panel.
 //
 // `floor` is the facade's floor (model.js) or null, and null closes the
-// sheet: it keeps the last floor on show while it slides away; `plan` is its
-// block's plan, and `project` the facade's (useExplorer.js). On its first
+// sheet: it keeps the last floor on show while it slides away; `plans` are the
+// project's (plans.js), the floor's own found by its key, and `project` the
+// facade's (useExplorer.js). On its first
 // showing the page scrolls so `anchor` (the facade's stage) sits above it.
 // With motion (useMotionNow) it rises over 0.5 s expo.out, its plan drawing,
 // and sinks over 0.35 s expo.in; a new floor crossfades. Without, it is
@@ -51,7 +52,7 @@ function keepAbove(sheet, stage, smooth) {
   })
 }
 
-export default function FloorSheet({ project, floor, plan, onClose, onStep, onOpen, onUnit, anchor }) {
+export default function FloorSheet({ project, floor, plans, onClose, onStep, onOpen, onUnit, anchor }) {
   const ref = useRef(null)
   const motionNow = useMotionNow()
   // The floor on show: the last one given, kept while the sheet slides away.
@@ -59,6 +60,8 @@ export default function FloorSheet({ project, floor, plan, onClose, onStep, onOp
   if (floor && floor !== shown) setShown(floor)
   const open = Boolean(floor)
   const key = shown ? floorKey(shown.block, shown.floor) : null
+  // The floor's own plan, kept with it while the sheet slides away.
+  const plan = key ? plans[key] : null
   const before = useRef({ open: false, key: null })
   const slide = useRef(null)
 

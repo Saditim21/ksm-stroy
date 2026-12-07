@@ -185,6 +185,10 @@ it('?floor=А-10 says „тавански етаж“', async () => {
 
   const stage = await screen.findByRole('dialog', { name: named('Блок А · Етаж 10') }, { timeout: 15000 })
   expect(text(stage.querySelector('.ps__meta'))).toBe('тавански етаж · 8 апартамента · 0 свободни · по данни към 01.12.2025')
+  // The attic has no drawing and no outlines, and the stage opens all the same.
+  expect(stage.querySelector('.ps__plan image.drawing')).toBeNull()
+  expect(stage.querySelectorAll('.ps__plan .u')).toHaveLength(0)
+  expect(within(stage).getAllByRole('row').length).toBeGreaterThan(8)
 }, 30000)
 
 // Spec M3 §6.4: a unit's deep link opens its panel; А-808 has a plan of its

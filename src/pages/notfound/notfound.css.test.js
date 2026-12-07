@@ -104,19 +104,18 @@ describe('the page arrives in CSS (Diptych §5.5, M3/M4 §4.2, §7.6)', () => {
 // explorer's brass unit outlines one screen pixel wide (--u, the drawing's
 // units per pixel, which LostPlan.jsx measures), and the cut-out apartment
 // left as a dashed ivory outline. The drawing's picture is laid under the
-// outlines' viewBox (150 66 850 720 of its 1200 × 845), so the two align.
+// outlines' viewBox (the sheet's own, 1452 × 1366), so the two align.
 describe('the drawing', () => {
   it('stands on the plan stage’s umber, left of the seam', () => {
     expect(declaredFor('.lost__plan')).toMatchObject({ order: '-1', background: 'var(--umber)' })
-    expect(declaredFor('.lost__draw')['aspect-ratio']).toBe('850 / 720')
+    expect(declaredFor('.lost__draw')['aspect-ratio']).toBe('1452 / 1366')
   })
 
   it('lays the plan under the outlines’ viewBox', () => {
     expect(declaredFor('.lost__drawing')).toMatchObject({
       position: 'absolute',
-      left: 'calc(-150 / 850 * 100%)',
-      top: 'calc(-66 / 720 * 100%)',
-      width: 'calc(1200 / 850 * 100%)',
+      inset: '0',
+      width: '100%',
       'max-width': 'none',
     })
   })
@@ -131,9 +130,9 @@ describe('the drawing', () => {
     })
     expect(declaredFor('.lost__cut').fill).toBe('var(--umber)')
     // Until it is measured, a pixel at the drawing's common size: 1440 px
-    // wide (604 px of drawing), and 390 px on a phone (350 px).
-    expect(declaredFor('.lost__draw svg')['--u']).toBe('1.4')
-    expect(declaredFor('.lost__draw svg', [PHONE])['--u']).toBe('2.4')
+    // wide (604 px of drawing, 1452 / 604 = 2.4), and 390 px on a phone (350 px).
+    expect(declaredFor('.lost__draw svg')['--u']).toBe('2.4')
+    expect(declaredFor('.lost__draw svg', [PHONE])['--u']).toBe('4.1')
   })
 })
 

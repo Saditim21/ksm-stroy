@@ -147,6 +147,12 @@ describe('the unit (spec §7.7)', () => {
     expect(text(fact(panel('А 305'), 'Цена').querySelector('dd'))).toBe('95 000 €')
   })
 
+  // Client feedback §5.6.2: each floor has its own architect's sheet.
+  it('crops floor 5 over its own sheet, not floor 3’s', () => {
+    render(<UnitPanel plans={PLANS} model={buildModel(snapshotData(), GR_PROJECT)} unitId="А 502" onClose={vi.fn()} onStep={vi.fn()} onInquire={vi.fn()} />)
+    expect(panel('А 502').querySelector('svg.plan image.drawing')).toHaveAttribute('href', '/img/gr-sheet-a5-1452.webp')
+  })
+
   // Spec §7.7: the left half, the floor's plan cropped on the unit.
   it('crops the floor’s plan on the unit, outlined, and says so', () => {
     renderPanel('А 302')
@@ -158,7 +164,7 @@ describe('the unit (spec §7.7)', () => {
     expect(plan).toHaveAttribute('data-has-focus')
     expect(plan.querySelector('g[data-suffix="02"]')).toHaveAttribute('data-focus')
     expect(plan.querySelectorAll('g[data-focus]')).toHaveLength(1)
-    expect(plan.querySelector('image.drawing')).toHaveAttribute('href', '/img/plan-a-1200.webp')
+    expect(plan.querySelector('image.drawing')).toHaveAttribute('href', '/img/gr-sheet-a3-1453.webp')
     expect(text(dialog.querySelector('.up__cap'))).toBe('План на етаж 3, блок А. А 302 е очертан.')
     expect(dialog.querySelector('.up__cap').textContent).toContain('А 302 е\u00a0очертан')
   })
@@ -373,7 +379,7 @@ describe('the own-plan switch only for mapped ids', () => {
 
     expect(within(dialog).queryByRole('group', { name: 'План' })).toBeNull()
     expect(text(dialog.querySelector('.up__cap'))).toBe('План на етаж 9, блок А. А-802 е очертан.')
-    expect(MN_PLANS['А'].own['А-802']).toBeUndefined()
+    expect(MN_PLANS['А-9'].own['А-802']).toBeUndefined()
   })
 
   // Ruling PF14: Б-202 and Б-206 show Б-102's and Б-106's plans.
@@ -392,12 +398,34 @@ describe('the own-plan switch only for mapped ids', () => {
     expect(text(dialog.querySelector('.up__cap'))).toBe('План на етаж 2, блок А. А-101 е очертан.')
   })
 
-  // The project's drawing under the crop: Многофамилна's dark line art.
-  it('crops the floor over Многофамилна’s own drawing', () => {
+  // The drawing under the crop: block А's the typical floor's own, block Б's
+  // the line art, each under the quiet look of Многофамилна's plans.
+  it('crops block А’s floor over the typical floor’s drawing', () => {
     renderMn('А-802')
     const plan = panel('А-802').querySelector('svg.plan')
     expect(plan).toHaveClass('plan--mn')
+    expect(plan).not.toHaveClass('plan--line')
+    expect(plan.querySelector('image.drawing')).toHaveAttribute('href', '/img/mn-plan-drawing-1748.webp')
+  })
+
+  it('crops block Б’s floor over the line art', () => {
+    renderMn('Б-802')
+    const plan = panel('Б-802').querySelector('svg.plan')
+    expect(plan).toHaveClass('plan--mn', 'plan--line')
     expect(plan.querySelector('image.drawing')).toHaveAttribute('href', '/img/mn-plan-line-2400.webp')
+  })
+
+  // The attic has no drawing and no outlines: its apartment opens all the
+  // same, with its facts, and its plan is an empty frame.
+  it('opens an attic apartment with no drawing and no outline', () => {
+    renderMn('А-901')
+    const dialog = panel('А-901')
+    const plan = dialog.querySelector('svg.plan')
+
+    expect(plan.querySelector('image.drawing')).toBeNull()
+    expect(plan.querySelectorAll('.u')).toHaveLength(0)
+    expect(plan.getAttribute('viewBox')).toBe('0 0 1200 618')
+    expect(text(dialog.querySelector('.up__sub'))).toContain('етаж 10, тавански')
   })
 })
 
@@ -424,7 +452,7 @@ describe('the attic in the unit’s line', () => {
 
   it('adds nothing to Golden Residence’s А 101, whose floor has its кота', async () => {
     renderUnit(GR_PROJECT, snapshotData(), 'А 101', PLANS)
-    expect(PLANS['А'].floorMeta({ block: 'А', floor: 1 })).toBe('кота +3,06')
+    expect(PLANS['А-1'].floorMeta({ block: 'А', floor: 1 })).toBe('кота +3,06')
     expect(lineOf('А 101')).toMatch(/^Блок\u00A0А · етаж 1 · \d-стаен$/)
   })
 })

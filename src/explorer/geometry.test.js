@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import building from '../data/maps/golden-residence.building.json'
-import floors from '../data/maps/golden-residence.floors.json'
+import sheets from '../data/maps/golden-residence.sheets.json'
 import mnBuilding from '../data/maps/mnogofamilna.building.json'
+import mnFloors from '../data/maps/mnogofamilna.floors.json'
 import { bbox, facadeOf, floorShapes } from './geometry'
 import { cropFor, labelPoint, planBox, planFor, planShapes } from './planGeometry'
 import { GR_PROJECT } from './projects/gr'
@@ -87,23 +88,35 @@ describe('floorShapes', () => {
   })
 })
 
+// A Golden Residence floor's plan, as plans.js composes it from its sheet.
+const sheetPlan = (key) => ({
+  imageWidth: sheets[key].width,
+  imageHeight: sheets[key].height,
+  shapes: Object.entries(sheets[key].units).sort(([a], [b]) => a.localeCompare(b)).map(([unitSuffix, { polygons, badge }]) => ({ type: 'apartment', unitSuffix, polygons, badge })),
+})
+
 describe('the plans', () => {
-  it('finds each block’s plan by the blocks it applies to', () => {
-    expect(planFor(floors, 'А').imageHeight).toBe(845)
-    expect(planFor(floors, 'Б').imageHeight).toBe(847)
-    expect(planFor(floors, 'Б').appliesTo.blocks).toEqual(['Б'])
+  it('finds Многофамилна’s plan by the blocks and the floors it applies to, the attic having none', () => {
+    expect(planFor(mnFloors, 'А', 2).imageHeight).toBe(618)
+    expect(planFor(mnFloors, 'Б', 9).appliesTo.blocks).toEqual(['А', 'Б'])
+    expect(planFor(mnFloors, 'Б', 9).appliesTo.floors).toEqual([2, 3, 4, 5, 6, 7, 8, 9])
+    expect(planFor(mnFloors, 'А', 10)).toBeUndefined()
   })
 
   it('boxes the 12 apartments of a plan, with the padding around them', () => {
-    const plan = planFor(floors, 'А')
+    const plan = sheetPlan('А-5')
     const points = plan.shapes.flatMap((shape) => shape.polygons[0])
     const tight = bbox(points)
     expect(planBox(plan, 0)).toEqual(tight)
     expect(planBox(plan, 4)).toEqual({ x: tight.x - 4, y: tight.y - 4, w: tight.w + 8, h: tight.h + 8 })
   })
 
+  it('boxes a plan with no apartments as its whole drawing, whatever the padding', () => {
+    expect(planBox({ imageWidth: 1200, imageHeight: 618, shapes: [] }, 14)).toEqual({ x: 0, y: 0, w: 1200, h: 618 })
+  })
+
   it('gives each unit of a plan its suffix, path and label point', () => {
-    const shapes = planShapes(planFor(floors, 'Б'))
+    const shapes = planShapes(sheetPlan('Б-5'))
     expect(shapes.map(({ suffix }) => suffix)).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'])
     for (const shape of shapes) {
       expect(shape.d).toMatch(/^M[\d.]+ [\d.]+(L[\d.]+ [\d.]+)+Z$/)
@@ -113,10 +126,10 @@ describe('the plans', () => {
 
   // The label sits at the polygon's pole of inaccessibility (spec §7.4).
   it('places every label inside its unit', () => {
-    for (const block of ['А', 'Б']) {
-      for (const shape of planFor(floors, block).shapes) {
+    for (const key of ['А-1', 'А-5', 'Б-1', 'Б-5']) {
+      for (const shape of sheetPlan(key).shapes) {
         const polygon = shape.polygons[0]
-        expect(inside(labelPoint(polygon), polygon), `${block} ${shape.unitSuffix}`).toBe(true)
+        expect(inside(labelPoint(polygon), polygon), key + ' ' + shape.unitSuffix).toBe(true)
       }
     }
   })

@@ -1,5 +1,9 @@
 // Cross-checks the traced floor maps against the apartment data: every unit in
 // the data must have a shape, and every shape must resolve to a real unit.
+// Golden Residence's shapes are its sheets' (golden-residence.sheets.json: a
+// floor each, its apartments by suffix); Многофамилна's are its typical
+// floor's (mnogofamilna.floors.json), which serves floors 2–9: its attic has
+// no outlines, so its units are left out.
 // Usage: node scripts/validate-maps.mjs
 //
 // It finds maps and keys shapes with the explorer's own functions, so it
@@ -30,7 +34,12 @@ const [getMnogoA, getMnogoB] = loadModule('src/constants/mnogofamilnaFallbackDat
 const PROJECTS = [
   {
     id: 'golden-residence',
-    floorsFile: 'src/data/maps/golden-residence.floors.json',
+    floorsFile: 'src/data/maps/golden-residence.sheets.json',
+    // A floor's shapes: the apartments of its sheet.
+    mapFor: (sheets, letter, floor) => {
+      const sheet = sheets[`${letter}-${floor}`]
+      return sheet ? { shapes: Object.keys(sheet.units).map((unitSuffix) => ({ unitSuffix })) } : null
+    },
     unitFloor: (f) => f, // ids embed the display floor: floor 3 -> "А 301"
     skipFloors: [],
     data: { 'А': getGoldenA(), 'Б': getGoldenB() },
@@ -38,8 +47,9 @@ const PROJECTS = [
   {
     id: 'mnogofamilna-sgrada',
     floorsFile: 'src/data/maps/mnogofamilna.floors.json',
+    mapFor: (maps, letter, floor) => findFloorMap(maps, 'mnogofamilna-sgrada', letter, floor),
     unitFloor: (f) => f - 1, // floor key 10 -> "А-9xx" (Task 5 Step 2)
-    skipFloors: [0], // floor key 0 holds the garages, not apartments
+    skipFloors: [0, 10], // floor key 0 holds the garages, not apartments; 10 is the attic, with no outlines
     data: { 'А': getMnogoA(), 'Б': getMnogoB() },
   },
 ]
@@ -51,7 +61,7 @@ for (const p of PROJECTS) {
     for (const [floorKey, rows] of Object.entries(floorData)) {
       const floor = Number(floorKey)
       if (p.skipFloors.includes(floor)) continue
-      const map = findFloorMap(maps, p.id, letter, floor)
+      const map = p.mapFor(maps, letter, floor)
       if (!map) { console.error(`MISSING MAP: ${p.id} ${letter} floor ${floor}`); failures++; continue }
       const keyOf = (s) => unitKeyForShape(s, letter, p.unitFloor(floor))
       const shapeKeys = new Set(map.shapes.map(keyOf))

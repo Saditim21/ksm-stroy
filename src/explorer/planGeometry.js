@@ -1,6 +1,8 @@
 // The plans' geometry (spec §7.4, §7.7; the concept's explorer.js:15-79,
-// :702-712), on the floor plans' own grid (a project's floors map,
-// src/data/maps/*.floors.json): polygons in image pixels, each plan at its
+// :702-712), on each floor plan's own grid (Golden Residence's sheets,
+// src/data/maps/golden-residence.sheets.json: each floor's cropped sheet, in
+// its pixels; Многофамилна's floors map, mnogofamilna.floors.json: its typical
+// floor, on its 1200 × 618 grid): polygons in grid units, each plan at its
 // drawing's size. What the edge panels, the sheet, the plan stage and the
 // unit panel draw: only modules of the surfaces' lazy chunk (surfaces.js)
 // import it, and a Многофамилна block page, whose rows prerender mini plans
@@ -9,34 +11,44 @@
 // facade's geometry is geometry.js's.
 import { bbox, pathD } from './geometry'
 
-/** The plan of a block: the floors map's entry that applies to it (one
- * typical floor serves all of a block's floors, spec §9). */
-export function planFor(floorsMap, block) {
-  return floorsMap.find((entry) => entry.appliesTo.blocks.includes(block))
+/** The floors map's entry that applies to a floor of a block, or undefined
+ * (Многофамилна's: one typical floor serves floors 2–9, spec §9; its attic
+ * has none). */
+export function planFor(floorsMap, block, floor) {
+  return floorsMap.find((entry) => entry.appliesTo.blocks.includes(block) && entry.appliesTo.floors.includes(floor))
 }
 
-/** A block's plan from a project's plans data (its project's `plans`, with
- * its chunk's once loaded): the plan of the block (planFor), with the
- * number an apartment shows on it, the project's words on a floor, its
- * apartments' own plans and its plans' look (plans.js names each). The one
- * composition of a plan: plans.js adds the drawing for the dialogs, and a
- * Многофамилна block page's rows draw their mini plans from it as it is
- * (MnBlockPage.jsx), so a field the plans come to carry reaches both. */
-export const planOf = ({ floors, unitNumber, floorMeta, floorWord, own, className }, block) => ({
-  ...planFor(floors, block),
-  unitNumber,
-  floorMeta,
-  floorWord,
-  own,
-  className,
-})
+/** The address of a drawing: its widest WebP, or null where a floor has none. */
+export const drawingOf = (image) => (image ? `${image.path}-${image.widths[image.widths.length - 1]}.webp` : null)
+
+/** A floor's plan from a project's plans data (its project's `plans`, with
+ * its chunk's once loaded). The data's `floorPlan(block, floor, data)` gives
+ * what is the floor's own, `image` (the entry of its drawing, or null),
+ * `imageWidth`, `imageHeight` (the drawing's size on its grid),
+ * `pxPerUnit` (the drawing's pixels to a grid unit), `shapes`, `areas`
+ * (whether the rooms' areas are known), `note` (the line the plan carries,
+ * or null) and `digitPx` (the height of the numbers printed on the drawing,
+ * or null); with the number an apartment shows on it, the project's words on
+ * a floor, its apartments' own plans and its plans' look (plans.js names
+ * each), and the drawing's address. The one composition of a plan: plans.js
+ * has them whole for the dialogs, and a Многофамилна block page's rows draw
+ * their mini plans from the data as it is (MnBlockPage.jsx), so a field the
+ * plans come to carry reaches both. */
+export function planOf(data, block, floor) {
+  const { unitNumber, floorMeta, floorWord, own } = data
+  const { image, ...plan } = data.floorPlan(block, floor, data)
+  return { ...plan, drawing: drawingOf(image), unitNumber, floorMeta, floorWord, own }
+}
 
 const pointsOf = (plan) => plan.shapes.filter((shape) => shape.type === 'apartment').flatMap((shape) => shape.polygons[0])
 
 /** The box around a plan's apartments, `pad` wider on every side: a plan's
- * viewBox (spec §7.4: 14, or 4 in mini). */
+ * viewBox (spec §7.4: 14, or 4 in mini). A plan with no apartments (the
+ * attic's) is boxed as its whole drawing. */
 export function planBox(plan, pad) {
-  const box = bbox(pointsOf(plan))
+  const points = pointsOf(plan)
+  if (points.length === 0) return { x: 0, y: 0, w: plan.imageWidth, h: plan.imageHeight }
+  const box = bbox(points)
   return { x: box.x - pad, y: box.y - pad, w: box.w + pad * 2, h: box.h + pad * 2 }
 }
 
@@ -86,14 +98,14 @@ export function labelPoint(polygon) {
 const shapeCache = new WeakMap()
 
 /** A plan's units, in its order: { suffix, points, d, bbox, label }. Worked
- * out once a plan. */
+ * out once for a set of outlines, which Многофамилна's floors 2–9 share. */
 export function planShapes(plan) {
-  if (!shapeCache.has(plan)) {
-    shapeCache.set(plan, plan.shapes
+  if (!shapeCache.has(plan.shapes)) {
+    shapeCache.set(plan.shapes, plan.shapes
       .filter((shape) => shape.type === 'apartment')
       .map(({ unitSuffix, polygons: [points] }) => ({ suffix: unitSuffix, points, d: pathD(points), bbox: bbox(points), label: labelPoint(points) })))
   }
-  return shapeCache.get(plan)
+  return shapeCache.get(plan.shapes)
 }
 
 /** The crop that frames a unit's box (spec §7.7): a margin of
