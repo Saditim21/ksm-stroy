@@ -9,7 +9,7 @@ import { GR_PROJECT } from './projects/gr'
 import { named, snapshotData } from './testing'
 
 // The plan stage (spec §7.6; extract §4.23): a floor's full plan, its counts,
-// the key to the patterns and the table of its units, over the page. Block А,
+// the key to the statuses and the table of its units, over the page. Block А,
 // floor 5 of the sheets snapshot unless a case says otherwise. No motion
 // unless a case puts in a recording stand-in for the engine: the stage is
 // there at once.
@@ -118,7 +118,7 @@ describe('the plan and the table', () => {
     expect(list[1]).not.toHaveClass('is-sold')
   })
 
-  it('counts the floor and keys its patterns with the status legend', () => {
+  it('counts the floor and keys its colours with the status legend', () => {
     renderStage()
 
     expect([...stage().querySelectorAll('.ps__counts .st')].map(text)).toEqual(['4 свободни', '2 резервирани', '6 продадени', '0 блокирани'])
@@ -177,7 +177,6 @@ describe('the plan and the table', () => {
     fireEvent.pointerOver(rows()[2], { pointerType: 'mouse' })
     expect(plan.querySelector('g[data-suffix="03"]')).toHaveAttribute('data-hot')
     expect(plan.querySelectorAll('g[data-hot]')).toHaveLength(1)
-    expect(plan).toHaveAttribute('data-has-hot')
     expect(rows()[2]).toHaveClass('is-hot')
     const inspector = stage().querySelector('.ps__inspect')
     expect(inspector).toHaveAttribute('data-on')
@@ -247,12 +246,9 @@ describe('as a dialog', () => {
 })
 
 // Spec §5.7 → extract §4.23: with motion, the mini plan grows into the
-// stage's (the morph). Its clone, the ghost, lands where the stage's units
-// are, and its sizes are set for that place, as the concept sets its clone's
-// line for the target (explorer.js:664): the stage's 1 px outline as it
-// lands, thinner while it is small, never thickened by its growth. Nothing
-// measures it again while it grows: a ResizeObserver would read its scaled
-// box, the size it starts at.
+// stage's (the morph). Its clone, the ghost, is laid out where the stage's
+// units are and starts scaled down to the mini plan, so its lines are the
+// stage's as it lands, thinner while it is small.
 describe('the morph', () => {
   // The stage's plan fills 1000 × 700 px at (24, 120); the mini plan it grows
   // from was 300 × 200 px at (1100, 400).
@@ -260,23 +256,7 @@ describe('the morph', () => {
   const FROM = { left: 1100, top: 400, width: 300, height: 200 }
   const rect = ({ left, top, width, height }) => ({ left, top, width, height, x: left, y: top, right: left + width, bottom: top + height })
 
-  it('sets the ghost’s lines for where it lands, and leaves them so as it grows', () => {
-    const observers = []
-    vi.stubGlobal('ResizeObserver', class {
-      constructor(callback) {
-        this.callback = callback
-        this.targets = []
-        observers.push(this)
-      }
-
-      observe(target) {
-        this.targets.push(target)
-      }
-
-      unobserve() {}
-
-      disconnect() {}
-    })
+  it('lays the ghost out where it lands, and starts it at the mini plan’s size', () => {
     const timeline = { fromTo: () => timeline, to: () => timeline, set: () => timeline, kill() {} }
     motion = {
       gsap: {
@@ -299,20 +279,12 @@ describe('the morph', () => {
     const ghost = document.querySelector('.ps__ghost svg')
     const full = planBox(PLANS['А-5'], 14)
     const scale = Math.min(STAGE.width / full.w, STAGE.height / full.h)
-    const sizes = () => ['--fs', '--hs', '--lw', '--dash'].map((name) => ghost.style.getPropertyValue(name))
-    const landing = [`${10 / scale}px`, `${3 / scale}px`, `${1 / scale}px`, `${4 / scale} ${3 / scale}`]
 
     expect(ghost).toHaveClass('plan--mini')
-    expect(sizes()).toEqual(landing)
-    // It grows from the mini plan's place, scaled down to the mini plan's
-    // width there.
     const mini = planBox(PLANS['А-5'], 4)
+    expect(Number.parseFloat(ghost.parentElement.style.width)).toBeCloseTo(mini.w * scale)
     const startWidth = mini.w * Math.min(FROM.width / mini.w, FROM.height / mini.h)
     expect(motion.gsap.set).toHaveBeenCalledWith(ghost.parentElement, expect.objectContaining({ scale: startWidth / (mini.w * scale) }))
-
-    for (const observer of observers) observer.callback(observer.targets.map((target) => ({ target })))
-    expect(sizes()).toEqual(landing)
-    expect(observers.flatMap((observer) => observer.targets)).not.toContain(ghost)
   })
 })
 
@@ -361,7 +333,7 @@ describe('the motion', () => {
       { method: 'to', vars: { opacity: 0, duration: 0.25, ease: 'power1.inOut' }, position: 0.55 },
       { method: 'to', vars: { opacity: 1, duration: 0.5, ease: 'power2.out', stagger: 0.06 }, position: 0.55 },
       { method: 'set', vars: { pointerEvents: 'auto' }, position: 0.8 },
-      { method: 'to', vars: { opacity: 0.6, duration: 0.4, ease: 'power2.out' }, position: 0.6 },
+      { method: 'to', vars: { opacity: 1, duration: 0.4, ease: 'power2.out' }, position: 0.6 },
     ])
     expect(recorder.tweens.some(({ method, vars }) => method === 'fromTo' && vars.duration === 0.35)).toBe(false)
 

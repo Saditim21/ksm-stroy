@@ -2,13 +2,13 @@
 // useExplorer.js's), each a named export, so the module is what
 // MN_PROJECT.loadPlans() hands over, beside its plans' data (mn.js): the
 // drawing under each block's typical floor, block А's the architect's
-// (mn-plan-drawing) and block Б's the dark line art (mn-plan-line, at twice
-// the plan's grid; ruling PF4), quieter than Golden Residence's under the
-// class its stylesheet gives it (plan--mn, mn.plans.css; ruling PF5), and the
-// plans production has of single apartments, shown whole in the unit panel
-// (M3 §2, §6.4). A chunk of its own, loaded with the surfaces, so none of it is in a route's
-// first-load JS, nor on Golden Residence's pages (ruling PF3). Its
-// stylesheet comes with it, the dialogs' own look (M4 Task 8).
+// (mn-plan-drawing) and block Б's the line art (mn-plan-line, at twice the
+// plan's grid; ruling PF4), both under the plans' own class (plan--mn), and
+// the plans production has of single apartments, shown whole in the unit
+// panel (M3 §2, §6.4). A chunk of its own, loaded with the surfaces, so none
+// of it is in a route's first-load JS, nor on Golden Residence's pages
+// (ruling PF3). Its stylesheet comes with it, the dialogs' own look (M4 Task
+// 8).
 import mnImages from '../../data/images/mnogofamilna.json'
 import mnPlans from '../../data/images/mn-plans.json'
 import './mn.plans.css'

@@ -71,14 +71,18 @@ function segmentDistance(px, py, ax, ay, bx, by) {
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy))
 }
 
-/** Where a unit's label goes: the point of a grid over the polygon (step
- * max(2, min(w, h) / 26)) that lies inside it, farthest from its edges, an
- * approximation of its pole of inaccessibility. */
+/** Where a unit's number goes inside it: the point of a grid over the
+ * polygon (step max(2, min(w, h) / 26)) that lies inside it, farthest from
+ * its edges, an approximation of its pole of inaccessibility. Of points as
+ * deep as each other, all along the middle of a rectangle, it is the one
+ * nearest the middle of the polygon's box. */
 export function labelPoint(polygon) {
   const box = bbox(polygon)
   const step = Math.max(2, Math.min(box.w, box.h) / 26)
-  let best = [box.x + box.w / 2, box.y + box.h / 2]
+  const middle = [box.x + box.w / 2, box.y + box.h / 2]
+  let best = middle
   let bestDistance = -1
+  let bestOff = Infinity
   for (let y = box.y + step / 2; y < box.y + box.h; y += step) {
     for (let x = box.x + step / 2; x < box.x + box.w; x += step) {
       if (!inside(x, y, polygon)) continue
@@ -86,8 +90,12 @@ export function labelPoint(polygon) {
       for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
         distance = Math.min(distance, segmentDistance(x, y, polygon[j][0], polygon[j][1], polygon[i][0], polygon[i][1]))
       }
-      if (distance > bestDistance) {
+      const off = Math.hypot(x - middle[0], y - middle[1])
+      // As deep as each other, but for the rounding.
+      const tie = Math.abs(distance - bestDistance) < 1e-6
+      if (tie ? off < bestOff : distance > bestDistance) {
         bestDistance = distance
+        bestOff = off
         best = [x, y]
       }
     }
@@ -97,15 +105,47 @@ export function labelPoint(polygon) {
 
 const shapeCache = new WeakMap()
 
-/** A plan's units, in its order: { suffix, points, d, bbox, label }. Worked
- * out once for a set of outlines, which Многофамилна's floors 2–9 share. */
+/** A plan's units, in its order: { suffix, points, d, bbox, label, badge },
+ * the two places its number can have: `label` inside it (labelPoint), and
+ * `badge`, the sheet's own, out in the corridor, or null. Worked out once for
+ * a set of outlines, which Многофамилна's floors 2–9 share. */
 export function planShapes(plan) {
   if (!shapeCache.has(plan.shapes)) {
     shapeCache.set(plan.shapes, plan.shapes
       .filter((shape) => shape.type === 'apartment')
-      .map(({ unitSuffix, polygons: [points] }) => ({ suffix: unitSuffix, points, d: pathD(points), bbox: bbox(points), label: labelPoint(points) })))
+      .map(({ unitSuffix, polygons: [points], badge }) => ({ suffix: unitSuffix, points, d: pathD(points), bbox: bbox(points), label: labelPoint(points), badge })))
   }
   return shapeCache.get(plan.shapes)
+}
+
+/** The size and place of the stage's number badges (client feedback §5.4),
+ * for a plan drawn at `k` units to a CSS px: { size, at }. At 1440 × 900 a
+ * sheet opens in about 960 × 800 px, where the badges in the corridor just
+ * clear each other (golden-residence.sheets.test.js). From that size up each
+ * is at its shape's `badge` ('label'), full size. On a smaller plan they
+ * shrink with it, to .78: digits of 11 px. Smaller still, on a phone, each is
+ * in the middle of its apartment, at its shape's `label`, full size again:
+ * the areas printed there are under 4.5 px tall, so it hides nothing that
+ * reads. */
+export function badgeFit(k, plan) {
+  const full = Math.min(960 / plan.imageWidth, 800 / plan.imageHeight)
+  const size = Math.min(1, 1 / k / full)
+  return size >= 0.78 ? { size, at: 'label' } : { size: 1, at: 'middle' }
+}
+
+/** The apartment view's plan column at 1440 × 900, in CSS px: at least this
+ * (client feedback §5.5). */
+export const PANEL_PLAN_1440 = Object.freeze({ w: 800, h: 836 })
+
+/** What frames a unit's box in a view of `view` CSS px (client feedback
+ * §5.5): { box, scale }, as large as fits with `margin` px clear on every
+ * side, and no larger than `max` px to a unit. The box is the view's shape,
+ * centred on the unit's. */
+export function frameUnit({ x, y, w, h }, view, { margin = 24, max = 2 } = {}) {
+  const scale = Math.min((view.w - margin * 2) / w, (view.h - margin * 2) / h, max)
+  const width = view.w / scale
+  const height = view.h / scale
+  return { box: { x: x + (w - width) / 2, y: y + (h - height) / 2, w: width, h: height }, scale }
 }
 
 /** The crop that frames a unit's box (spec §7.7): a margin of

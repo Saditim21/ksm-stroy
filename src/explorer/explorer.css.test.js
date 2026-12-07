@@ -171,18 +171,40 @@ describe('the plan stage and the unit panel (spec §2.2, §7.4, §7.6, §7.7)', 
     expect(declaredFor('.utable tr.row:focus-visible')).toEqual({ 'outline-offset': '-2px' })
   })
 
-  // Spec §7.4: the drawing at .6, .78 in the crop; a hot or focused unit in a
-  // brass-l line, the others' fills dropping back.
-  it('draws the plan’s drawing at .6, and at .78 in the crop', () => {
-    expect(declaredFor('.plan .drawing[data-loaded]').opacity).toBe('.6')
-    expect(declaredFor('.plan--crop .drawing[data-loaded]').opacity).toBe('.78')
+  // Client feedback §5.4: what lies over a sheet leaves its printed numbers
+  // readable. The outlines are PlanSvg.test.jsx's.
+  it('tints free .13, reserved .16, sold .09, a little more under hover or focus', () => {
+    const tintOf = (status) => declaredFor(`.plan [data-status="${status}"]`)['--tint']
+    expect(['available', 'reserved', 'sold', 'blocked', 'unknown'].map(tintOf)).toEqual(['.13', '.16', '.09', '.1', '0'])
+    expect(declaredFor('.plan .u-fill')).toMatchObject({ fill: 'var(--st)', 'fill-opacity': 'calc(var(--tint) + var(--lift, 0))' })
+    expect(declaredFor('.plan .u[data-hot]')).toEqual({ '--lift': '.08' })
   })
 
-  it('outlines a hot unit in brass-l and dims the others; in the crop, the focus', () => {
-    expect(declaredFor('.plan .u[data-hot] .u-shape')).toMatchObject({ stroke: 'var(--brass-l)', 'stroke-width': 'calc(var(--lw, 1px) * 2.6)' })
-    expect(important('.plan[data-has-hot] .u:not([data-hot]) .u-fill', [], 'opacity', '.4')).toBe(true)
-    expect(declaredFor('.plan .u[data-focus] .u-shape')).toMatchObject({ stroke: 'var(--brass-l)', 'stroke-width': 'calc(var(--lw, 1px) * 2.4)' })
-    expect(important('.plan[data-has-focus] .u:not([data-focus]) .u-fill', [], 'opacity', '.22')).toBe(true)
+  // An unknown status's grey is the blocked one's, dashed as its glyph is.
+  it('draws the apartment pointed at or focused at 5 px, the keyboard’s cased in ink, and a blocked one dashed', () => {
+    expect(declaredFor('.plan .u-lit')).toMatchObject({ stroke: 'var(--st)', 'stroke-width': '5px', 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none' })
+    expect(declaredFor('.plan .u-hit:focus-visible')).toMatchObject({ stroke: 'var(--ivory)', 'stroke-width': '9px', 'outline-color': 'transparent' })
+    expect(declaredFor('.plan [data-status="unknown"]')['--st']).toBe('var(--status-blocked)')
+    for (const status of ['blocked', 'unknown']) expect(declaredFor(`.plan [data-status="${status}"] .u-shape`), status).toEqual({ 'stroke-dasharray': '6 5' })
+  })
+
+  // Task 3's pairs, each 4.5:1 (tokens.test.js).
+  it('sets each number in white on its status’s colour, the free one’s darker, and in ink on the yellow', () => {
+    expect(declaredFor('.plan .u-badge rect').fill).toBe('var(--st)')
+    expect(declaredFor('.plan .u-badge[data-status="available"] rect').fill).toBe('var(--status-free-ink)')
+    expect(declaredFor('.plan .u-badge text')).toMatchObject({ fill: '#fff', font: '600 14px/1 var(--sans)' })
+    expect(declaredFor('.plan .u-badge[data-status="reserved"] text').fill).toBe('var(--ivory)')
+  })
+
+  // The line art is Многофамилна's block Б's, in black by its plan's filter
+  // (PlanSvg.jsx): one here would replace that. The stage's opening reads
+  // --drawing (PlanStage.jsx).
+  it('draws the sheet at full opacity, and line art at .55', () => {
+    expect(declaredFor('.plan .drawing').opacity).toBe('0')
+    expect(declaredFor('.plan .drawing[data-loaded]').opacity).toBe('var(--drawing, 1)')
+    expect(declaredFor('.plan--line')).toEqual({ '--drawing': '.55' })
+    expect(declaredFor('.plan .drawing').filter).toBeUndefined()
+    expect(rulesFor(rules, '.plan--line .drawing')).toEqual([])
   })
 
   it('sizes the unit panel’s box from its screen, never wider than 1120 or taller than 680 px', () => {

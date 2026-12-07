@@ -9,7 +9,6 @@ import { trapTab } from '../utils/trapTab'
 import { FloorCounts, FloorMeta } from './FloorFacts'
 import { planBox } from './planGeometry'
 import { floorKey } from './model'
-import { sizePlan } from './planModes'
 import PlanSvg from './PlanSvg'
 import { afterimage, crossfadePlan } from './planMotion'
 
@@ -87,14 +86,12 @@ function fitted(rect, box) {
 // the stage's ground comes up; then the stage's plan, its bar and its side
 // come in over it, and its drawing after them.
 //
-// The ghost's outline, halo and dash are set for that place, as the concept
-// sets its clone's line for the target (explorer.js:664, extract §4.23 "--lw
-// corrected"): it lands with the stage's 1 px outline, which is thinner
-// while it is small and never thickens as it grows. Its PlanSvg leaves them
-// to this (fit={false}).
+// The ghost is laid out in that place and scaled down to where it starts, so
+// its outlines, which keep their width inside it, land as thick as the
+// stage's and are thinner while it is small (extract §4.23).
 //
-// The drawing comes up to the opacity its project gives it (--drawing on the
-// plan: Многофамилна's .42, projects/mn.plans.css), else Golden Residence's .6.
+// The drawing comes up to the opacity its plan gives it (--drawing: the line
+// art's .55, explorer.css), else to a sheet's full one.
 function morph(gsap, { root, svg, ghost, plan, fromRect, onDone }) {
   const mini = planBox(plan, MINI_PAD)
   const full = planBox(plan, STAGE_PAD)
@@ -107,8 +104,6 @@ function morph(gsap, { root, svg, ghost, plan, fromRect, onDone }) {
     height: mini.h * into.scale,
   }
   Object.assign(ghost.style, { left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px` })
-  const ghostPlan = ghost.querySelector('svg')
-  if (ghostPlan) sizePlan(ghostPlan, into.scale, 'mini')
   const drawing = svg.querySelector('.drawing')
   const rest = [root.querySelector('.ps__bar'), root.querySelector('.ps__side')]
   gsap.set(ghost, { x: from.left - to.left, y: from.top - to.top, scale: from.width / to.width })
@@ -127,7 +122,7 @@ function morph(gsap, { root, svg, ghost, plan, fromRect, onDone }) {
     .to(ghost, { opacity: 0, duration: 0.25, ease: 'power1.inOut' }, 0.55)
     .to(rest, { opacity: 1, duration: 0.5, ease: 'power2.out', stagger: 0.06 }, 0.55)
     .set(svg, { pointerEvents: 'auto' }, 0.8)
-  const shade = Number.parseFloat(getComputedStyle(svg).getPropertyValue('--drawing')) || 0.6
+  const shade = Number.parseFloat(getComputedStyle(svg).getPropertyValue('--drawing')) || 1
   if (drawing) timeline.to(drawing, { opacity: shade, duration: 0.4, ease: 'power2.out' }, 0.6)
   return timeline
 }
@@ -392,7 +387,7 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
       </div>
       {ghost ? (
         <div ref={ghostRef} className="ps__ghost" aria-hidden="true">
-          <PlanSvg plan={plan} units={data.units} mode="mini" fit={false} />
+          <PlanSvg plan={plan} units={data.units} mode="mini" />
         </div>
       ) : null}
     </>,

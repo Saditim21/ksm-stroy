@@ -117,13 +117,13 @@ describe('MN model uses the snapshot until MN rows are live', () => {
 
 // Spec M3 §6.4: a plan draws each apartment's own number, the data's: А-101
 // is on floor 2.
-it('plan labels show the apartment number', async () => {
+it('plan badges show the apartment number', async () => {
   const plans = await loadPlans(MN_PROJECT)
-  const { container } = render(<PlanSvg plan={plans['А-2']} units={MODEL.floors.get('А-2').units} mode="mini" />)
-  const labels = [...container.querySelectorAll('.u-label')].map((label) => label.textContent)
+  const { container } = render(<PlanSvg plan={plans['А-2']} units={MODEL.floors.get('А-2').units} mode="stage" label="План" />)
+  const numbers = [...container.querySelectorAll('.u-badge')].map((badge) => badge.textContent)
 
-  expect(labels).toEqual(['101', '102', '103', '104', '105', '106', '107', '108'])
-  expect(labels).not.toContain('201')
+  expect(numbers).toEqual(['101', '102', '103', '104', '105', '106', '107', '108'])
+  expect(numbers).not.toContain('201')
 })
 
 // Spec M3 §2, §6.4: floor 10 is „тавански етаж“; a floor has eight

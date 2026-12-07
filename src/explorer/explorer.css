@@ -420,74 +420,104 @@
 .fxp__go { align-self: flex-start; }
 .fxp__go .arr { width: 16px; }
 
-/* ---------- the plans (spec §7.4; extract §4.22) ---------- */
-/* --fs, --hs, --lw and --dash keep the label, its halo, the outline and the
-   dash at their sizes on screen (PlanSvg.jsx's fit()). */
+/* ---------- the plans (spec §7.4; client feedback §5.4) ---------- */
+/* What lies over the architect's sheet leaves every number printed on it
+   readable: an outline in the status's colour (--st) and a light tint of it
+   (--tint), no pattern. Every line keeps its width on screen, whatever the
+   plan's size. An outline the data has no unit for is a thin grey line. */
+.plan {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.plan [data-status="available"] {
+  --st: var(--status-free);
+  --tint: .13;
+}
+.plan [data-status="reserved"] {
+  --st: var(--status-reserved);
+  --tint: .16;
+}
+.plan [data-status="sold"] {
+  --st: var(--status-sold);
+  --tint: .09;
+}
+.plan [data-status="blocked"],
+.plan [data-status="unknown"] {
+  --st: var(--status-blocked);
+  --tint: .1;
+}
+.plan [data-status="unknown"] { --tint: 0; }
+.plan .u-fill {
+  fill: var(--st);
+  fill-opacity: calc(var(--tint) + var(--lift, 0));
+  transition: fill-opacity .15s;
+}
 .plan .u-shape {
-  stroke: var(--brass);
-  stroke-width: var(--lw, 1px);
-  stroke-linejoin: round;
-  transition: stroke .15s;
-}
-.plan .u-fill { stroke: none; }
-.plan .u-label {
-  fill: var(--ivory);
-  font-family: var(--sans);
-  font-size: var(--fs, 11px);
-  font-variant-numeric: lining-nums tabular-nums;
-  font-weight: 600;
-  paint-order: stroke;
-  stroke: rgba(14, 13, 11, .88);
-  stroke-linejoin: round;
-  stroke-width: var(--hs, 3px);
-  text-anchor: middle;
-  dominant-baseline: central;
-  pointer-events: none;
-}
-.plan .u[data-status="sold"] .u-label,
-.plan .u[data-status="blocked"] .u-label,
-.plan .u[data-status="unknown"] .u-label { fill: rgba(239, 233, 221, .7); }
-.plan .u-blocked {
   fill: none;
-  stroke: var(--status-blocked);
-  stroke-width: var(--lw, 1px);
-  stroke-dasharray: var(--dash, 4 3);
+  stroke: var(--st);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.plan [data-status="blocked"] .u-shape,
+.plan [data-status="unknown"] .u-shape { stroke-dasharray: 6 5; }
+.plan [data-status="none"] .u-shape {
+  stroke: var(--stone);
+  stroke-width: 1px;
 }
 .plan .u-hit {
   fill: transparent;
+  vector-effect: non-scaling-stroke;
   cursor: pointer;
 }
-/* The block's dark drawing under the units, in the stage and the crop: it
-   fades in once it has loaded (PlanSvg.jsx). Its area is the plan's box;
+/* The apartment pointed at, focused, or its row in the stage's table: a
+   little more tint, and its outline over its neighbours', at 5 px. The
+   keyboard's focus cases that outline in ink, in place of the ring (spec
+   §11's exception for plan units), which would box an L-shaped apartment
+   with its neighbours in it; forced colours give the ring back. */
+.plan .u[data-hot] { --lift: .08; }
+.plan .u-lit {
+  fill: none;
+  stroke: var(--st);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.plan .u-hit:focus-visible {
+  stroke: var(--ivory);
+  stroke-width: 9px;
+  outline-color: transparent;
+}
+/* The crop's own apartment, in the unit panel: the others drop back. */
+.plan[data-has-focus] .u:not([data-focus]) { opacity: .4; }
+/* The stage's numbers, on pills in their status's colour, the free one's the
+   darker green that white reads on. */
+.plan .u-badge { cursor: pointer; }
+.plan .u-badge rect { fill: var(--st); }
+.plan .u-badge[data-status="available"] rect { fill: var(--status-free-ink); }
+.plan .u-badge text {
+  fill: #fff;
+  font: 600 14px/1 var(--sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.plan .u-badge[data-status="reserved"] text { fill: var(--ivory); }
+/* The drawing under the apartments, in the stage and the crop, on paper its
+   own size: it fades in once it has loaded (PlanSvg.jsx), to --drawing, which
+   the stage's opening reads too (PlanStage.jsx). Its area is the plan's box;
    what holds the plan clips it. */
+.plan .ground { fill: var(--card); }
 .plan .drawing {
   opacity: 0;
   pointer-events: none;
   transition: opacity .4s var(--e-soft);
 }
-.plan .drawing[data-loaded] { opacity: .6; }
-.plan--crop .drawing[data-loaded] { opacity: .78; }
-/* A hot unit (pointed at, focused, or its row in the stage's table): a
-   brass-l outline, its fill brighter, the other fills dropping back over any
-   draw or crossfade under way. A unit's focus is this outline (spec §11's
-   exception for plan units): the ring itself is not drawn, except under
-   forced colours, which give it back its system colour. */
-.plan .u[data-hot] .u-shape,
-.plan .u:focus-within .u-shape {
-  stroke: var(--brass-l);
-  stroke-width: calc(var(--lw, 1px) * 2.6);
-}
-.plan .u[data-hot] .u-fill { filter: brightness(1.25); }
-.plan[data-has-hot] .u:not([data-hot]) .u-fill { opacity: .4 !important; }
-.plan .u-hit:focus-visible { outline-color: transparent; }
-/* The crop's unit, in the unit panel: outlined in brass-l, the others dim. */
-.plan[data-has-focus] .u:not([data-focus]) .u-fill { opacity: .22 !important; }
-.plan[data-has-focus] .u:not([data-focus]) .u-label { opacity: .45 !important; }
-.plan[data-has-focus] .u:not([data-focus]) .u-shape { stroke: rgba(184, 149, 74, .45); }
-.plan .u[data-focus] .u-shape {
-  stroke: var(--brass-l);
-  stroke-width: calc(var(--lw, 1px) * 2.4);
-}
+.plan .drawing[data-loaded] { opacity: var(--drawing, 1); }
+/* Многофамилна's block Б, line art, which its plan draws in black
+   (PlanSvg.jsx). */
+.plan--line { --drawing: .55; }
 
 /* ---------- the block switch and the stepper ---------- */
 .fxm { display: none; }
@@ -883,7 +913,7 @@
 }
 .lv__note { margin-top: 14px; }
 
-/* The morph's mini plan, over the stage (z 51), without its labels. */
+/* The morph's mini plan, over the stage (z 51). */
 .ps__ghost {
   position: fixed;
   z-index: 51;
@@ -896,7 +926,6 @@
   height: 100%;
   overflow: visible;
 }
-.ps__ghost .u-label { display: none; }
 
 /* ---------- the unit panel (spec §7.7; extract §4.24) ---------- */
 /* Over the stage (z 52), on a dark, blurred backdrop: a box of at most

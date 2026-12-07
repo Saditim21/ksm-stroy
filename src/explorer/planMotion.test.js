@@ -6,9 +6,10 @@ import { afterimage, crossfadePlan, drawPlan } from './planMotion'
 // the commit its parameter left the address, and a clone of its last frame
 // fades over the page in its place, for the GSAP useMotionNow() hands over.
 //
-// And a mini plan's own motion (extract §4.21, §4.25; ruling C9.10), with a
-// recording stand-in for that GSAP (src/test/gsap.js): its draw as its panel
-// or sheet shows it, and the crossfade of a new floor.
+// And a plan's own motion (extract §4.21, §4.25; ruling C9.10), with a
+// recording stand-in for that GSAP (src/test/gsap.js): a mini plan's draw as
+// its panel or sheet shows it, and the crossfade of a new floor, the stage's
+// too.
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -49,17 +50,16 @@ describe('afterimage', () => {
   })
 })
 
-// A mini plan's parts: two outlines, a fill, a label and a blocked unit's
-// dashed outline.
+// A plan's parts: two outlines, a fill and the stage's badge.
 function planScope() {
   const scope = document.createElement('div')
-  scope.innerHTML = '<svg><path class="u-shape"/><path class="u-shape"/><path class="u-fill"/><text class="u-label">01</text><path class="u-blocked"/></svg>'
+  scope.innerHTML = '<svg><path class="u-shape"/><path class="u-shape"/><path class="u-fill"/><g class="u-badge"><text>501</text></g></svg>'
   return scope
 }
-const changing = (scope) => [...scope.querySelectorAll('.u-fill, .u-label, .u-blocked')]
+const changing = (scope) => [...scope.querySelectorAll('.u-fill, .u-badge')]
 
 describe('drawPlan', () => {
-  it('draws the outlines over 0.5 s expo.out, 12 ms apart, then fades the fills and labels in over 0.3 s power2.out, 20 ms apart, from 0.12 s', () => {
+  it('draws the outlines over 0.5 s expo.out, 12 ms apart, then fades the fills in over 0.3 s power2.out, 20 ms apart, from 0.12 s', () => {
     const { motion: { gsap }, tweens } = recordingMotion()
     const scope = planScope()
     drawPlan(gsap, scope)
@@ -78,7 +78,7 @@ describe('drawPlan', () => {
 })
 
 describe('crossfadePlan', () => {
-  it('fades a new floor’s fills and labels in over 0.15 s, the outlines drawn at once', () => {
+  it('fades a new floor’s fills and badges in over 0.15 s, the outlines drawn at once', () => {
     const { motion: { gsap }, tweens } = recordingMotion()
     const scope = planScope()
     crossfadePlan(gsap, scope)

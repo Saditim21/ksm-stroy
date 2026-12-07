@@ -139,23 +139,22 @@ describe('the facade’s geometry', () => {
   })
 })
 
-// Ruling PF5: Многофамилна's drawing is quieter, .42 in the plan stage and
-// .55 in the unit panel's crop, under its plans' class.
-it('draws Многофамилна’s plan drawing at .42 in the stage and .55 in the crop', () => {
-  expect(declaredFor(dialogs, '.plan.plan--mn')['--drawing']).toBe('.42')
-  expect(declaredFor(dialogs, '.plan--mn.plan--crop')['--drawing']).toBe('.55')
-  expect(declaredFor(dialogs, '.plan.plan--mn .drawing[data-loaded]').opacity).toBe('var(--drawing)')
+// Client feedback §5.6.4: the architect's drawing on paper, at full opacity
+// like Golden Residence's sheets (explorer.css), where ruling PF5 had it
+// quieter on the dark stage.
+it('leaves the plan’s drawing as the explorer draws it', () => {
+  expect(dialogs.flatMap((rule) => rule.selectors).filter((selector) => /\.plan|\.drawing/.test(selector))).toEqual([])
 })
 
-// What Многофамилна's dialogs add, its quieter drawing and its apartments'
-// own plans (the unit panel's switch and plate), comes with its plans
-// (mn.plans.js, which every opening of the dialogs loads), not with the
-// facade's lights, so the dialogs keep their look whatever becomes of the
-// lights (M3's deferred minor; M4 Task 8).
+// What Многофамилна's dialogs add, its apartments' own plans (the unit
+// panel's switch and plate), comes with its plans (mn.plans.js, which every
+// opening of the dialogs loads), not with the facade's lights, so the dialogs
+// keep their look whatever becomes of the lights (M3's deferred minor; M4
+// Task 8).
 it('styles the dialogs with the plans, not with the lights', () => {
   const plansModule = readFileSync(join(cwd(), 'src/explorer/projects/mn.plans.js'), 'utf8')
   expect(plansModule).toMatch(/^import '\.\/mn\.plans\.css'$/m)
-  expect(dialogs.flatMap((rule) => rule.selectors).filter((selector) => /\.up__|\.plan--mn/.test(selector)).length).toBeGreaterThan(0)
+  expect(dialogs.flatMap((rule) => rule.selectors).filter((selector) => /\.up__/.test(selector)).length).toBeGreaterThan(0)
   expect(facade.flatMap((rule) => rule.selectors).filter((selector) => /\.up__|\.plan/.test(selector))).toEqual([])
 })
 

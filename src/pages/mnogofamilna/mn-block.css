@@ -194,17 +194,6 @@
   height: 100%;
   overflow: visible;
 }
-/* A mini plan's label, halo, line and dash keep their sizes on screen once
-   its fit() has measured it (PlanSvg.jsx), after the page has hydrated;
-   until then these, for the scale a row's plan is drawn at on a desktop
-   (about .5 of the floor plan's grid) and on a phone (about .3), so the
-   prerendered numbers read at their size from the first paint. */
-.mbr__plan .plan {
-  --fs: 20px;
-  --hs: 6px;
-  --lw: 2px;
-  --dash: 8 6;
-}
 .mbr__foot {
   display: flex;
   flex-wrap: wrap;
@@ -287,12 +276,6 @@
   .mbr::before { display: none; }
   .mbr__no b { font-size: 46px; }
   .mbr__plan { height: clamp(96px, 30vw, 150px); }
-  .mbr__plan .plan {
-    --fs: 34px;
-    --hs: 10px;
-    --lw: 3.4px;
-    --dash: 14 10;
-  }
 }
 
 /* ---------- the head's entrance (Diptych §5.5) ---------- */

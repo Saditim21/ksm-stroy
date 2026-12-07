@@ -1,0 +1,320 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { buildModel } from './model'
+import { loadPlans } from './plans'
+import PlanSvg from './PlanSvg'
+import { GR_PROJECT } from './projects/gr'
+import { snapshotData } from './testing'
+import usePlanZoom from './usePlanZoom'
+
+// The plan's zoom (client feedback §5.4, §5.5), wired to the plan as the
+// floor view and the apartment view wire it. Golden Residence's sheets: А-5
+// is 1452 × 1366, А-1 1757 × 1653, a drawing pixel to a unit.
+let PLANS
+beforeAll(async () => {
+  PLANS = await loadPlans(GR_PROJECT)
+})
+const FLOORS = buildModel(snapshotData(), GR_PROJECT).floors
+const sheetOf = ({ imageWidth, imageHeight }) => ({ x: 0, y: 0, w: imageWidth, h: imageHeight })
+
+function Plan({ floor = 'А-5', fit = sheetOf(PLANS[floor]), pxPerUnit = 1, readable, onUnit = () => {} }) {
+  const zoom = usePlanZoom({ fit, pxPerUnit, readable, resetKey: floor[0] })
+  return (
+    <>
+      <PlanSvg plan={PLANS[floor]} units={FLOORS.get(floor).units} mode="stage" label="План" viewBox={zoom.box} svgRef={zoom.svgRef} handlers={zoom.handlers} onUnit={onUnit} />
+      <button type="button" onClick={zoom.zoomIn}>+</button>
+      <button type="button" onClick={zoom.zoomOut}>−</button>
+      <button type="button" onClick={zoom.fitAll}>Целият план</button>
+      <output>{zoom.scale}</output>
+    </>
+  )
+}
+
+// The plan's place on screen: its middle is at (600, 450). At 1000 × 800 А-5
+// opens at 800 / 1366 px to a unit.
+let area
+const centre = () => [area.left + area.width / 2, area.top + area.height / 2]
+const OPENING = 800 / 1366
+// An apartment's box on screen, for the focus.
+let apartment
+beforeEach(() => {
+  area = { left: 100, top: 50, width: 1000, height: 800 }
+  apartment = null
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function measure() {
+    return (this.matches('.u-hit') && apartment) || area
+  })
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+function renderPlan(props) {
+  const view = render(<Plan {...props} />)
+  const svg = view.container.querySelector('svg')
+  // jsdom has no pointer capture.
+  svg.setPointerCapture = vi.fn()
+  return { ...view, svg, update: (next) => view.rerender(<Plan {...props} {...next} />) }
+}
+const press = (name) => fireEvent.click(screen.getByRole('button', { name }))
+const scale = () => Number(screen.getByRole('status').textContent)
+const hit = (svg, suffix) => svg.querySelector(`.u-hit[data-suffix="${suffix}"]`)
+
+function boxOf(svg) {
+  const [x, y, w, h] = svg.getAttribute('viewBox').split(' ').map(Number)
+  return { x, y, w, h }
+}
+// The sheet's point under a point of the screen.
+function under(svg, [left, top]) {
+  const { x, y, w, h } = boxOf(svg)
+  const px = Math.min(area.width / w, area.height / h)
+  return [x + w / 2 + (left - centre()[0]) / px, y + h / 2 + (top - centre()[1]) / px]
+}
+function expectPoint(point, expected) {
+  expect(point[0]).toBeCloseTo(expected[0], 6)
+  expect(point[1]).toBeCloseTo(expected[1], 6)
+}
+
+const MOUSE = { pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1 }
+const FINGER = { ...MOUSE, pointerType: 'touch' }
+const SECOND = { ...FINGER, pointerId: 2, isPrimary: false }
+const at = ([clientX, clientY], pointer = MOUSE) => ({ ...pointer, clientX, clientY })
+// A pointer's click, as a browser sends it after the press.
+const CLICK = { detail: 1 }
+
+describe('the steps', () => {
+  it('opens fitted and steps ×1.5 up to 2 CSS px per drawing px', () => {
+    const { svg } = renderPlan()
+    expect(boxOf(svg)).toEqual({ x: 0, y: 0, w: 1452, h: 1366 })
+    expect(scale()).toBeCloseTo(OPENING)
+
+    for (const step of [OPENING * 1.5, OPENING * 2.25, OPENING * 3.375, 2, 2]) {
+      press('+')
+      expect(scale()).toBeCloseTo(step)
+    }
+    expect(area.height / boxOf(svg).h).toBeCloseTo(2)
+    for (const step of [2 / 1.5, 2 / 2.25, 2 / 3.375, OPENING, OPENING]) {
+      press('−')
+      expect(scale()).toBeCloseTo(step)
+    }
+    expect(boxOf(svg)).toEqual({ x: 0, y: 0, w: 1452, h: 1366 })
+
+    press('+')
+    press('+')
+    press('Целият план')
+    expect(boxOf(svg)).toEqual({ x: 0, y: 0, w: 1452, h: 1366 })
+  })
+
+  it('stays fitted where the fit is larger than that', () => {
+    const { svg, update } = renderPlan()
+    press('+')
+    const fit = { x: 100, y: 100, w: 300, h: 300 }
+    update({ fit })
+    expect(scale()).toBeCloseTo(800 / 300)
+    press('+')
+    expect(scale()).toBeCloseTo(800 / 300)
+    expect(boxOf(svg)).toEqual(fit)
+  })
+
+  // Многофамилна's line art has 2 of its pixels to a unit of the grid.
+  it('counts a drawing’s own pixels', () => {
+    const { svg } = renderPlan({ fit: { x: 0, y: 0, w: 1200, h: 618 }, pxPerUnit: 2 })
+    expect(scale()).toBeCloseTo(1000 / 2400)
+    for (let i = 0; i < 6; i += 1) press('+')
+    expect(scale()).toBe(2)
+    expect(area.width / boxOf(svg).w).toBeCloseTo(4)
+  })
+
+  it('reaches the readable scale in one „+“', () => {
+    area = { left: 0, top: 0, width: 800, height: 800 }
+    renderPlan({ fit: { x: 200, y: 100, w: 1000, h: 1000 }, readable: 1.5 })
+    expect(scale()).toBeCloseTo(0.8)
+    press('+')
+    expect(scale()).toBeCloseTo(1.5)
+    press('+')
+    expect(scale()).toBe(2)
+  })
+})
+
+describe('the pointer', () => {
+  // React's own wheel listener is passive: the hook's is the plan's.
+  it('zooms on the wheel around the pointer without scrolling the page', () => {
+    const { svg } = renderPlan()
+    const pointer = [550, 300]
+    const point = under(svg, pointer)
+
+    expect(fireEvent.wheel(hit(svg, '02'), { deltaY: -100, clientX: 550, clientY: 300 })).toBe(false)
+    expect(scale()).toBeCloseTo(OPENING * 1.25)
+    expectPoint(under(svg, pointer), point)
+    fireEvent.wheel(svg, { deltaY: -50, clientX: 550, clientY: 300 })
+    expect(scale()).toBeCloseTo(OPENING * 1.25 ** 1.5)
+    expectPoint(under(svg, pointer), point)
+
+    // Fitted again, it still keeps the page still.
+    expect(fireEvent.wheel(svg, { deltaY: 900, clientX: 550, clientY: 300 })).toBe(false)
+    expect(boxOf(svg)).toEqual({ x: 0, y: 0, w: 1452, h: 1366 })
+  })
+
+  // Review Focus 5.
+  it('pans on a drag, and a drag that ends on an apartment opens nothing', () => {
+    const onUnit = vi.fn()
+    const { svg } = renderPlan({ onUnit })
+    const unit = hit(svg, '02')
+    press('+')
+    press('+')
+    const fitted = boxOf(svg)
+    const point = under(svg, [600, 450])
+
+    // Within a mouse's 4 px it is still a click, and captures nothing: the
+    // click would go to whatever holds the capture.
+    fireEvent.pointerDown(unit, at([600, 450]))
+    fireEvent.pointerMove(unit, at([603, 452]))
+    expect(boxOf(svg)).toEqual(fitted)
+    expect(svg.setPointerCapture).not.toHaveBeenCalled()
+    fireEvent.pointerMove(unit, at([560, 480]))
+    expect(svg.setPointerCapture).toHaveBeenCalledExactlyOnceWith(1)
+    expectPoint(under(svg, [560, 480]), point)
+    fireEvent.pointerMove(svg, at([520, 500]))
+    expectPoint(under(svg, [520, 500]), point)
+    fireEvent.pointerUp(svg, at([520, 500], { ...MOUSE, buttons: 0 }))
+    fireEvent.click(unit, CLICK)
+    expect(onUnit).not.toHaveBeenCalled()
+
+    // A screen reader's click has no press before it to clear the drag.
+    fireEvent.click(unit, { detail: 0 })
+    expect(onUnit).toHaveBeenCalledTimes(1)
+    // And the next press is a click again.
+    fireEvent.pointerDown(unit, at([600, 450]))
+    fireEvent.pointerUp(unit, at([602, 450], { ...MOUSE, buttons: 0 }))
+    fireEvent.click(unit, CLICK)
+    expect(onUnit).toHaveBeenCalledTimes(2)
+  })
+
+  it('pans no further than the sheet, and comes straight back', () => {
+    const { svg } = renderPlan()
+    press('+')
+    press('+')
+    press('+')
+    fireEvent.pointerDown(svg, at([600, 450]))
+    fireEvent.pointerMove(svg, at([4000, 4000]))
+    expectPoint(under(svg, [area.left, area.top]), [0, 0])
+    fireEvent.pointerMove(svg, at([3900, 3950]))
+    expectPoint(under(svg, [area.left - 100, area.top - 50]), [0, 0])
+  })
+
+  it('forgets a press that ended off the plan', () => {
+    const { svg } = renderPlan()
+    press('+')
+    const box = boxOf(svg)
+    fireEvent.pointerDown(svg, at([600, 450]))
+    fireEvent.pointerMove(svg, at([500, 400], { ...MOUSE, buttons: 0 }))
+    expect(boxOf(svg)).toEqual(box)
+
+    // A finger's is over once another comes down first: one finger, no pinch.
+    const next = { ...FINGER, pointerId: 5 }
+    fireEvent.pointerDown(svg, at([600, 450], FINGER))
+    fireEvent.pointerDown(svg, at([500, 450], next))
+    fireEvent.pointerMove(svg, at([520, 450], next))
+    expect(scale()).toBeCloseTo(OPENING * 1.5)
+    expect(boxOf(svg).x).toBeLessThan(box.x)
+  })
+
+  it('pinches with two pointers', () => {
+    const onUnit = vi.fn()
+    const { svg } = renderPlan({ onUnit })
+    const unit = hit(svg, '02')
+
+    fireEvent.pointerDown(unit, at([500, 450], FINGER))
+    fireEvent.pointerDown(unit, at([700, 450], SECOND))
+    // From the first pixel: two fingers are no tap.
+    fireEvent.pointerMove(unit, at([704, 450], SECOND))
+    expect(scale()).toBeCloseTo(OPENING * 1.02)
+    const point = under(svg, [602, 450])
+    fireEvent.pointerMove(unit, at([800, 450], SECOND))
+    expect(scale()).toBeCloseTo(OPENING * 1.5)
+    expectPoint(under(svg, [650, 450]), point)
+
+    // One finger up, the other pans on.
+    fireEvent.pointerUp(unit, at([500, 450], { ...FINGER, buttons: 0 }))
+    const held = under(svg, [800, 450])
+    fireEvent.pointerMove(unit, at([790, 440], SECOND))
+    expectPoint(under(svg, [790, 440]), held)
+    fireEvent.pointerUp(unit, at([790, 440], { ...SECOND, buttons: 0 }))
+    fireEvent.click(unit, CLICK)
+    expect(onUnit).not.toHaveBeenCalled()
+  })
+
+  // On a phone one finger on a fitted plan scrolls the page, and two zoom.
+  it('leaves one finger to the page until the plan is zoomed, and two never', () => {
+    const onUnit = vi.fn()
+    const { svg } = renderPlan({ onUnit })
+    const unit = hit(svg, '02')
+    const touchMove = (fingers) => {
+      const event = new Event('touchmove', { bubbles: true, cancelable: true })
+      event.touches = Array.from({ length: fingers })
+      act(() => unit.dispatchEvent(event))
+      return event.defaultPrevented ? 'stopped' : 'let be'
+    }
+    expect(svg.style.touchAction).toBe('pan-x pan-y')
+    expect([touchMove(1), touchMove(2)]).toEqual(['let be', 'stopped'])
+    // The browser tells a scroll from a tap, and a shaky one still opens.
+    fireEvent.pointerDown(unit, at([600, 450], FINGER))
+    fireEvent.pointerMove(unit, at([600, 438], FINGER))
+    fireEvent.click(unit, CLICK)
+    expect(onUnit).toHaveBeenCalledTimes(1)
+
+    press('+')
+    expect(svg.style.touchAction).toBe('none')
+    // Within a finger's 8 px it is still a tap, and stopping it might cost it
+    // its click.
+    fireEvent.pointerDown(unit, at([600, 450], FINGER))
+    fireEvent.pointerMove(unit, at([604, 454], FINGER))
+    expect(touchMove(1)).toBe('let be')
+    fireEvent.pointerMove(unit, at([600, 430], FINGER))
+    expect([touchMove(1), touchMove(2)]).toEqual(['stopped', 'stopped'])
+    press('−')
+    expect(svg.style.touchAction).toBe('pan-x pan-y')
+  })
+})
+
+// Review Focus 5: А-5's sheet to А-1's, which is larger.
+it('keeps the level and the centre across sheets of different size, and fits again on a new block', () => {
+  const { svg, update } = renderPlan()
+  press('+')
+  press('+')
+  fireEvent.pointerDown(svg, at([600, 450]))
+  fireEvent.pointerMove(svg, at([660, 400]))
+  fireEvent.pointerUp(svg, at([660, 400], { ...MOUSE, buttons: 0 }))
+  const [x, y] = under(svg, centre())
+  expect(x).toBeLessThan(726)
+  expect(y).toBeGreaterThan(683)
+
+  update({ floor: 'А-1' })
+  expect(scale()).toBeCloseTo((800 / 1653) * 2.25)
+  expectPoint(under(svg, centre()), [(x / 1452) * 1757, (y / 1366) * 1653])
+  update({ floor: 'Б-1' })
+  expect(boxOf(svg)).toEqual(sheetOf(PLANS['Б-1']))
+})
+
+// What holds the plan clips it, so the browser can't scroll to the focus.
+it('brings an apartment the keyboard reaches out of view to the middle, and never moves under a pointer', () => {
+  const { svg } = renderPlan()
+  for (let i = 0; i < 3; i += 1) press('+')
+  const box = boxOf(svg)
+  // Its middle is at (1150, 900), past the plan's lower right corner.
+  const past = { left: 1050, top: 800, width: 200, height: 200 }
+  const point = under(svg, [1150, 900])
+
+  // A press focuses an apartment too, wherever its middle is.
+  apartment = past
+  fireEvent.mouseDown(hit(svg, '02'))
+  act(() => hit(svg, '02').focus())
+  expect(boxOf(svg)).toEqual(box)
+
+  fireEvent.keyDown(document.activeElement, { key: 'Tab' })
+  apartment = { left: 900, top: 700, width: 150, height: 100 }
+  act(() => hit(svg, '03').focus())
+  expect(boxOf(svg)).toEqual(box)
+  apartment = past
+  act(() => hit(svg, '04').focus())
+  expectPoint(under(svg, centre()), point)
+})

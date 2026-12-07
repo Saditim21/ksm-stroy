@@ -23,8 +23,8 @@
 // - `own`, the plans of the apartments production has a plan of their own
 //   for, an image by the unit's label (Многофамилна's; the unit panel's
 //   switch, UnitPanel.jsx), or undefined;
-// - `className`, the class the plan's own look hangs on (Многофамилна's
-//   quieter drawing, src/explorer/projects/mn.plans.css), or undefined.
+// - `className`, the class the plan's own look hangs on (Многофамилна's line
+//   art, plan--line, explorer.css), or undefined.
 //
 // The project hands them over as data (project.plans), there at once, as a
 // chunk of its own (project.loadPlans()), or both: its data at once, whole

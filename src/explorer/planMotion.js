@@ -16,9 +16,8 @@ function replace(scope, tweens) {
   running.set(scope, tweens)
 }
 
-// What changes with the floor: the fills, the labels and the dashed
-// outlines.
-const changing = (scope) => scope.querySelectorAll('.u-fill, .u-label, .u-blocked')
+// What changes with the floor: the fills, and the stage's badges.
+const changing = (scope) => scope.querySelectorAll('.u-fill, .u-badge')
 
 /** A plan that comes into view: its outlines draw, 0.5 s expo.out, 12 ms
  * apart, and its fills fade in after them, 0.3 s power2.out, 20 ms apart. */
@@ -32,7 +31,7 @@ export function drawPlan(gsap, scope) {
 }
 
 /** A plan whose floor changes while it is in view: the new floor's fills and
- * labels fade in over 0.15 s, the outlines staying (drawn at once, if a draw
+ * badges fade in over 0.15 s, the outlines staying (drawn at once, if a draw
  * was under way), as the concept's two 75 ms halves do. */
 export function crossfadePlan(gsap, scope) {
   replace(scope, [

@@ -4,14 +4,14 @@ import sheets from '../data/maps/golden-residence.sheets.json'
 import mnBuilding from '../data/maps/mnogofamilna.building.json'
 import mnFloors from '../data/maps/mnogofamilna.floors.json'
 import { bbox, facadeOf, floorShapes } from './geometry'
-import { cropFor, labelPoint, planBox, planFor, planShapes } from './planGeometry'
+import { badgeFit, cropFor, frameUnit, labelPoint, PANEL_PLAN_1440, planBox, planFor, planShapes } from './planGeometry'
 import { GR_PROJECT } from './projects/gr'
 
 // The explorer's geometry (spec §7.2, §7.4, §7.7; extract §4.20, §4.22, §5.3):
 // the facade's grid, the floors on it, the plan of a block, where a unit's
-// label sits, and the crop that frames one unit. A project's crops and rails
-// are its stylesheet's (explorer.css holds Golden Residence's, pinned by
-// explorer.css.test.js).
+// number sits (client feedback §5.4), and what frames one unit. A project's
+// crops and rails are its stylesheet's (explorer.css holds Golden
+// Residence's, pinned by explorer.css.test.js).
 
 // Whether [x, y] lies inside the polygon (even-odd ray casting).
 function inside([x, y], polygon) {
@@ -115,12 +115,13 @@ describe('the plans', () => {
     expect(planBox({ imageWidth: 1200, imageHeight: 618, shapes: [] }, 14)).toEqual({ x: 0, y: 0, w: 1200, h: 618 })
   })
 
-  it('gives each unit of a plan its suffix, path and label point', () => {
+  it('gives each unit of a plan its suffix, path, label point and badge', () => {
     const shapes = planShapes(sheetPlan('Б-5'))
     expect(shapes.map(({ suffix }) => suffix)).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'])
     for (const shape of shapes) {
       expect(shape.d).toMatch(/^M[\d.]+ [\d.]+(L[\d.]+ [\d.]+)+Z$/)
       expect(shape.label).toEqual(labelPoint(shape.points))
+      expect(shape.badge).toEqual(sheets['Б-5'].units[shape.suffix].badge)
     }
   })
 
@@ -131,6 +132,89 @@ describe('the plans', () => {
         const polygon = shape.polygons[0]
         expect(inside(labelPoint(polygon), polygon), key + ' ' + shape.unitSuffix).toBe(true)
       }
+    }
+  })
+
+  // A rectangle, apartment 12's shape, is equally deep all along its middle:
+  // of those points the label takes the one nearest the box's middle, within
+  // a step of the grid it looks on.
+  it('centres the label of a rectangle', () => {
+    for (const [w, h] of [[300, 100], [100, 300]]) {
+      const [x, y] = labelPoint([[0, 0], [w, 0], [w, h], [0, h]])
+      expect(Math.abs(x - w / 2), `${w} × ${h}`).toBeLessThanOrEqual(2)
+      expect(Math.abs(y - h / 2), `${w} × ${h}`).toBeLessThanOrEqual(2)
+    }
+  })
+})
+
+// The stage's numbers (client feedback §5.4): pills of 46 × 28 px at most, in
+// the corridor by each door, or in the middle of their apartments on a plan
+// too small for that.
+describe('badgeFit', () => {
+  // А-5's sheet, 1452 × 1366, opens at 800 / 1366 px to a unit at 1440 × 900.
+  const plan = { imageWidth: 1452, imageHeight: 1366 }
+  const full = 800 / 1366
+  const at = (scale) => badgeFit(1 / scale, plan)
+
+  it('keeps a badge its full size at its label from the opening size up', () => {
+    for (const scale of [full, 0.8, 2]) expect(at(scale), `${scale}`).toEqual({ size: 1, at: 'label' })
+  })
+
+  it('shrinks it with the plan down to .78, and then moves it to the middle, full size', () => {
+    expect(at(full * 0.9).at).toBe('label')
+    expect(at(full * 0.9).size).toBeCloseTo(0.9)
+    expect(at(full * 0.781).at).toBe('label')
+    expect(at(full * 0.779)).toEqual({ size: 1, at: 'middle' })
+    expect(at(366 / 1452)).toEqual({ size: 1, at: 'middle' })
+  })
+
+  // A phone's 390 px, less the plan's 12 px at each side.
+  it('fits each number inside its apartment, clear of the others, on a sheet 366 px wide', () => {
+    // Points round the pill's edge: two half-circles of 14 px, 18 px apart,
+    // and the straight lines between them.
+    const rim = [
+      ...Array.from({ length: 72 }, (_, i) => (i * Math.PI) / 36).map((turn) => [14 * Math.cos(turn) + (Math.cos(turn) < 0 ? -9 : 9), 14 * Math.sin(turn)]),
+      ...[-6, -3, 0, 3, 6].flatMap((x) => [[x, -14], [x, 14]]),
+    ]
+    const plans = { ...Object.fromEntries(Object.keys(sheets).map((key) => [key, sheetPlan(key)])), 'Многофамилна': mnFloors[0] }
+    expect(Object.keys(plans)).toHaveLength(17)
+    for (const [key, floor] of Object.entries(plans)) {
+      const scale = 366 / floor.imageWidth
+      expect(badgeFit(1 / scale, floor), key).toEqual({ size: 1, at: 'middle' })
+      const shapes = planShapes(floor)
+      for (const [i, { suffix, points, label: [x, y] }] of shapes.entries()) {
+        expect(rim.every(([dx, dy]) => inside([x + dx / scale, y + dy / scale], points)), `${key} ${suffix}`).toBe(true)
+        for (const other of shapes.slice(i + 1)) {
+          const dx = Math.abs(x - other.label[0]) * scale
+          const dy = Math.abs(y - other.label[1]) * scale
+          expect(Math.hypot(Math.max(0, dx - 18), dy), `${key} ${suffix} and ${other.suffix}`).toBeGreaterThan(28)
+        }
+      }
+    }
+  })
+})
+
+// The apartment view's plan (client feedback §5.5): one apartment, as large
+// as its column takes it.
+describe('frameUnit', () => {
+  it('centres a box in a view, 24 px clear of its edges, in the view’s own shape', () => {
+    expect(frameUnit({ x: 100, y: 200, w: 400, h: 150 }, { w: 648, h: 324 })).toEqual({ box: { x: 84, y: 167, w: 432, h: 216 }, scale: 1.5 })
+    expect(frameUnit({ x: 0, y: 0, w: 400, h: 100 }, { w: 424, h: 424 }, { margin: 12 }).scale).toBe(1)
+  })
+
+  it('draws a small one at 2 px to a unit, no larger', () => {
+    expect(frameUnit({ x: 100, y: 100, w: 50, h: 50 }, { w: 800, h: 836 })).toEqual({ box: { x: -75, y: -84, w: 400, h: 418 }, scale: 2 })
+  })
+
+  // §5.5: the printed areas must read without zooming.
+  it('frames every Golden Residence apartment at 1440 × 900 so its digits reach 12 px', () => {
+    expect(PANEL_PLAN_1440).toEqual({ w: 800, h: 836 })
+    const apartments = Object.entries(sheets).flatMap(([key, { digitPx, units }]) => (
+      Object.entries(units).map(([suffix, { polygons }]) => ({ name: `${key} ${suffix}`, digitPx, polygon: polygons[0] }))
+    ))
+    expect(apartments).toHaveLength(192)
+    for (const { name, digitPx, polygon } of apartments) {
+      expect(frameUnit(bbox(polygon), PANEL_PLAN_1440).scale * digitPx, name).toBeGreaterThanOrEqual(12)
     }
   })
 })

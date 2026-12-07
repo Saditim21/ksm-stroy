@@ -1,103 +1,89 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useId, useImperativeHandle, useState } from 'react'
 import { statusKeyOf } from '../components/ui/status'
-import { PALETTE } from '../styles/palette'
 import { unitButtonLabel } from '../utils/units'
-import { planBox, planShapes } from './planGeometry'
-import { PLAN_MODES, sizePlan } from './planModes'
+import { badgeFit, planBox, planShapes } from './planGeometry'
+import { PLAN_MODES, usePlanSize } from './planModes'
 import './explorer.css'
 
-// One renderer for every plan of a block (spec §7.4; M3 §6.4; the concept's
-// explorer.js:64-201): the block's typical floor (a project's plan,
-// plans.js), its units matched by suffix to the floor's units from the
-// sheets. Each unit is drawn in its status (never colour alone):
-// - available: green at 0.46;
-// - reserved: 45° stripes; sold: dots, each a pattern of this plan's own;
-// - blocked, and a status the rules do not know: grey at 0.1 under a dashed
-//   outline;
-// - a unit the sheet does not have: no fill and no label (data-status none).
-// Each has a brass outline (pathLength 1, so it can draw), its number at its
-// pole of inaccessibility, and a hit path. The number is the plan's
-// (plan.unitNumber, its project's, plans.js): „501“ on Golden Residence's
-// floor 5, „101“ on Многофамилна's floor 2.
+// One renderer for every plan of a floor (spec §7.4; M3 §6.4; client feedback
+// §5.4): a project's plan (plans.js), its outlines matched by suffix to the
+// floor's units from the sheets. What it draws over the architect's sheet
+// leaves every number printed there readable (explorer.css has the looks):
+// - an apartment is an outline in its status's colour, 3 px on screen at any
+//   size, over a light tint of it. A blocked one's is dashed, and so is one
+//   of a status the rules do not know, which has no tint;
+// - an outline the data has no unit for is a thin grey line (data-status
+//   none), and a unit with no outline adds nothing;
+// - the stage's badges have the numbers, one layer over every apartment: out
+//   in the corridor, where the sheet prints them, or inside the apartments on
+//   a plan too small for that (badgeFit). A badge with no place on the sheet
+//   is not drawn. The number is the plan's (plan.unitNumber, its project's,
+//   plans.js): „501“ on Golden Residence's floor 5, „101“ on Многофамилна's
+//   floor 2. For a pointer a badge is its apartment; assistive technology
+//   skips it, for the apartment's button says the number and the status.
 //
 // The modes:
 // - mini, the edge panel's and the sheet's: the union of the block's units,
-//   padded 4, hidden from assistive technology; a pointer opens a unit
-//   (onUnit);
-// - stage, the plan stage's: padded 14, over the block's dark drawing at 0.6.
-//   Interactive: a group named `label`, its units buttons named as every unit
-//   list names them (unitButtonLabel), which Enter, Space or a click opens
-//   (onUnit). Pointing at a unit, or focusing it, makes it hot (onHot);
-// - crop, the unit panel's: `viewBox` frames one unit (cropFor), over the
-//   drawing at 0.78; hidden from assistive technology.
-// The drawing is the plan's own (plan.drawing), where its project has one.
-// It fades in once it has loaded (explorer.css), to the opacity its
-// project's look gives it, under the plan's own class where it has one
-// (plan.className: Многофамилна's quieter line art, mn.plans.css). Its area
-// is the plan's box's: whatever holds the plan clips it (extract §8.3.4).
+//   padded 4, with no drawing and no numbers, hidden from assistive
+//   technology; a pointer opens a unit (onUnit). Its outlines have a
+//   pathLength of 1, so they can draw (planMotion.js);
+// - stage, the plan stage's: padded 14, or framed by `viewBox`, over the
+//   drawing. Interactive: a group named `label`, its units buttons named as
+//   every unit list names them (unitButtonLabel), which Enter, Space or a
+//   click opens (onUnit). Pointing at a unit, or focusing it, makes it hot
+//   (onHot);
+// - crop, the unit panel's: `viewBox` frames one unit, over the drawing;
+//   hidden from assistive technology.
+// The drawing is the plan's own (plan.drawing), where its project has one, on
+// a sheet of paper its size: the plan is a light island (.paper), whatever is
+// around it. It fades in once it has loaded (explorer.css), under the plan's
+// own class where it has one (plan.className). Its area is the plan's box's:
+// whatever holds the plan clips it (extract §8.3.4).
 //
 // `hot` (a suffix) is the unit a pointer, the keyboard or the stage's table
-// is on: a brass-l outline, the other fills dropping back. `focus` (a suffix)
-// is the crop's unit: outlined, the others dimmed.
+// is on, and `focus` the crop's own unit. Its outline is drawn once more, at
+// 5 px, over the others': neighbours share a wall, where the later one's line
+// covers the earlier's.
 //
-// fit(), the explorer's only layout work in JS, keeps the label, its halo,
-// the outline and the dash at constant sizes on screen, whatever the plan's
-// size: it measures the plan and writes --fs, --hs, --lw and --dash
-// (sizePlan, planModes.js) from a ResizeObserver. `fit={false}` leaves them
-// to the plan's owner, who writes them with sizePlan() for a scale it knows:
-// the morph's ghost, set for where it lands (PlanStage.jsx). Measured while
-// it grows, it would read its scaled box, the size it starts at.
-//
-// The modes' paddings, patterns, label and line sizes and drawings are
-// planModes.js's (spec §7.4).
+// `svgRef` and `handlers` are the zoom's (usePlanZoom.js), whose `box` is the
+// `viewBox`.
 
-const RESERVED = PALETTE['status-reserved']
-const SOLD = PALETTE['status-sold']
-
-// A unit's fill and its opacity, by its status.
-function fillOf(status, id) {
-  if (status === 'available') return [PALETTE['status-free'], 0.46]
-  if (status === 'reserved') return [`url(#${id}r)`, 1]
-  if (status === 'sold') return [`url(#${id}s)`, 1]
-  if (status === 'none') return ['none', undefined]
-  return [PALETTE['status-blocked'], 0.1]
-}
-
-export default function PlanSvg({ plan, units, mode = 'mini', viewBox, hot = null, focus = null, label, fit = true, onUnit, onHot }) {
-  const ref = useRef(null)
-  // The patterns' ids, this plan's own: two plans on a page never share one.
-  const id = `pl${useId().replace(/[^\w-]/g, '')}`
-  const { pad, pat, drawing } = PLAN_MODES[mode] ?? PLAN_MODES.mini
+export default function PlanSvg({ plan, units, mode = 'mini', viewBox, hot = null, focus = null, label, svgRef = null, handlers, onUnit, onHot }) {
+  const { pad, drawing } = PLAN_MODES[mode] ?? PLAN_MODES.mini
   const interactive = mode === 'stage'
-  const box = useMemo(() => viewBox ?? planBox(plan, pad), [viewBox, plan, pad])
+  const [svg, setSvg] = useState(null)
+  useImperativeHandle(svgRef, () => svg, [svg])
+  const size = usePlanSize(interactive ? svg : null)
+  const box = viewBox ?? planBox(plan, pad)
   const shapes = planShapes(plan)
   const bySuffix = new Map(units.map((unit) => [unit.suffix, unit]))
+  const statusOf = (suffix) => (bySuffix.has(suffix) ? statusKeyOf(bySuffix.get(suffix).status) : 'none')
+  const lit = shapes.find(({ suffix }) => suffix === (hot ?? focus) && bySuffix.has(suffix))
   const href = drawing ? plan.drawing ?? null : null
-  // The drawing that has loaded: a new block's waits for its own.
+  // The drawing that has loaded: a new floor's waits for its own.
   const [loaded, setLoaded] = useState(null)
+  // Line art is light, made for a dark ground: a filter draws it in black. It
+  // is the svg's own, for Safari applies no CSS filter inside an svg (WebKit
+  // bug 246106).
+  const inkId = useId()
+  const ink = plan.className?.includes('plan--line') ? `url(#${inkId})` : undefined
 
-  // fit(): the sizes for the scale the plan is drawn at, as it changes.
-  useLayoutEffect(() => {
-    if (!fit) return undefined
-    const svg = ref.current
-    const measure = () => {
-      const { width, height } = svg.getBoundingClientRect()
-      if (width && height) sizePlan(svg, Math.min(width / box.w, height / box.h), mode)
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(svg)
-    return () => observer.disconnect()
-  }, [fit, box, mode])
+  // The badges: k units of the viewBox to a px on screen (1 until measured).
+  const k = size ? Math.max(box.w / size.w, box.h / size.h) : 1
+  const badges = badgeFit(k, plan)
 
-  const unitOf = (event) => bySuffix.get(event.target.closest?.('.u-hit')?.dataset.suffix)
+  const suffixOf = (event) => event.target.closest?.('[data-suffix]')?.dataset.suffix
   const openUnit = (event) => {
-    const unit = unitOf(event)
-    if (unit) onUnit(unit, event)
+    const unit = bySuffix.get(suffixOf(event))
+    if (!unit) return
+    // A badge takes no focus: its apartment's button does, as from a click on
+    // the apartment, so that what opens can give it back.
+    if (event.target.closest('.u-badge')) svg.querySelector(`.u-hit[data-suffix="${unit.suffix}"]`).focus({ preventScroll: true })
+    onUnit(unit, event)
   }
   const onKeyDown = (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return
-    const unit = unitOf(event)
+    const unit = bySuffix.get(suffixOf(event))
     if (!unit) return
     event.preventDefault()
     onUnit?.(unit, event)
@@ -105,10 +91,10 @@ export default function PlanSvg({ plan, units, mode = 'mini', viewBox, hot = nul
   // A unit is hot while a hovering pointer is on it (never a finger passing
   // over), or while it has the focus.
   const hotFrom = (event) => {
-    const suffix = event.target.closest?.('.u-hit')?.dataset.suffix
-    if (suffix && bySuffix.has(suffix)) onHot(suffix)
+    const suffix = suffixOf(event)
+    if (bySuffix.has(suffix)) onHot(suffix)
   }
-  const handlers = interactive && onHot
+  const pointing = interactive && onHot
     ? {
         onPointerOver: (event) => {
           if (event.pointerType !== 'touch' && event.pointerType !== 'pen') hotFrom(event)
@@ -123,69 +109,72 @@ export default function PlanSvg({ plan, units, mode = 'mini', viewBox, hot = nul
 
   return (
     <svg
-      ref={ref}
-      className={plan.className ? `plan plan--${mode} ${plan.className}` : `plan plan--${mode}`}
+      ref={mode === 'mini' ? undefined : setSvg}
+      className={['plan', `plan--${mode}`, drawing && 'paper', plan.className].filter(Boolean).join(' ')}
       viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
       preserveAspectRatio="xMidYMid meet"
       role={interactive ? 'group' : undefined}
       aria-label={interactive ? label : undefined}
       aria-hidden={interactive ? undefined : 'true'}
       focusable="false"
-      data-has-hot={hot && bySuffix.has(hot) ? '' : undefined}
       data-has-focus={focus ? '' : undefined}
       onClick={onUnit ? openUnit : undefined}
       onKeyDown={interactive ? onKeyDown : undefined}
+      {...pointing}
       {...handlers}
     >
-      <defs>
-        <pattern id={`${id}r`} width={pat} height={pat} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width={pat} height={pat} fill={RESERVED} fillOpacity="0.16" />
-          <rect width={pat * 0.34} height={pat} fill={RESERVED} fillOpacity="0.95" />
-        </pattern>
-        <pattern id={`${id}s`} width={pat} height={pat} patternUnits="userSpaceOnUse">
-          <rect width={pat} height={pat} fill={SOLD} fillOpacity="0.13" />
-          <circle cx={pat / 2} cy={pat / 2} r={pat * 0.18} fill={SOLD} />
-        </pattern>
-      </defs>
       {href ? (
-        <image
-          className="drawing"
-          href={href}
-          x="0"
-          y="0"
-          width={plan.imageWidth}
-          height={plan.imageHeight}
-          preserveAspectRatio="none"
-          data-loaded={loaded === href ? '' : undefined}
-          onLoad={() => setLoaded(href)}
-        />
+        <>
+          <rect className="ground" width={plan.imageWidth} height={plan.imageHeight} />
+          {ink ? <filter id={inkId}><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" /></filter> : null}
+          <image
+            className="drawing"
+            href={href}
+            filter={ink}
+            x="0"
+            y="0"
+            width={plan.imageWidth}
+            height={plan.imageHeight}
+            preserveAspectRatio="none"
+            data-loaded={loaded === href ? '' : undefined}
+            onLoad={() => setLoaded(href)}
+          />
+        </>
       ) : null}
       <g className="units">
-        {shapes.map(({ suffix, d, label: point }) => {
+        {shapes.map(({ suffix, d }) => {
           const unit = bySuffix.get(suffix)
-          const status = unit ? statusKeyOf(unit.status) : 'none'
-          const [fill, fillOpacity] = fillOf(status, id)
           const button = interactive && unit ? { tabIndex: 0, role: 'button', 'aria-label': unitButtonLabel(unit) } : {}
           return (
             <g
               key={suffix}
               className="u"
               data-suffix={suffix}
-              data-status={status}
+              data-status={statusOf(suffix)}
               data-hot={hot === suffix && unit ? '' : undefined}
               data-focus={focus === suffix ? '' : undefined}
             >
-              <path className="u-fill" d={d} fill={fill} fillOpacity={fillOpacity} />
-              {status === 'blocked' || status === 'unknown' ? <path className="u-blocked" d={d} /> : null}
-              <path className="u-shape" d={d} fill="none" pathLength="1" />
-              <text className="u-label" x={point[0]} y={point[1]}>
-                {unit ? plan.unitNumber(unit) : ''}
-              </text>
-              <path className="u-hit" d={d} data-suffix={suffix} {...button} />
+              {unit ? <path className="u-fill" d={d} /> : null}
+              <path className="u-shape" d={d} pathLength={mode === 'mini' ? '1' : undefined} />
+              {unit ? <path className="u-hit" d={d} data-suffix={suffix} {...button} /> : null}
             </g>
           )
         })}
       </g>
+      {lit ? <path className="u-lit" d={lit.d} data-status={statusOf(lit.suffix)} /> : null}
+      {interactive ? (
+        <g className="u-badges" aria-hidden="true">
+          {shapes.filter(({ suffix, badge }) => badge && bySuffix.has(suffix)).map(({ suffix, label: middle, badge }) => {
+            const [x, y] = badges.at === 'middle' ? middle : badge
+            return (
+              <g key={suffix} className="u-badge" data-suffix={suffix} data-status={statusOf(suffix)} transform={`translate(${x} ${y}) scale(${k * badges.size})`}>
+                <rect x="-23" y="-14" width="46" height="28" rx="14" />
+                <text>{plan.unitNumber(bySuffix.get(suffix))}</text>
+              </g>
+            )
+          })}
+        </g>
+      ) : null}
     </svg>
   )
 }

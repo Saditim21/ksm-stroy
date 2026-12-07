@@ -22,12 +22,12 @@ import a5 from '../../data/maps/golden-residence.a5.json'
 //   outline is left dashed. Nothing on the page says which apartment it is,
 //   or whose floor: the figure is a picture only, hidden from assistive
 //   technology, with no text in it (src/routes.test.jsx).
-// - The outlines stay one screen pixel wide, as the explorer's do
-//   (PlanSvg.jsx's fit()): the drawing's units per pixel, --u, its viewBox's
-//   width over its width on screen, measured as it changes size, the only
-//   work done in JS. Until then notfound.css gives the width at the drawing's
-//   common sizes. The outlines draw themselves in turn on arrival (pathLength
-//   1, --i), the missing apartment last: notfound.css, all CSS.
+// - The outlines stay one screen pixel wide: the drawing's units per pixel,
+//   --u, its viewBox's width over its width on screen, measured as it changes
+//   size, the only work done in JS. Until then notfound.css gives the width at
+//   the drawing's common sizes. The outlines draw themselves in turn on
+//   arrival (pathLength 1, --i), the missing apartment last: notfound.css, all
+//   CSS.
 //
 // A static module, imported only by the 404 page (src/routes/not-found.jsx),
 // so none of it reaches another route's first load: the block pages load the
