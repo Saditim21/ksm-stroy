@@ -554,7 +554,7 @@
   @media (hover: hover) and (pointer: fine) {
     .hdr__menu:hover i::after { right: 0; }
     .hdr__tel:hover { color: var(--ivory); }
-    .hdr__nav a:hover { color: var(--brass); }
+    .hdr__nav a:hover { color: var(--brass-l); }
     .theme:hover .theme__disc { border-color: var(--brass-l); }
     .eu a:hover { text-decoration-color: var(--brass-l); }
     .menu__pages a:hover { color: var(--brass-l); }
