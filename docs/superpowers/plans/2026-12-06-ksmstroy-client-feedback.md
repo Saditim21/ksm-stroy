@@ -71,6 +71,7 @@
 - **LCP.** For each route whose first picture changes:
   - the median of 3 `npm run perf` runs is ≤ that route's Task 1 baseline + 0.10 s;
   - where the baseline is under 2.40 s, it is also ≤ 2.50 s.
+  - **Ruling (2026-12-07):** a baseline under 1 s means the LCP was text, not a picture (/contact, Golden Residence and its block pages). When a picture becomes such a route's LCP, only ≤ 2.50 s applies. Record the LCP element with the number.
 
   Runs spread by up to 0.3 s, so a miss is measured once more (3 more runs, the median of all 6) before it counts.
 - **Line numbers.** They are as of 072b7c1, the code map's commit, and earlier tasks move them. Find code by its selector, symbol or test name; never edit by line number alone.
