@@ -9,8 +9,8 @@ export const PLAN_MODES = {
   crop: { pad: 14, drawing: true },
 }
 
-/** The size `svg` is drawn at, { w, h } in CSS px, as it changes; null until
- * it has been measured, and while there is no svg. */
+/** The size `svg` is drawn at, { w, h } in CSS px, as it changes: null until
+ * it has been measured, and the last one measured once there is no svg. */
 export function usePlanSize(svg) {
   const [size, setSize] = useState(null)
   useLayoutEffect(() => {

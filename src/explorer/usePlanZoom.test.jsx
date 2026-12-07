@@ -46,6 +46,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 function renderPlan(props) {
@@ -92,7 +93,8 @@ describe('the steps', () => {
       expect(scale()).toBeCloseTo(step)
     }
     expect(area.height / boxOf(svg).h).toBeCloseTo(2)
-    for (const step of [2 / 1.5, 2 / 2.25, 2 / 3.375, OPENING, OPENING]) {
+    // A third step would leave it 1.012 times the fit: it goes all the way.
+    for (const step of [2 / 1.5, 2 / 2.25, OPENING, OPENING]) {
       press('−')
       expect(scale()).toBeCloseTo(step)
     }
@@ -243,6 +245,100 @@ describe('the pointer', () => {
     expect(onUnit).not.toHaveBeenCalled()
   })
 
+  // Fix round 1: a pinch or a wheel starts from where the pointers are by
+  // then, also where the plan did not move with them.
+  it.each([
+    ['a fitted plan', 0, 12],
+    ['a zoomed plan, still a tap', 1, 6],
+  ])('pinches from where the first finger has drifted to, on %s', (_, steps, drift) => {
+    const { svg } = renderPlan()
+    for (let i = 0; i < steps; i += 1) press('+')
+    const before = scale()
+    fireEvent.pointerDown(svg, at([500, 450], FINGER))
+    fireEvent.pointerMove(svg, at([500 - drift, 450], FINGER))
+    // 100 px apart, and then 104.
+    fireEvent.pointerDown(svg, at([600 - drift, 450], SECOND))
+    fireEvent.pointerMove(svg, at([602 - drift, 450], SECOND))
+    fireEvent.pointerMove(svg, at([498 - drift, 450], FINGER))
+    expect(scale() / before).toBeCloseTo(1.04)
+  })
+
+  it('pinches from where the finger left has moved to, after a pinch back to the fit', () => {
+    const { svg } = renderPlan()
+    press('+')
+    fireEvent.pointerDown(svg, at([400, 450], FINGER))
+    fireEvent.pointerDown(svg, at([700, 450], SECOND))
+    fireEvent.pointerMove(svg, at([500, 450], SECOND))
+    expect(scale()).toBeCloseTo(OPENING)
+    fireEvent.pointerUp(svg, at([400, 450], { ...FINGER, buttons: 0 }))
+    fireEvent.pointerMove(svg, at([500, 370], SECOND))
+
+    const third = { ...SECOND, pointerId: 3 }
+    fireEvent.pointerDown(svg, at([500, 470], third))
+    fireEvent.pointerMove(svg, at([500, 472], third))
+    fireEvent.pointerMove(svg, at([500, 368], SECOND))
+    expect(scale() / OPENING).toBeCloseTo(1.04)
+  })
+
+  it('pans on from where the mouse is, after the wheel has zoomed under its drag', () => {
+    const { svg } = renderPlan()
+    fireEvent.pointerDown(svg, at([600, 300]))
+    fireEvent.pointerMove(svg, at([600, 500]))
+    fireEvent.wheel(svg, { deltaY: -300, clientX: 600, clientY: 500 })
+    const held = under(svg, [600, 500])
+    fireEvent.pointerMove(svg, at([601, 501]))
+    expectPoint(under(svg, [601, 501]), held)
+  })
+
+  it('starts a pinch however slowly the fingers spread', () => {
+    const { svg } = renderPlan()
+    fireEvent.pointerDown(svg, at([0, 450], FINGER))
+    fireEvent.pointerDown(svg, at([1200, 450], SECOND))
+    for (let i = 1; i <= 60; i += 1) fireEvent.pointerMove(svg, at([1200 + i, 450], SECOND))
+    expect(scale() / OPENING).toBeCloseTo(1.05)
+  })
+
+  // It looks fitted there, and one finger would not scroll the page.
+  it('goes back to the fit when the last finger leaves it under 1.1 times that', () => {
+    const { svg } = renderPlan()
+    // Two fingers 200 px apart, then `apart`: the level as the first lifts,
+    // and as the second does.
+    const pinch = (apart) => {
+      fireEvent.pointerDown(svg, at([500, 450], FINGER))
+      fireEvent.pointerDown(svg, at([700, 450], SECOND))
+      fireEvent.pointerMove(svg, at([500 + apart, 450], SECOND))
+      fireEvent.pointerUp(svg, at([500, 450], { ...FINGER, buttons: 0 }))
+      const held = scale()
+      fireEvent.pointerUp(svg, at([500 + apart, 450], { ...SECOND, buttons: 0 }))
+      return [held, scale()].map((each) => Number((each / OPENING).toFixed(3)))
+    }
+    expect(pinch(210)).toEqual([1.05, 1])
+    expect(svg.style.touchAction).toBe('pan-x pan-y')
+    expect(pinch(230)).toEqual([1.15, 1.15])
+
+    // A mouse's click leaves it where the wheel did.
+    press('Целият план')
+    fireEvent.wheel(svg, { deltaY: -20, clientX: 600, clientY: 450 })
+    fireEvent.pointerDown(svg, at([600, 450]))
+    fireEvent.pointerUp(svg, at([600, 450], { ...MOUSE, buttons: 0 }))
+    expect(scale() / OPENING).toBeCloseTo(1.25 ** 0.2)
+  })
+
+  // The click of a drag that nothing captured goes to what it ends on: on the
+  // apartment view's backdrop it would close the view (UnitPanel.jsx).
+  it('takes a mouse’s drag on a fitted plan for one, however slow, and captures it', () => {
+    const onUnit = vi.fn()
+    const { svg } = renderPlan({ onUnit })
+    const unit = hit(svg, '02')
+    fireEvent.pointerDown(unit, at([600, 450]))
+    for (let i = 1; i <= 8; i += 1) fireEvent.pointerMove(unit, at([600 + i, 450]))
+    expect(svg.setPointerCapture).toHaveBeenCalledExactlyOnceWith(1)
+    expect(boxOf(svg)).toEqual(sheetOf(PLANS['А-5']))
+    fireEvent.pointerUp(unit, at([608, 450], { ...MOUSE, buttons: 0 }))
+    fireEvent.click(unit, CLICK)
+    expect(onUnit).not.toHaveBeenCalled()
+  })
+
   // On a phone one finger on a fitted plan scrolls the page, and two zoom.
   it('leaves one finger to the page until the plan is zoomed, and two never', () => {
     const onUnit = vi.fn()
@@ -259,8 +355,14 @@ describe('the pointer', () => {
     // The browser tells a scroll from a tap, and a shaky one still opens.
     fireEvent.pointerDown(unit, at([600, 450], FINGER))
     fireEvent.pointerMove(unit, at([600, 438], FINGER))
+    expect(svg.setPointerCapture).not.toHaveBeenCalled()
     fireEvent.click(unit, CLICK)
     expect(onUnit).toHaveBeenCalledTimes(1)
+    // A scroll under way can't be stopped when a second finger joins it, and
+    // Chrome logs an error for trying.
+    const late = Object.assign(new Event('touchmove', { bubbles: true }), { touches: [{}, {}], preventDefault: vi.fn() })
+    unit.dispatchEvent(late)
+    expect(late.preventDefault).not.toHaveBeenCalled()
 
     press('+')
     expect(svg.style.touchAction).toBe('none')
@@ -293,6 +395,27 @@ it('keeps the level and the centre across sheets of different size, and fits aga
   expectPoint(under(svg, centre()), [(x / 1452) * 1757, (y / 1366) * 1653])
   update({ floor: 'Б-1' })
   expect(boxOf(svg)).toEqual(sheetOf(PLANS['Б-1']))
+})
+
+it('keeps the level and the centre as the plan changes size, and its badges their own', () => {
+  const observed = new Set()
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback) { this.callback = callback }
+    observe() { observed.add(this.callback) }
+    disconnect() { observed.delete(this.callback) }
+  })
+  const { svg } = renderPlan()
+  press('+')
+  press('+')
+  fireEvent.pointerDown(svg, at([600, 450]))
+  fireEvent.pointerMove(svg, at([620, 430]))
+  const point = under(svg, centre())
+
+  area = { left: 0, top: 0, width: 700, height: 600 }
+  act(() => observed.forEach((measure) => measure()))
+  expect(scale()).toBeCloseTo((600 / 1366) * 2.25)
+  expectPoint(under(svg, centre()), point)
+  expect(Number(/scale\((\S+)\)/.exec(svg.querySelector('.u-badge').getAttribute('transform'))[1])).toBeCloseTo(1 / scale())
 })
 
 // What holds the plan clips it, so the browser can't scroll to the focus.

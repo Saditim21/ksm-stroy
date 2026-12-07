@@ -11,7 +11,8 @@ import './explorer.css'
 // leaves every number printed there readable (explorer.css has the looks):
 // - an apartment is an outline in its status's colour, 3 px on screen at any
 //   size, over a light tint of it. A blocked one's is dashed, and so is one
-//   of a status the rules do not know, which has no tint;
+//   of a status the rules do not know, which has no tint; in mini, whose
+//   outlines count as 1 long, both come out solid;
 // - an outline the data has no unit for is a thin grey line (data-status
 //   none), and a unit with no outline adds nothing;
 // - the stage's badges have the numbers, one layer over every apartment: out

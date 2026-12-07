@@ -112,12 +112,12 @@ describe('the photos', () => {
 
   // The pipeline's `works` group: one entry a photo, none wider than its
   // source, and no source photo encoded twice (spec §4.3): a photo's .jpg
-  // twin is the same photo. The one exception is За нас's wall (group
-  // `wall`, a polish ruling): a small rendition, at a lower quality, of a
-  // photo the site already has, for its 34 dimmed tiles, whose own ladders
-  // start at 480 to 720 px. It adds no photo of its own. The other is the 404's
-// drawing (group `lost`): a small copy of a floor sheet (gr-sheet-a5), which
-// the explorer shows at full print; the 404 shows it as a decoration.
+  // twin is the same photo. Two groups are copies, and add no photo of their
+  // own. За нас's wall (group `wall`, a polish ruling) is a small rendition,
+  // at a lower quality, of photos the site already has, for its 34 dimmed
+  // tiles, whose own ladders start at 480 to 720 px. The 404's drawing (group
+  // `lost`) is a small copy of a floor sheet (gr-sheet-a5), which the explorer
+  // shows at full print; the 404 shows it as a decoration.
   it('come from the pipeline, each source once, no rung wider than it', () => {
     const works = sources.filter(({ group }) => group === 'works')
     expect(works.map(({ id }) => id).sort()).toEqual(Object.keys(worksImages).sort())

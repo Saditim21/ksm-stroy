@@ -12,10 +12,12 @@ import { usePlanSize } from './planModes'
 // - zoomIn() and zoomOut() step × 1.5 around the middle; fitAll() goes back
 //   to the fit. Where `readable` is given, in CSS px to a drawing pixel, a
 //   step in reaches it at once.
+// - Barely over the fit a plan looks fitted, and one finger would not scroll
+//   the page: zoomOut(), and the last finger to lift, go to the fit from there.
 // - The wheel zooms around the pointer, and never scrolls the page.
 // - A press that travels further than its pointer's tolerance (TAP_TOLERANCE)
-//   is a drag: it opens nothing, and pans a zoomed plan. Two fingers zoom and
-//   pan together.
+//   is a drag: it opens nothing, wherever it ends, and pans a zoomed plan. Two
+//   fingers zoom and pan together.
 // - One finger on a fitted plan is the page's: the browser scrolls with it,
 //   or makes it a tap.
 // - An apartment the keyboard focuses out of sight comes to the middle.
@@ -30,6 +32,8 @@ const MAX_SCALE = 2
 const STEP = 1.5
 // For every 100 px the wheel turns.
 const WHEEL_STEP = 1.25
+// Times the fit: under it a plan looks fitted.
+const NEAR_FIT = 1.1
 
 // A view: `level` times the fit's size, its middle `x` across the fit's box
 // and `y` down it, from 0 to 1.
@@ -51,7 +55,8 @@ export default function usePlanZoom({ fit, pxPerUnit = 1, readable = null, reset
     setView(FITTED)
   }
 
-  const limit = (level) => (level < 1.001 ? 1 : Math.min(level, Math.max(1, (MAX_SCALE * pxPerUnit) / fitPx)))
+  // The fit, but for the rounding: the slowest pinch grows by less than .001.
+  const limit = (level) => (level < 1 + 1e-6 ? 1 : Math.min(level, Math.max(1, (MAX_SCALE * pxPerUnit) / fitPx)))
   // A view within its limits: never past the fit's box, which stays in the
   // middle where the view is wider or taller than it.
   const hold = ({ level: asked, x, y }) => {
@@ -77,9 +82,9 @@ export default function usePlanZoom({ fit, pxPerUnit = 1, readable = null, reset
 
   const shown = hold(view)
   const zoomed = shown.level > 1
-  // The pointers down on the plan, by id, each where the plan last followed
-  // it to; and whether their press has become a drag.
-  const press = useRef({ pointers: new Map(), dragged: false })
+  // The pointers down on the plan, by id, each where it was last seen; where
+  // the press began; and whether it has become a drag.
+  const press = useRef({ pointers: new Map(), start: null, dragged: false })
 
   // One finger scrolls the page over a fitted plan, and pans a zoomed one.
   // Two are the plan's in both: the browser's own pinch is off.
@@ -97,9 +102,10 @@ export default function usePlanZoom({ fit, pxPerUnit = 1, readable = null, reset
     }
     // For Safari, which may scroll with two fingers wherever it may with one,
     // and go on with the one a pinch leaves; Chrome does neither. A tap's own
-    // touchmove is let be: stopping it might cost the tap its click.
+    // touchmove is let be: stopping it might cost the tap its click. So is a
+    // scroll under way, which can't be stopped.
     const onTouchMove = (event) => {
-      if (event.touches.length > 1 || (zoomed && press.current.dragged)) event.preventDefault()
+      if (event.cancelable && (event.touches.length > 1 || (zoomed && press.current.dragged))) event.preventDefault()
     }
     const onFocusIn = ({ target }) => {
       if (!zoomed || !target.matches(':focus-visible')) return
@@ -122,33 +128,40 @@ export default function usePlanZoom({ fit, pxPerUnit = 1, readable = null, reset
     const { pointers } = press.current
     // A first finger is down alone: any other here was let go unheard.
     if (event.isPrimary) pointers.clear()
-    pointers.set(event.pointerId, [event.clientX, event.clientY])
-    press.current.dragged = pointers.size > 1
+    const point = [event.clientX, event.clientY]
+    pointers.set(event.pointerId, point)
+    Object.assign(press.current, { start: point, dragged: pointers.size > 1 })
   }
   const onPointerMove = (event) => {
-    const { pointers, dragged } = press.current
+    const { pointers, start, dragged } = press.current
     // Let go off the plan, its pointerup unheard.
     if (event.buttons === 0) pointers.delete(event.pointerId)
     if (!pointers.has(event.pointerId)) return
-    const alone = pointers.size === 1
-    if (alone && !zoomed && event.pointerType === 'touch') return
+    // Seen also where the plan stays still: a second finger, or the wheel,
+    // goes on from here.
     const point = [event.clientX, event.clientY]
-    if (!dragged) {
-      if (distance(pointers.get(event.pointerId), point) <= (TAP_TOLERANCE[event.pointerType] ?? TAP_TOLERANCE.mouse)) return
-      press.current.dragged = true
-      // No sooner: a browser sends the click to whatever holds the capture
-      // (useZoomPan.js), and until now this was one.
-      if (zoomed) svg.setPointerCapture(event.pointerId)
-    }
-    if (alone && !zoomed) return
     const before = [...pointers.values()].slice(0, 2)
     pointers.set(event.pointerId, point)
     const after = [...pointers.values()].slice(0, 2)
+    const alone = pointers.size === 1
+    if (alone && !zoomed && event.pointerType === 'touch') return
+    if (!dragged) {
+      if (distance(start, point) <= (TAP_TOLERANCE[event.pointerType] ?? TAP_TOLERANCE.mouse)) return
+      press.current.dragged = true
+      // No sooner: a browser sends the click to whatever holds the capture
+      // (useZoomPan.js), and until now this was one. From now on the click is
+      // the plan's to stop, wherever the drag ends.
+      svg.setPointerCapture(event.pointerId)
+    }
+    if (alone && !zoomed) return
     const spread = alone ? 1 : distance(...after) / Math.max(1, distance(...before))
-    zoomTo((level) => level * spread, fromMiddle(middleOf(before)), fromMiddle(middleOf(after)))
+    // A drag's first step makes up for its tolerance.
+    zoomTo((level) => level * spread, fromMiddle(middleOf(dragged ? before : [start])), fromMiddle(middleOf(after)))
   }
   const onPointerEnd = (event) => {
-    press.current.pointers.delete(event.pointerId)
+    const { pointers } = press.current
+    pointers.delete(event.pointerId)
+    if (event.pointerType === 'touch' && pointers.size === 0) setView((was) => (hold(was).level < NEAR_FIT ? FITTED : was))
   }
   // The click a drag ends with opens nothing. A screen reader's, which ends
   // no press, has a detail of 0.
@@ -162,7 +175,7 @@ export default function usePlanZoom({ fit, pxPerUnit = 1, readable = null, reset
     box: zoomed ? { x: fit.x + fit.w * shown.x - w / 2, y: fit.y + fit.h * shown.y - h / 2, w, h } : fit,
     scale: (fitPx * shown.level) / pxPerUnit,
     zoomIn: () => zoomTo((level) => Math.max(level * STEP, ((readable ?? 0) * pxPerUnit) / fitPx)),
-    zoomOut: () => zoomTo((level) => level / STEP),
+    zoomOut: () => zoomTo((level) => (level / STEP < NEAR_FIT ? 1 : level / STEP)),
     fitAll: () => setView(FITTED),
     svgRef,
     handlers: { onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd, onClickCapture },
