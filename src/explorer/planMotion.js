@@ -16,6 +16,10 @@ function replace(scope, tweens) {
   running.set(scope, tweens)
 }
 
+// A tween of `nodes`, in a list, or none where there are none, as on an
+// attic's plan: GSAP warns of an empty list.
+const tweenOf = (nodes, tween) => (nodes.length > 0 ? [tween(nodes)] : [])
+
 // What changes with the floor: the fills, and the stage's badges.
 const changing = (scope) => scope.querySelectorAll('.u-fill, .u-badge')
 
@@ -23,10 +27,10 @@ const changing = (scope) => scope.querySelectorAll('.u-fill, .u-badge')
  * apart, and its fills fade in after them, 0.3 s power2.out, 20 ms apart. */
 export function drawPlan(gsap, scope) {
   replace(scope, [
-    gsap.fromTo(scope.querySelectorAll('.u-shape'), { strokeDasharray: 1, strokeDashoffset: 1 }, {
+    ...tweenOf(scope.querySelectorAll('.u-shape'), (shapes) => gsap.fromTo(shapes, { strokeDasharray: 1, strokeDashoffset: 1 }, {
       strokeDashoffset: 0, duration: 0.5, ease: 'expo.out', stagger: 0.012, clearProps: 'strokeDasharray,strokeDashoffset',
-    }),
-    gsap.fromTo(changing(scope), { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power2.out', stagger: 0.02, delay: 0.12, clearProps: 'opacity' }),
+    })),
+    ...tweenOf(changing(scope), (nodes) => gsap.fromTo(nodes, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power2.out', stagger: 0.02, delay: 0.12, clearProps: 'opacity' })),
   ])
 }
 
@@ -35,8 +39,8 @@ export function drawPlan(gsap, scope) {
  * was under way), as the concept's two 75 ms halves do. */
 export function crossfadePlan(gsap, scope) {
   replace(scope, [
-    gsap.set(scope.querySelectorAll('.u-shape'), { clearProps: 'strokeDasharray,strokeDashoffset' }),
-    gsap.fromTo(changing(scope), { opacity: 0 }, { opacity: 1, duration: 0.15, ease: 'none', clearProps: 'opacity' }),
+    ...tweenOf(scope.querySelectorAll('.u-shape'), (shapes) => gsap.set(shapes, { clearProps: 'strokeDasharray,strokeDashoffset' })),
+    ...tweenOf(changing(scope), (nodes) => gsap.fromTo(nodes, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: 'none', clearProps: 'opacity' })),
   ])
 }
 

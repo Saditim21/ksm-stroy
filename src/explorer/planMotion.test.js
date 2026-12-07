@@ -114,3 +114,17 @@ describe('crossfadePlan', () => {
     for (const tween of crossfade) expect(tween.kill).toHaveBeenCalledTimes(1)
   })
 })
+
+// An attic's plan has no outlines, and GSAP warns of a list with nothing in
+// it. What was under way on the floor before stops all the same.
+it('starts nothing on a plan with no apartments', () => {
+  const { motion: { gsap }, tweens } = recordingMotion()
+  const scope = planScope()
+  drawPlan(gsap, scope)
+  scope.querySelector('svg').replaceChildren()
+
+  crossfadePlan(gsap, scope)
+  drawPlan(gsap, scope)
+  expect(tweens).toHaveLength(2)
+  for (const tween of tweens) expect(tween.kill).toHaveBeenCalledTimes(1)
+})
