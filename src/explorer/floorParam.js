@@ -5,6 +5,7 @@
 // Residence 1–8, Многофамилна 2–10), a bare floor on a project's own page
 // (no block of its own), or anything else opens nothing (Review Focus 2). A
 // project's page always writes the letter, a block route its own floors bare.
+import { PROJECT_BLOCKS } from '../config/blocks'
 
 // The block letters as they may be written: the Cyrillic ones and the Latin
 // look-alikes, after toUpperCase.
@@ -31,4 +32,11 @@ export function parseFloorParam(value, routeBlock, floors) {
  * („5“), else the block's letter and the number („Б-5“). */
 export function formatFloorParam({ block, floor }, routeBlock) {
   return block === routeBlock ? String(floor) : `${block}-${floor}`
+}
+
+/** A floor's address on its own block's page:
+ * „/projects/golden-residence/block-b?floor=5“. */
+export function floorHref(projectId, letter, floor) {
+  const { id } = PROJECT_BLOCKS[projectId].find((block) => block.letter === letter)
+  return `/projects/${projectId}/${id}?floor=${floor}`
 }

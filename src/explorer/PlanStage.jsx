@@ -1,46 +1,56 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router'
 import StatusChip from '../components/ui/StatusChip'
 import StatusLegend from '../components/ui/StatusLegend'
+import { STATUS_ORDER, statusLook, statusWord } from '../components/ui/status'
 import useScrollLock from '../hooks/useScrollLock'
 import useMotionNow from '../motion/useMotionNow'
-import { formatArea } from '../utils/format'
+import { formatArea, plural } from '../utils/format'
+import { typeName } from '../utils/roomTypes'
 import { trapTab } from '../utils/trapTab'
-import { FloorCounts, FloorMeta } from './FloorFacts'
 import { planBox } from './planGeometry'
 import { floorKey } from './model'
 import PlanSvg from './PlanSvg'
 import { afterimage, crossfadePlan } from './planMotion'
+import usePlanZoom from './usePlanZoom'
 
-// The plan stage (spec §7.6; M3 §6.4; extract §4.23; the concept's
-// explorer.js:560-694, golden-residence.html:283-300): one floor in full over
-// the page, a modal dialog named for it. The bar: the title „Блок А · *Етаж
-// 5*“ and the meta (the project's word on the floor, the apartments, the
-// free ones, and the date of numbers that are not live), the block switch,
-// the stepper ▲ „етаж 5“ ▼ through the project's floors (its output live),
-// and „Към сградата“. The body: the floor's plan over its drawing, with an
-// inspector of the unit pointed at; beside it, on umber-2, the counts, the
-// key to the patterns, the table of the floor's units and the hint. A unit on
-// the plan or a row of the table opens the unit (onUnit, with its label), and
-// pointing at either marks both.
+// The floor view (client feedback §5.4; spec §7.6): one floor in full over the
+// page, a modal dialog named for it, for readers who are often older: light,
+// large and plain, nothing in it under 14 px (explorer.css).
+// - The bar: „Към сградата“; the title „Блок А · *Етаж 5*“, with the attic's
+//   word after it; the line that counts the floor; the block switch, and a
+//   button for each floor.
+// - The floor's own sheet, open whole, with „+“, „−“ and „Целият план“
+//   (usePlanZoom.js), and the plan's line under it where it has one. A floor
+//   with no drawing has the line alone, over the rest.
+// - The side: the key to the colours, the counts, the table of the floor's
+//   apartments and, where the sheet prints the rooms' areas, what the digits
+//   are.
+// An apartment on the plan or a row of the table opens the apartment (onUnit,
+// with its label), and pointing at either marks both.
 //
 // What it shows is the parent's (ExplorerDialogs.jsx, from the address):
-// `block` and `floor`, the floor's units from `model` (null until the data
-// arrives: `—`, and the plan without statuses), the `project` and its
+// `block` and `floor`, the floor's apartments from `model` (null until the
+// data arrives: `—`, and the plan without statuses), the `project` and its
 // `plans` (plans.js), `dated` (the provider's), and onFloor, onBlock and
-// onClose to change them. `covered`: the unit panel lies over it, so it is
-// inert and hidden, and its keys wait (spec §7.7).
+// onClose to change them. `blockHref(letter, floor)`, on a block's page, is
+// the address of the other block's, whose switch is a link there (onLeave, as
+// it is followed); null for the page's own block, which opens in place
+// (onBlock). `covered`: the unit panel lies over it, so it is inert and
+// hidden, and its keys wait (spec §7.7).
 //
 // - Keys, anywhere while it is open: Escape closes it, Tab stays inside, and
-//   PageUp and PageDown step the floor, except inside the table.
+//   PageUp and PageDown step the floor, except in the side, which they scroll.
 // - The focus moves to „Към сградата“ after 700 ms, 30 ms without motion,
 //   unless it is inside already; the parent gives it back on close.
-// - The page holds still under it (useScrollLock), on umber.
+// - The page holds still under it (useScrollLock).
+// - Once its sheet is in, the sheets of the floors above and below load.
 // - With motion (useMotionNow): `fromRect`, the mini plan the floor was opened
 //   from, grows into the stage's plan (the morph, extract §4.23); without
-//   one, the stage fades in. A new block fades its plan in, a new floor
-//   crossfades its fills, and on close a clone of its last frame fades out
-//   (afterimage). Without motion everything is at once.
+//   one, or on a floor with no drawing, the view fades in. A new block fades
+//   its plan in, a new floor crossfades its fills, and on close a clone of its
+//   last frame fades out (afterimage). Without motion everything is at once.
 
 const BLOCKS = ['А', 'Б']
 const MINI_PAD = 4
@@ -49,28 +59,16 @@ const FOCUS_AFTER_MS = 700
 const FOCUS_AT_ONCE_MS = 30
 const CLOSE_FADE_S = 0.3
 
-const UP = (
-  <svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true" focusable="false">
-    <path d="M1 7l5-5 5 5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+// A control's sign, drawn, on a box of `size`.
+const sign = (size, d) => (
+  <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true" focusable="false">
+    <path d={d} fill="none" stroke="currentColor" strokeWidth="2" />
   </svg>
 )
-const DOWN = (
-  <svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true" focusable="false">
-    <path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.4" />
-  </svg>
-)
-// The hint's ▲ and ▼, drawn: neither face has them (spec §3.3). Their text
-// stays for assistive technology, out of sight.
-const TRIANGLE_UP = (
-  <svg className="tri" viewBox="0 0 10 8" aria-hidden="true" focusable="false">
-    <path d="M5 0l5 8H0z" fill="currentColor" />
-  </svg>
-)
-const TRIANGLE_DOWN = (
-  <svg className="tri" viewBox="0 0 10 8" aria-hidden="true" focusable="false">
-    <path d="M0 0h10L5 8z" fill="currentColor" />
-  </svg>
-)
+const BACK = sign(18, 'M15 9H4M8 4L3 9l5 5')
+const PLUS = sign(22, 'M11 4v14M4 11h14')
+const MINUS = sign(22, 'M4 11h14')
+const WHOLE = sign(22, 'M3 8V3h5M19 8V3h-5M3 14v5h5M19 14v5h-5')
 
 // Where a plan's box lies inside an element of `rect` that fits it whole
 // (preserveAspectRatio meet), centred.
@@ -83,7 +81,7 @@ function fitted(rect, box) {
 
 // The morph (extract §4.23): the mini plan, drawn again in `ghost` (z 51),
 // leaves `fromRect` for the place its units take in the stage's plan, while
-// the stage's ground comes up; then the stage's plan, its bar and its side
+// the view's own ground comes up; then the stage's plan, its bar and its side
 // come in over it, and its drawing after them.
 //
 // The ghost is laid out in that place and scaled down to where it starts, so
@@ -106,6 +104,10 @@ function morph(gsap, { root, svg, ghost, plan, fromRect, onDone }) {
   Object.assign(ghost.style, { left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px` })
   const drawing = svg.querySelector('.drawing')
   const rest = [root.querySelector('.ps__bar'), root.querySelector('.ps__side')]
+  // „rgb(246, 242, 234)“, from the same colour unseen: from any other it
+  // would pass through a grey.
+  const ground = getComputedStyle(root).backgroundColor
+  const clear = ground.replace(/^rgb\((.*)\)$/, 'rgba($1, 0)')
   gsap.set(ghost, { x: from.left - to.left, y: from.top - to.top, scale: from.width / to.width })
   gsap.set(svg, { opacity: 0, pointerEvents: 'none' })
   gsap.set(rest, { opacity: 0 })
@@ -116,7 +118,7 @@ function morph(gsap, { root, svg, ghost, plan, fromRect, onDone }) {
       onDone()
     },
   })
-    .fromTo(root, { backgroundColor: 'rgba(26, 23, 20, 0)' }, { backgroundColor: 'rgba(26, 23, 20, 1)', duration: 0.45, ease: 'power2.out' }, 0)
+    .fromTo(root, { backgroundColor: clear }, { backgroundColor: ground, duration: 0.45, ease: 'power2.out' }, 0)
     .to(ghost, { x: 0, y: 0, scale: 1, duration: 0.8, ease: 'expo.inOut' }, 0)
     .to(svg, { opacity: 1, duration: 0.25, ease: 'power1.inOut' }, 0.55)
     .to(ghost, { opacity: 0, duration: 0.25, ease: 'power1.inOut' }, 0.55)
@@ -127,60 +129,102 @@ function morph(gsap, { root, svg, ghost, plan, fromRect, onDone }) {
   return timeline
 }
 
-// A unit's figures, as the inspector shows them while it is pointed at.
-function Inspector({ unit, on }) {
+// On a phone the floors scroll sideways: an end with more of them past it
+// says so (data-more), and fades (explorer.css).
+function markEnds(strip) {
+  const { scrollLeft, clientWidth, scrollWidth } = strip
+  strip.dataset.more = [scrollLeft > 1 && 'before', scrollLeft + clientWidth < scrollWidth - 1 && 'after'].filter(Boolean).join(' ')
+}
+
+// „4 свободни“, `—` until the data arrives.
+const counted = (status, count) => `${count ?? '—'}\u00a0${statusWord(status, count)}`
+
+// The line that counts the floor: „кота +3,06 · 12 апартамента: 9 свободни, 3
+// продадени“, with the project's word on the floor before it and the date of
+// numbers that are not live after it, where there is one. The free ones are
+// always in it, the others where there are any.
+function Meta({ project, plan, floor, dated }) {
+  const { units, counts } = floor
+  const total = units.length || project.perFloor
+  const word = plan.floorMeta(floor)
+  const free = counted('available', counts?.available)
   return (
-    <div className="ps__inspect" aria-hidden="true" data-on={on ? '' : undefined}>
-      {unit ? (
-        <>
-          <p className="serif">{unit.label}</p>
-          <dl>
-            <dt>Вид</dt>
-            <dd>{unit.type || '—'}</dd>
-            <dt>Обща площ</dt>
-            <dd>{formatArea(unit.totalArea)}</dd>
-            <dt>Изложение</dt>
-            <dd>{unit.exposure || '—'}</dd>
-            <dt>Статус</dt>
-            <dd>
-              <StatusChip status={unit.status} text={unit.statusText} />
-            </dd>
-          </dl>
-        </>
-      ) : null}
+    <p className="ps__meta">
+      {word ? `${word} · ` : null}
+      {total}&nbsp;{plural(total, 'апартамент', 'апартамента')}: {counts?.available ? <b>{free}</b> : free}
+      {STATUS_ORDER.slice(1).map((status) => (counts?.[status] ? `, ${counted(status, counts[status])}` : null))}
+      {dated ? ` · по данни към\u00a0${dated}` : null}
+    </p>
+  )
+}
+
+// One of the bar's two switches, under its name.
+function Switch({ label, children, ...group }) {
+  const id = useId()
+  return (
+    <div className="ps__switch">
+      <span id={id}>{label}</span>
+      <div role="group" aria-labelledby={id} {...group}>
+        {children}
+      </div>
     </div>
   )
 }
 
-export default function PlanStage({ project, plans, dated = null, model, block, floor, fromRect = null, covered = false, onClose, onFloor, onBlock, onUnit }) {
+// The floor's sheet, whole until it is zoomed. A step with nothing to do is
+// aria-disabled, not disabled, which would drop the keyboard's focus.
+function Sheet({ plan, block, ...svg }) {
+  const { imageWidth: w, imageHeight: h, pxPerUnit } = plan
+  const { box, svgRef, handlers, fitted: whole, closest, zoomIn, zoomOut, fitAll } = usePlanZoom({ fit: { x: 0, y: 0, w, h }, pxPerUnit, resetKey: block })
+  return (
+    <div className="ps__sheet" style={{ '--sheet': `${w} / ${h}` }}>
+      <PlanSvg plan={plan} mode="stage" label={`План на етажа, блок ${block}`} viewBox={box} svgRef={svgRef} handlers={handlers} {...svg} />
+      <div className="ps__zoom">
+        <button type="button" aria-label="Увеличете плана" aria-disabled={closest} onClick={zoomIn}>
+          {PLUS}
+        </button>
+        <button type="button" aria-label="Намалете плана" aria-disabled={whole} onClick={zoomOut}>
+          {MINUS}
+        </button>
+        <button type="button" aria-disabled={whole} onClick={fitAll}>
+          {WHOLE}
+          Целият план
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export default function PlanStage({ project, plans, dated = null, model, block, floor, fromRect = null, covered = false, blockHref = null, onClose, onFloor, onBlock, onLeave, onUnit }) {
   const { min, max } = project.floors
   const rootRef = useRef(null)
   const ghostRef = useRef(null)
-  const upRef = useRef(null)
-  const downRef = useRef(null)
+  const floorsRef = useRef(null)
   const titleId = useId()
   const motionNow = useMotionNow()
-  useScrollLock('var(--umber)')
+  useScrollLock()
   const data = model?.floors.get(floorKey(block, floor)) ?? { block, floor, units: [], counts: null }
   // The floor's own plan: its sheet, its outlines.
   const plan = plans[floorKey(block, floor)]
-  // The unit pointed at, on the plan or in the table; and the last one, which
-  // the inspector keeps while it fades.
+  // „тавански“, after the attic's number.
+  const wordOn = (n) => plans[floorKey(block, n)].floorWord?.({ block, floor: n })
+  const word = wordOn(floor)
+  // The unit pointed at, on the plan or in the table.
   const [hot, setHot] = useState(null)
-  const [inspected, setInspected] = useState(null)
-  const hotUnit = hot ? data.units.find((unit) => unit.suffix === hot) ?? null : null
-  if (hotUnit && hotUnit !== inspected) setInspected(hotUnit)
   // The mini plan that grows into the stage's: only on the way in, with motion.
-  const [ghost, setGhost] = useState(() => Boolean(fromRect && motionNow()))
-  // The step a click made, so the focus can leave a stepper button the step
-  // disabled (the top or the bottom floor) for the other.
-  const stepped = useRef(0)
+  const [ghost, setGhost] = useState(() => Boolean(fromRect && plan.drawing && motionNow()))
 
-  const step = (delta, byClick = false) => {
-    const next = Math.min(max, Math.max(min, floor + delta))
-    if (next === floor) return
-    stepped.current = byClick ? delta : 0
-    onFloor(next)
+  const step = (delta) => {
+    const next = floor + delta
+    if (next >= min && next <= max) onFloor(next)
+  }
+
+  // The floors above and below are the likeliest next.
+  const fetchNeighbours = () => {
+    for (const n of [floor - 1, floor + 1]) {
+      const drawing = plans[floorKey(block, n)]?.drawing
+      if (drawing && drawing !== plan.drawing) new Image().src = drawing
+    }
   }
 
   // The way in, before the first paint: the morph, or the fade.
@@ -192,7 +236,7 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
     if (ghostRef.current && fromRect) {
       const timeline = morph(gsap, {
         root,
-        svg: root.querySelector('.ps__plan svg'),
+        svg: root.querySelector('svg.plan'),
         ghost: ghostRef.current,
         plan,
         fromRect,
@@ -227,18 +271,26 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
     shown.current = { block, floor }
     if (was.block === block && was.floor === floor) return
     setHot(null)
-    setInspected(null)
     const motion = motionNow()
-    const plan = rootRef.current.querySelector('.ps__plan')
-    if (motion && was.block !== block) motion.gsap.fromTo(plan.querySelector('svg'), { opacity: 0 }, { opacity: 1, duration: 0.35, ease: 'power2.out', clearProps: 'opacity' })
-    else if (motion) crossfadePlan(motion.gsap, plan)
-    // A click on ▲ that reached the top floor (▼ at the bottom) leaves the
-    // button disabled, and the focus with nowhere to be: it goes to the other.
-    const delta = stepped.current
-    stepped.current = 0
-    const [from, to] = delta > 0 ? [upRef.current, downRef.current] : [downRef.current, upRef.current]
-    if (delta && from?.disabled && (document.activeElement === from || document.activeElement === document.body)) to?.focus()
+    const holder = rootRef.current.querySelector('.ps__plan')
+    const svg = holder.querySelector('svg.plan')
+    if (!motion || !svg) return
+    if (was.block === block) crossfadePlan(motion.gsap, holder)
+    else motion.gsap.fromTo(svg, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: 'power2.out', clearProps: 'opacity' })
   }, [block, floor, motionNow])
+
+  // Where the floors scroll, the open one's button comes to the middle.
+  useLayoutEffect(() => {
+    const strip = floorsRef.current
+    const { offsetLeft, offsetWidth } = strip.querySelector('[aria-pressed="true"]')
+    strip.scrollLeft = offsetLeft - (strip.clientWidth - offsetWidth) / 2
+    markEnds(strip)
+  }, [floor])
+  useEffect(() => {
+    const onResize = () => markEnds(floorsRef.current)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   // The focus moves in, unless the keyboard has taken it there already, or
   // the unit panel has come over the stage.
@@ -262,7 +314,7 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
         onClose()
       } else if (event.key === 'Tab') {
         trapTab(event, rootRef.current)
-      } else if ((event.key === 'PageUp' || event.key === 'PageDown') && !event.target.closest?.('.ps__list')) {
+      } else if ((event.key === 'PageUp' || event.key === 'PageDown') && !event.target.closest?.('.ps__scroll')) {
         event.preventDefault()
         step(event.key === 'PageUp' ? 1 : -1)
       }
@@ -282,7 +334,7 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
     <>
       <div
         ref={rootRef}
-        className="ps dark"
+        className="ps"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -291,97 +343,103 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
         data-lenis-prevent=""
       >
         <div className="ps__bar">
+          <button type="button" className="ps__close" onClick={onClose}>
+            {BACK}
+            Към сградата
+          </button>
           <div className="ps__id">
             <h2 className="ps__title" id={titleId}>
-              Блок&nbsp;{block} · <em>Етаж {floor}</em>
+              Блок&nbsp;{block} · <em>Етаж&nbsp;{floor}</em>
+              {word ? <> <span>· {word}</span></> : null}
             </h2>
-            <FloorMeta project={project} plan={plan} floor={data} free dated={dated} className="ps__meta" />
+            <Meta project={project} plan={plan} floor={data} dated={dated} />
           </div>
-          <div className="ps__mid">
-            <div className="seg ps__blocks" role="group" aria-label="Блок">
-              {BLOCKS.map((letter) => (
-                <button key={letter} type="button" aria-pressed={letter === block} onClick={() => letter !== block && onBlock(letter)}>
-                  Блок&nbsp;{letter}
+          <div className="ps__ctl">
+            <Switch label="Блок" className="ps__blocks">
+              {BLOCKS.map((letter) => {
+                const href = letter === block ? null : blockHref?.(letter, floor)
+                return href ? (
+                  <Link key={letter} to={href} prefetch="intent" onClick={onLeave}>
+                    Блок&nbsp;{letter}
+                  </Link>
+                ) : (
+                  <button key={letter} type="button" aria-pressed={letter === block} onClick={() => letter !== block && onBlock(letter)}>
+                    Блок&nbsp;{letter}
+                  </button>
+                )
+              })}
+            </Switch>
+            <Switch label="Етаж" className="ps__floors" ref={floorsRef} onScroll={(event) => markEnds(event.currentTarget)}>
+              {Array.from({ length: max - min + 1 }, (_, i) => min + i).map((n) => (
+                <button key={n} type="button" aria-label={[`Етаж ${n}`, wordOn(n)].filter(Boolean).join(', ')} aria-pressed={n === floor} onClick={() => n !== floor && onFloor(n)}>
+                  {n}
                 </button>
               ))}
-            </div>
-            <div className="step ps__step">
-              <button ref={upRef} type="button" aria-label="По-горен етаж" disabled={floor >= max} onClick={() => step(1, true)}>
-                {UP}
-              </button>
-              <output aria-live="polite">
-                етаж <b>{floor}</b>
-              </output>
-              <button ref={downRef} type="button" aria-label="По-долен етаж" disabled={floor <= min} onClick={() => step(-1, true)}>
-                {DOWN}
-              </button>
-            </div>
+            </Switch>
+            <output className="sr-only" aria-live="polite">
+              {[`Блок ${block}`, `етаж ${floor}`, word].filter(Boolean).join(', ')}
+            </output>
           </div>
-          <button type="button" className="ps__close" onClick={onClose}>
-            <span>Към сградата</span>
-            <i aria-hidden="true" />
-          </button>
         </div>
-        <div className="ps__body">
-          <div className="ps__plan">
-            <PlanSvg
-              plan={plan}
-              units={data.units}
-              mode="stage"
-              hot={hot}
-              label={`План на етажа, блок ${block}`}
-              onHot={setHot}
-              onUnit={(unit) => onUnit(unit.label)}
-            />
-            <Inspector unit={inspected} on={Boolean(hotUnit)} />
+        <div className={plan.drawing ? 'ps__body' : 'ps__body ps__body--bare'}>
+          <div className={plan.drawing ? 'ps__plan paper' : 'ps__plan'} onLoadCapture={fetchNeighbours}>
+            {plan.drawing ? <Sheet plan={plan} block={block} units={data.units} hot={hot} onHot={setHot} onUnit={(unit) => onUnit(unit.label)} /> : null}
+            {plan.note ? <p className="ps__note">{plan.note}</p> : null}
           </div>
           <div className="ps__side">
-            {/* What scrolls on a phone, together: the counts, the key and the
-                table; the hint stays under it, in view (ruling C8.4). From
-                901 px the table scrolls alone. */}
+            {/* These scroll as one, the foot under them in view; on a phone the
+                whole view does. */}
             <div className="ps__scroll">
-              <FloorCounts counts={data.counts} className="ps__counts" />
               <StatusLegend className="ps__legend" />
-              <div className="ps__list" data-lenis-prevent="">
-                <table className="utable">
-                  <thead>
-                    <tr>
-                      <th scope="col">Имот</th>
-                      <th scope="col">Вид</th>
-                      <th scope="col">Обща площ</th>
-                      <th scope="col">Статус</th>
-                    </tr>
-                  </thead>
-                  <tbody onPointerLeave={(event) => pointing(event) && setHot(null)}>
-                    {data.units.map((unit) => (
-                      <tr
-                        key={unit.suffix}
-                        className={['row', unit.status === 'sold' && 'is-sold', hot === unit.suffix && 'is-hot'].filter(Boolean).join(' ')}
-                        tabIndex={0}
-                        data-suffix={unit.suffix}
-                        onClick={() => onUnit(unit.label)}
-                        onKeyDown={rowKeys(unit)}
-                        onPointerOver={(event) => pointing(event) && setHot(unit.suffix)}
-                        onFocus={() => setHot(unit.suffix)}
-                        onBlur={() => setHot(null)}
-                      >
-                        <td className="uid">{unit.label}</td>
-                        <td>{unit.type}</td>
-                        <td>{formatArea(unit.totalArea)}</td>
-                        <td className="cst">
-                          <StatusChip status={unit.status} text={unit.statusText} />
-                        </td>
-                      </tr>
+              <ul className="ps__counts">
+                {STATUS_ORDER.filter((status) => status !== 'blocked' || data.counts?.blocked > 0).map((status) => (
+                  <li key={status} className={`st--${statusLook(status)}`}>
+                    <b>{data.counts ? data.counts[status] : '—'}</b> {statusWord(status, data.counts?.[status])}
+                  </li>
+                ))}
+              </ul>
+              {/* The roles are the elements' own: Safari drops them where a
+                  phone's rows are no longer laid out as a table's. */}
+              <table className="utable" role="table">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    {['Апартамент', 'Вид', 'Обща площ', 'Статус'].map((head) => (
+                      <th key={head} scope="col" role="columnheader">
+                        {head}
+                      </th>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </tr>
+                </thead>
+                <tbody role="rowgroup" onPointerLeave={(event) => pointing(event) && setHot(null)}>
+                  {data.units.map((unit) => (
+                    <tr
+                      key={unit.suffix}
+                      role="row"
+                      className={hot === unit.suffix ? 'row is-hot' : 'row'}
+                      tabIndex={0}
+                      data-suffix={unit.suffix}
+                      onClick={() => onUnit(unit.label)}
+                      onKeyDown={rowKeys(unit)}
+                      onPointerOver={(event) => pointing(event) && setHot(unit.suffix)}
+                      onFocus={() => setHot(unit.suffix)}
+                      onBlur={() => setHot(null)}
+                    >
+                      <td className="uid" role="cell">{unit.label}</td>
+                      <td role="cell">{typeName(unit.type)}</td>
+                      <td className="car" role="cell">{formatArea(unit.totalArea)}</td>
+                      <td className="cst" role="cell">
+                        <StatusChip status={unit.status} text={unit.statusText} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <p className="ps__hint">
-              Посочете апартамент на плана или в&nbsp;списъка. {TRIANGLE_UP}
-              <span className="sr-only">▲</span> {TRIANGLE_DOWN}
-              <span className="sr-only">▼</span> сменят етажа, без да се връщате.
-            </p>
+            {plan.areas ? (
+              <p className="ps__foot">
+                Цифрите в&nbsp;стаите на плана са <b>площите им в&nbsp;м² по архитектурния проект</b>; увеличете с&nbsp;<b>+</b>, за да ги прочетете отблизо.
+              </p>
+            ) : null}
           </div>
         </div>
       </div>

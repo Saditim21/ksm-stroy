@@ -579,11 +579,12 @@
   vertical-align: -2px;
 }
 
-/* ---------- the plan stage (spec §7.6; extract §4.23) ---------- */
-/* Over the page and its header (z 50), umber: the bar over the body. Its
-   motion is PlanStage.jsx's. One column, the screen's width: an `auto`
-   column would take the table's widest row, past a small phone's edge
-   (spec §11). */
+/* ---------- the floor view (client feedback §5.4; PlanStage.jsx) ---------- */
+/* Over the page and its header (z 50), on the page's own ground. Its readers
+   are often older: nothing in it is under 14 px, and every control and row
+   is at least 44 px each way. The bar, over the sheet and the side column.
+   One column, the screen's width: an `auto` column would take the table's
+   widest row, past a small phone's edge (spec §11). */
 .ps {
   position: fixed;
   inset: 0;
@@ -591,163 +592,248 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
-  background: var(--umber);
+  background: var(--onyx);
   color: var(--ivory);
 }
+/* One row, lower on a short screen; with a reader's larger text, two. */
 .ps__bar {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 18px;
-  padding: 18px var(--gut);
-  border-bottom: 1px solid var(--hair-2);
-  background: var(--onyx);
-}
-.ps__id {
-  display: grid;
-  gap: 4px;
-}
-.ps__title { font: 500 clamp(30px, 2.6vw, 42px)/1 var(--serif); }
-.ps__title em,
-.up__id em { color: var(--brass-l); }
-.ps__meta {
-  color: var(--stone);
-  font-size: 13px;
-}
-.ps__mid {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 22px;
+  gap: 12px clamp(16px, 1.7vw, 28px);
+  padding: clamp(10px, calc(var(--screen-h) * .018), 16px) clamp(20px, 2.2vw, 32px);
+  border-bottom: 1px solid var(--hair);
+  background: var(--card);
 }
 .ps__close {
   display: inline-flex;
-  justify-self: end;
+  flex: none;
   align-items: center;
-  gap: 12px;
-  height: 44px;
-  font-size: 14px;
-  font-weight: 500;
-  transition: color .2s;
+  gap: 10px;
+  min-height: 50px;
+  padding: 0 18px;
+  border: 1.5px solid var(--ivory);
+  font-size: 16px;
+  font-weight: 600;
+  transition: background-color .2s;
 }
-/* The close's ×, two hairlines (the stage's and the unit panel's). */
-.ps__close i,
-.up__close i {
-  position: relative;
-  width: 16px;
-  height: 16px;
+.ps__id {
+  flex: 1 1 240px;
+  min-width: 0;
 }
-.ps__close i::before,
-.ps__close i::after,
-.up__close i::before,
-.up__close i::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: -2px;
-  left: -2px;
-  height: 1px;
-  background: currentColor;
-  transform: rotate(45deg);
+.ps__title { font: 500 clamp(36px, 3.06vw, 44px)/1 var(--serif); }
+.ps__title em { color: var(--brass); }
+/* The attic's word, smaller, so that the title keeps to one line. */
+.ps__title span {
+  font-size: clamp(21px, 1.85vw, 26px);
+  white-space: nowrap;
 }
-.ps__close i::after,
-.up__close i::after { transform: rotate(-45deg); }
-.ps__body {
-  position: relative;
+.ps__meta {
+  margin-top: 6px;
+  color: var(--ivory-2);
+  font-size: 15.5px;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.ps__meta b {
+  color: var(--status-free-ink);
+  font-weight: 600;
+}
+/* The block switch and the floors, each in one frame under its name. */
+.ps__ctl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px clamp(16px, 1.53vw, 22px);
+}
+.ps__switch {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  gap: 4px;
+}
+.ps__switch > span {
+  color: var(--stone);
+  font-size: 14px;
+  line-height: 1.3;
+}
+.ps__switch > div {
+  display: flex;
+  border: 1.5px solid var(--ivory);
+}
+.ps__switch a,
+.ps__switch button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 44px;
+  height: 47px;
+  padding: 0 14px;
+  font-size: 16px;
+  font-weight: 600;
+  transition: background-color .2s;
+}
+.ps__switch [aria-pressed="true"] {
+  background: var(--ivory);
+  color: var(--onyx);
+}
+.ps__floors { position: relative; }
+.ps__switch .ps__floors button {
+  padding: 0;
+  font: 500 22px/1 var(--serif);
+  font-variant-numeric: lining-nums;
+}
+/* Their ring lies inside them: outside, the next button would cover it, and
+   a phone's strip clip it. */
+.ps__switch :focus-visible { outline-offset: -6px; }
+.ps__switch [aria-pressed="true"]:focus-visible { outline-color: var(--onyx); }
+/* Their names beside them where the bar has the room. */
+@media (min-width: 1440px), (min-width: 901px) and (max-width: 1239px) {
+  .ps__switch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .ps__switch .ps__floors button { min-width: 48px; }
+}
+/* The side has room for the table's four columns and, on Windows, its
+   scrollbar's 15–17 px. */
+.ps__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 500px;
   grid-template-rows: minmax(0, 1fr);
   min-height: 0;
 }
-/* The plan, and its drawing to the area's edges, never past them. */
+/* A tablet on its side, or a smaller window: the switches in a row of their
+   own, and more of the width for the sheet, the table in its narrow form
+   (below). */
+@media (min-width: 901px) and (max-width: 1239px) {
+  .ps__ctl { flex-basis: 100%; }
+  .ps__body { grid-template-columns: minmax(0, 1fr) 372px; }
+}
+/* The sheet to its area's edges, light in both themes, on the tone of the
+   paper Golden Residence's are drawn on, so that no edge of it shows; and
+   the plan's line under it. */
 .ps__plan {
-  position: relative;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
-  padding: 18px 24px 12px;
+  border-right: 1px solid var(--hair);
+  background: #F5F4ED;
+  color: var(--ivory);
+}
+.ps__plan .ground { fill: none; }
+.ps__sheet {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.ps__sheet > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  overflow: clip;
 }
-.ps__plan > svg {
+/* In one row, low: a fitted sheet has no apartment there. */
+.ps__zoom {
   position: absolute;
-  inset: 18px 24px 12px;
-  width: calc(100% - 48px);
-  height: calc(100% - 30px);
-  overflow: visible;
+  right: 14px;
+  bottom: 12px;
+  display: flex;
+  border: 1.5px solid var(--ivory);
+  background: var(--card);
 }
-/* The unit pointed at, top left over the plan. */
-.ps__inspect {
-  position: absolute;
-  top: 18px;
-  left: 24px;
-  z-index: 2;
-  min-width: 220px;
-  padding: 14px 16px;
-  border: 1px solid var(--hair);
-  background: rgba(14, 13, 11, .92);
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(6px);
-  transition: opacity .18s, transform .25s var(--e-out);
+.ps__zoom button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-width: 56px;
+  height: 52px;
+  font-size: 16px;
+  font-weight: 600;
+  transition: background-color .2s;
 }
-.ps__inspect[data-on] {
-  opacity: 1;
-  transform: none;
+.ps__zoom button + button { border-left: 1px solid var(--hair); }
+.ps__zoom button:last-child { padding: 0 18px; }
+.ps__zoom [aria-disabled="true"] {
+  color: color-mix(in srgb, var(--ivory) 36%, transparent);
+  cursor: default;
 }
-.ps__inspect .serif {
-  font-size: 30px;
-  line-height: 1;
+.ps__zoom :focus-visible { outline-offset: -6px; }
+.ps__note {
+  padding: 12px 24px;
+  border-top: 1px solid var(--hair);
+  font-size: 16px;
+  line-height: 1.5;
 }
-.ps__inspect dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 14px;
-  margin-top: 10px;
-  font-size: 13px;
+/* A floor with no drawing: its line, and the side under it, its rows no
+   longer than an eye follows. */
+.ps__body--bare { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+.ps__body--bare .ps__plan {
+  border-right: 0;
+  border-bottom: 1px solid var(--hair);
+  background: none;
 }
-.ps__inspect dt { color: var(--stone); }
-/* The side column: the counts, the key, the table, the hint. */
+.ps__body--bare .ps__note { border-top: 0; }
+@media (min-width: 901px) {
+  .ps__body--bare .ps__note,
+  .ps__body--bare .ps__scroll { padding-inline: max(20px, calc((100% - 680px) / 2)); }
+}
+/* The side: the key, the counts and the table scroll as one, so that a short
+   screen still has room for rows; what the digits are stays under them. */
 .ps__side {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-left: 1px solid var(--hair-2);
-  background: var(--umber-2);
 }
-.ps__counts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 12px;
-  padding: 16px 22px;
-  border-bottom: 1px solid var(--hair-2);
-}
-.ps__counts .st { color: var(--ivory-2); }
-/* The key to the patterns (spec §7.6): on one line in the 400 px column
-   (about 332 px of it), so the table below keeps its twelve rows on a 900 px
-   screen; a wider face wraps it rather than run past the column. */
-.ps__legend {
-  justify-content: space-between;
-  gap: 8px 6px;
-  padding: 10px 22px;
-  border-bottom: 1px solid var(--hair-2);
-}
-.ps__legend .st {
-  gap: 6px;
-  color: var(--stone);
-  font-size: 12px;
-}
-/* The counts, the key and the table: the table scrolls alone from 901 px,
-   the three together on a phone, the hint under them (ruling C8.4). */
 .ps__scroll {
-  display: flex;
-  flex-direction: column;
   flex: 1;
   min-height: 0;
-}
-.ps__list {
-  flex: 1;
+  padding: 18px 20px 0;
   overflow: auto;
   overscroll-behavior: contain;
 }
+.ps__legend {
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+.ps__legend .st {
+  gap: 7px;
+  font-size: 14px;
+}
+/* Each count on its status's tint (status.css), its number over its word. */
+.ps__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 6px;
+}
+.ps__counts li {
+  flex: 1 1 88px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.ps__counts b {
+  display: block;
+  margin-bottom: 5px;
+  font: 600 30px/1 var(--serif);
+  font-variant-numeric: lining-nums;
+}
+.ps__foot {
+  flex: none;
+  padding: 14px 20px 16px;
+  border-top: 1px solid var(--hair);
+  color: var(--ivory-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.ps__foot b {
+  color: var(--ivory);
+  font-weight: 600;
+}
+/* The tables: the list's, and the floor view's, larger (after it). */
 .utable {
   width: 100%;
   border-collapse: collapse;
@@ -788,19 +874,26 @@
   font-weight: 600;
 }
 .utable tr.is-sold td:not(.cst) { color: var(--ivory-3); }
-.ps__hint {
-  flex: none;
-  padding: 12px 22px;
-  border-top: 1px solid var(--hair-2);
-  color: var(--stone);
-  font-size: 12px;
+.ps .utable { font-size: 16.5px; }
+.ps .utable th {
+  padding: 14px 7px;
+  border-bottom: 1.5px solid var(--ivory);
+  background: var(--onyx);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  line-height: 1.35;
+  text-transform: uppercase;
 }
-.ps__hint .tri {
-  display: inline-block;
-  width: .7em;
-  height: .56em;
-  vertical-align: .02em;
+.ps .utable td {
+  padding: 13px 7px;
+  border-bottom-color: var(--hair);
 }
+.ps .utable .uid { font-weight: 700; }
+/* A status the rules do not know is the sheet's own text, of any length. */
+.ps .utable .st { white-space: normal; }
+.ps .utable tr.row.is-hot { background: var(--card); }
+
 /* ---------- the list (spec §7.8; extract §4.26) ---------- */
 /* The filters in a ruled bar, the meta at its end; the table in a box of its
    own that scrolls, its head sticking on onyx; the footnote under it
@@ -979,6 +1072,7 @@
   overflow: auto;
 }
 .up__id { font: 500 clamp(48px, 4.4vw, 72px)/.9 var(--serif); }
+.up__id em { color: var(--brass-l); }
 .up__sub {
   display: flex;
   flex-wrap: wrap;
@@ -1056,10 +1150,24 @@
   height: 44px;
   transition: color .2s;
 }
+/* Its ×, two hairlines. */
 .up__close i {
+  position: relative;
   width: 18px;
   height: 18px;
 }
+.up__close i::before,
+.up__close i::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -2px;
+  left: -2px;
+  height: 1px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.up__close i::after { transform: rotate(-45deg); }
 
 /* A deep link's landing (spec §7.10 with §1.9, §14.1): the header keeps its
    EU row in view over the explorer (src/styles/shell.css), and the dialogs
@@ -1102,6 +1210,9 @@
   .seg button:not([aria-pressed="true"]):hover { color: var(--ivory); }
   .step button:hover:not(:disabled) { background: rgba(184, 149, 74, .12); }
   .ps__close:hover,
+  .ps__switch a:hover,
+  .ps__switch button:not([aria-pressed="true"]):hover,
+  .ps__zoom button:not([aria-disabled="true"]):hover { background: var(--umber-2); }
   .up__close:hover,
   .up__nav button:hover { color: var(--brass-l); }
   .bp__back:hover .arr { transform: translateX(-4px); }
@@ -1256,69 +1367,85 @@
   .sheet { display: none !important; }
 }
 
-/* ---------- phones: the stage, the unit panel, a block page's head ---------- */
-/* The stage's bar on two rows, the close as its × alone (its words kept for
-   assistive technology); the plan over the side column, with no inspector.
-   The unit panel in one column, its plan over its details. */
+/* ---------- phones: the floor view, the unit panel, a block page's head ---------- */
+/* The floor view scrolls as one under „Към сградата“, which stays at the top,
+   the screen's width: the title, the switches, the sheet from edge to edge,
+   its zoom in a row under it, and the table. The unit panel in one column,
+   its plan over its details. */
 @media (max-width: 900px) {
-  .ps__bar {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 10px;
-    padding: 12px 16px;
-  }
-  /* The block switch and the stepper wrap rather than run past the screen
-     (a reader's text spacing). */
-  .ps__mid {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 10px;
-    row-gap: 8px;
-  }
-  .ps__close {
-    justify-content: center;
-    width: 44px;
-  }
-  .ps__close span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-  }
-  .ps__body {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(250px, calc(var(--screen-h) * .44)) minmax(0, 1fr);
-  }
-  .ps__plan { padding: 10px 12px; }
-  .ps__plan > svg {
-    inset: 10px 12px;
-    width: calc(100% - 24px);
-    height: calc(100% - 20px);
-  }
-  .ps__inspect { display: none; }
-  /* Under the plan, the counts, the key and the table scroll as one, the
-     table's head sticking to their top, and the hint stays under them in
-     view (ruling C8.4): the counts and the key leave a phone too little
-     room for a table that scrolls on its own. */
-  .ps__side {
-    border-top: 1px solid var(--brass);
-    border-left: 0;
-  }
-  .ps__scroll {
-    overflow: auto;
+  .ps {
+    display: block;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overflow: hidden auto;
     overscroll-behavior: contain;
+    scroll-padding-top: 62px;
   }
-  .ps__list {
-    flex: none;
+  .ps__bar { display: contents; }
+  .ps__close {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    width: 100%;
+    min-height: 54px;
+    padding: 0 16px;
+    border-width: 0 0 1px;
+    border-color: var(--hair);
+    background: var(--card);
+  }
+  .ps__close:focus-visible { outline-offset: -5px; }
+  .ps__id { padding: 14px 16px 0; }
+  .ps__title { font-size: 34px; }
+  .ps__ctl { padding: 12px 16px 16px; }
+  .ps__switch {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .ps__switch a,
+  .ps__switch button { flex: 1 0 auto; }
+  /* The floors scroll sideways where they do not fit, an end with more of
+     them past it fading (data-more, PlanStage.jsx). */
+  .ps__floors {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .ps__floors[data-more="after"] { mask-image: linear-gradient(to left, transparent, #000 28px); }
+  .ps__floors[data-more="before"] { mask-image: linear-gradient(to right, transparent, #000 28px); }
+  .ps__floors[data-more="before after"] { mask-image: linear-gradient(to right, transparent, #000 28px calc(100% - 28px), transparent); }
+  .ps__body { display: block; }
+  .ps__plan {
+    border: solid var(--hair);
+    border-width: 1px 0;
+  }
+  .ps__sheet > svg {
+    position: static;
+    display: block;
+    height: auto;
+    min-height: min(260px, calc(var(--screen-h) * .6));
+    max-height: calc(var(--screen-h) * .7);
+    aspect-ratio: var(--sheet);
+  }
+  .ps__zoom {
+    position: static;
+    border: 0;
+    border-top: 1px solid var(--hair);
+  }
+  .ps__zoom button { min-width: 64px; }
+  .ps__zoom button:last-child {
+    flex: 0 1 320px;
+    border-right: 1px solid var(--hair);
+  }
+  .ps__note { padding: 12px 16px; }
+  .ps__scroll {
+    padding: 16px 16px 0;
     overflow: visible;
   }
   .ps__legend {
     justify-content: flex-start;
-    gap: 8px 16px;
+    gap: 6px 18px;
   }
+  .ps .utable th { top: 54px; }
+  .ps__foot { padding: 16px 16px 24px; }
   .up__box {
     grid-template-columns: 1fr;
     grid-template-rows: calc(var(--screen-h) * .38) minmax(0, 1fr);
@@ -1386,59 +1513,68 @@
   }
 }
 
-/* Under 375 px the stage's table takes its cells closer, 12 px at its edges,
-   so its four columns fit a 320 or a 360 px screen (spec §11). */
-@media (max-width: 374px) {
-  .ps .utable td,
-  .ps .utable th {
-    padding-right: 5px;
-    padding-left: 5px;
+/* A small phone, and the floor view's 372 px side: the table's four columns,
+   at 14 px or more, are wider than that. Each row goes in two lines, its
+   number and its status over its type and its area, whose word the head no
+   longer says. The key and four counts go two by two. */
+@media (max-width: 560px), (min-width: 901px) and (max-width: 1239px) {
+  .ps__legend {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: 6px 28px;
   }
-  .ps .utable td:first-child,
-  .ps .utable th:first-child { padding-left: 12px; }
-  .ps .utable td:last-child,
-  .ps .utable th:last-child { padding-right: 12px; }
+  .ps__counts { gap: 6px; }
+  .ps__counts li {
+    flex-basis: 80px;
+    padding: 10px 6px;
+    font-size: 14px;
+  }
+  .ps__counts li:first-child:nth-last-child(4),
+  .ps__counts li:first-child:nth-last-child(4) ~ li { flex-basis: 40%; }
+  .ps .utable,
+  .ps .utable tbody { display: block; }
+  .ps .utable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .ps .utable tr.row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--hair);
+  }
+  .ps .utable td {
+    padding: 0;
+    border: 0;
+  }
+  .ps .utable .uid { font-size: 20px; }
+  .ps .utable .cst { grid-area: 1 / 2; }
+  .ps .utable .car,
+  .ps .utable .cst { justify-self: end; }
+  .ps .utable .car::before {
+    content: 'Обща площ ';
+    color: var(--stone);
+  }
 }
 
-/* Under 360 px (spec §11: 320 px holds): the stage's bar keeps its block
-   switch and its stepper on one row; the sheet's „Отворете плана“ takes its
-   label on two lines beside the stepper; and the two ways in take a smaller
-   step, as the opening's names do (ruling C4.1), so with a reader's text
-   spacing neither they nor the lead run past the section's clip. */
+/* The block switch over the floors: its buttons say „Блок“ themselves, and
+   the sheet comes that much higher. */
+@media (max-width: 560px) {
+  .ps__switch:first-child > span { display: none; }
+}
+
+/* Under 360 px (spec §11: 320 px holds): the sheet's „Отворете плана“ takes
+   its label on two lines beside the stepper, and the two ways in take a
+   smaller step, as the opening's names do (ruling C4.1), so with a reader's
+   text spacing neither they nor the lead run past the section's clip. */
 @media (max-width: 359px) {
-  .ps__bar {
-    padding-right: 12px;
-    padding-left: 12px;
-  }
-  .ps__mid { gap: 8px; }
-  .ps__step output { min-width: 56px; }
   .sheet__open { padding-inline: 12px; }
   .toggle { column-gap: 24px; }
   .toggle button { font-size: 24px; }
-}
-
-/* FR8 (M3 §11; WCAG 1.4.12): with a reader's text spacing on a phone of
-   360 × 640 or smaller, the stage's bar takes a row more and its hint grows,
-   and the plan's 250 px floor left the side column (the counts, the key, the
-   table) no height. There, and only with that spacing, the plan gives way:
-   a third of the body at most, the side column the rest, at least the
-   height it has without the spacing (at 320 × 568, 200 px against 184; it
-   was two fifths until the header lost its EU row and the stage grew 36 px,
-   which left the column 4 px short).
-   - The spacing shows in the body's line height: a reader's sets every line
-     height to 1.5, important, so 1lh leaves the 1.6em the body declares (the
-     page's, which it inherits anyway) and --spaced grows from 0 past any
-     screen. A difference under .03em is rounding, not spacing.
-   - At the site's own spacing --spaced is 0, and the rows are everyone
-     else's: the plan's max(250 px, .44 of the screen), the side column the
-     rest. A browser without lh keeps those too. */
-@supports (height: 1lh) {
-  @media (max-width: 360px) and (max-height: 640px) {
-    .ps__body {
-      --spaced: calc(max(0px, 1.57em - 1lh, 1lh - 1.63em) * 100000);
-      --plan-h: max(250px, calc(var(--screen-h) * .44));
-      line-height: 1.6;
-      grid-template-rows: minmax(max(0px, 250px - var(--spaced)), min(var(--plan-h), max(33.333%, var(--plan-h) - var(--spaced)))) minmax(0, 1fr);
-    }
-  }
 }

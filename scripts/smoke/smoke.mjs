@@ -97,12 +97,11 @@
 //     section's clip would cut it (the page's width cannot tell: the clip
 //     keeps it at the screen's), outside a box that scrolls sideways;
 //   - deep link at 320×568 and at 390×844, as it lands and then with
-//     TEXT_SPACING: the plan stage, its close and its stepper's ▲ and ▼
-//     wholly within the screen (spec §11, WCAG 1.4.10 and 1.4.12: the stage
-//     is fixed and the page locked, so nothing past the edge can be reached);
-//     and on a screen of 360×640 or smaller, the stage's side column (the
-//     counts, the key, the table) at least as tall with the spacing as
-//     without it (FR8, M3 §11).
+//     TEXT_SPACING: the floor view, its „Към сградата“, its block switch, its
+//     zoom and all its text within the screen's width, but for the floors'
+//     buttons, which scroll sideways (spec §11, WCAG 1.4.10 and 1.4.12: the
+//     view is fixed and the page locked, so nothing past the edge can be
+//     reached).
 // Then Многофамилна's (M3 §12), the same steps on its building
 // (/projects/mnogofamilna-sgrada, MN_EXPLORER): the mouse over Б-9; Tab to
 // the first rail, А-10, then ↓ to А-9 and → to Б-9, each rail's panel
@@ -1264,20 +1263,20 @@ function textPastScreen(selector) {
   return past
 }
 
-// In the page: what of the plan stage lies past the screen's edges: the
-// stage itself, its close, its stepper's ▲ and ▼.
+// In the page: what of the floor view lies past the screen's edges: the view
+// itself, its „Към сградата“, its block switch, its zoom.
 function stagePastScreen() {
   const stage = document.querySelector('.ps')
-  if (!stage) return ['no plan stage in the page']
+  if (!stage) return ['no floor view in the page']
   const screen = document.documentElement.clientWidth
-  const [up, down] = stage.querySelectorAll('.ps__step button')
   const past = []
-  for (const [name, element] of [['the stage', stage], ['its close', stage.querySelector('.ps__close')], ['its ▲', up], ['its ▼', down]]) {
-    if (!element) {
-      past.push(`no ${name} in the stage`)
-      continue
-    }
+  for (const [name, selector, count] of [['„Към сградата“', '.ps__close', 1], ['the block switch', '.ps__blocks > *', 2], ['the zoom', '.ps__zoom button', 3]]) {
+    const found = stage.querySelectorAll(selector).length
+    if (found !== count) past.push(`${name} has ${found} controls (${selector}), not ${count}`)
+  }
+  for (const element of [stage, ...stage.querySelectorAll('.ps__close, .ps__blocks > *, .ps__zoom button')]) {
     const { left, right } = element.getBoundingClientRect()
+    const name = element === stage ? 'the floor view' : `„${element.getAttribute('aria-label') ?? element.textContent.trim()}“`
     if (left < -0.5 || right > screen + 0.5) past.push(`${name} spans ${Math.round(left)}–${Math.round(right)} on a ${screen} px screen`)
   }
   return past
@@ -1292,14 +1291,8 @@ async function explorerSpaced(page, problems) {
   for (const text of await page.evaluate(textPastScreen, '#explorer')) problems.push(`with text spacing, ${text} runs past the screen's edge`)
 }
 
-// In the page: the height of the stage's side column (the counts, the key,
-// the table and the hint), or null where the stage has none, which the step
-// reports rather than measure nothing.
-const sideHeight = () => document.querySelector('.ps__side')?.getBoundingClientRect().height ?? null
-
-// A deep link on a phone: the stage as it lands, then with text spacing,
-// within the screen. On a screen of 360×640 or smaller, the side column must
-// keep its height with the spacing (FR8, M3 §11: the plan gives way).
+// A deep link on a phone: the floor view as it lands, then with text spacing,
+// its controls and its text within the screen.
 async function explorerStageNarrow(page, problems, explorer) {
   const dialog = titleOf(explorer.deepLink.floor)
   if (!(await dialogOpens(page, dialog, 10000))) {
@@ -1309,17 +1302,11 @@ async function explorerStageNarrow(page, problems, explorer) {
   // The stage's opening.
   await delay(1200)
   for (const problem of await page.evaluate(stagePastScreen)) problems.push(problem)
-  const side = await page.evaluate(sideHeight)
+  for (const text of await page.evaluate(textPastScreen, '.ps')) problems.push(`in the floor view, ${text} runs past the screen's edge`)
   await page.addStyleTag({ content: TEXT_SPACING })
   await delay(300)
   for (const problem of await page.evaluate(stagePastScreen)) problems.push(`with text spacing, ${problem}`)
-  const { width, height } = page.viewport()
-  const spaced = await page.evaluate(sideHeight)
-  if (side === null || spaced === null) {
-    problems.push('the stage has no side column (.ps__side) to measure')
-  } else if (width <= 360 && height <= 640 && spaced < side - 1) {
-    problems.push(`with text spacing, the stage's side column is ${Math.round(spaced)} px tall, against ${Math.round(side)} px without it`)
-  }
+  for (const text of await page.evaluate(textPastScreen, '.ps')) problems.push(`in the floor view, with text spacing, ${text} runs past the screen's edge`)
 }
 
 // In the page: the centre of the board's Golden Residence square `label`,

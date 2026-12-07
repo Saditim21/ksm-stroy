@@ -17,9 +17,10 @@
 //   Residence's „501“, Многофамилна's „101“, PlanSvg.jsx);
 // - `floorMeta(floor)`, the project's word on a floor, or null (the кота its
 //   drawings give, the attic; FloorMeta, FloorFacts.jsx);
-// - `floorWord(floor)`, the word after the floor's number where one
-//   apartment is named, or null, or undefined where the project has none
-//   (Многофамилна's attic, „етаж 10, тавански“; UnitPanel.jsx);
+// - `floorWord(floor)`, the word after the floor's number in the floor view
+//   and where one apartment is named, or null, or undefined where the project
+//   has none (Многофамилна's attic, „етаж 10, тавански“; PlanStage.jsx,
+//   UnitPanel.jsx);
 // - `own`, the plans of the apartments production has a plan of their own
 //   for, an image by the unit's label (Многофамилна's; the unit panel's
 //   switch, UnitPanel.jsx), or undefined;

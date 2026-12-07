@@ -140,7 +140,7 @@ describe('the plan stage and the unit panel (spec §2.2, §7.4, §7.6, §7.7)', 
   // Spec §2.2's layers, over the header (40) and the sheet (45), under the
   // menu (60).
   it('stacks the stage at 50, the morph’s plan at 51 and the unit panel at 52, fixed over the screen', () => {
-    expect(declaredFor('.ps')).toMatchObject({ position: 'fixed', inset: '0', 'z-index': '50', background: 'var(--umber)' })
+    expect(declaredFor('.ps')).toMatchObject({ position: 'fixed', inset: '0', 'z-index': '50', background: 'var(--onyx)' })
     expect(declaredFor('.ps__ghost')).toMatchObject({ position: 'fixed', 'z-index': '51', 'pointer-events': 'none', 'transform-origin': '0 0' })
     expect(declaredFor('.up')).toMatchObject({ position: 'fixed', inset: '0', 'z-index': '52', background: 'rgba(8, 7, 6, .72)' })
   })
@@ -151,18 +151,6 @@ describe('the plan stage and the unit panel (spec §2.2, §7.4, §7.6, §7.7)', 
   it('leaves the EU row its 36 px on a deep link’s landing', () => {
     expect(declaredFor(':root[data-eu-hold] .ps').top).toBe('var(--eu-h)')
     expect(declaredFor(':root[data-eu-hold] .up').top).toBe('var(--eu-h)')
-  })
-
-  it('splits the stage’s body into the plan and a side column of 320–400 px on umber-2', () => {
-    expect(declaredFor('.ps__body')['grid-template-columns']).toBe('minmax(0, 1fr) minmax(320px, 400px)')
-    expect(declaredFor('.ps__side').background).toBe('var(--umber-2)')
-    expect(declaredFor('.ps__bar')).toMatchObject({ 'grid-template-columns': '1fr auto 1fr', background: 'var(--onyx)' })
-  })
-
-  // Extract §8.3.4: the concept's drawing spills over the bar. The plan's
-  // area clips it.
-  it('clips the plan’s drawing to its area', () => {
-    expect(declaredFor('.ps__plan').overflow).toBe('clip')
   })
 
   // Ruling F9: a row takes the ground's ring, 2 px inside itself, so the
@@ -211,85 +199,115 @@ describe('the plan stage and the unit panel (spec §2.2, §7.4, §7.6, §7.7)', 
     expect(declaredFor('.up__box')).toMatchObject({ width: 'min(1120px, calc(100% - 32px))', height: 'min(680px, calc(100% - 48px))', 'grid-template-columns': '1fr 1fr' })
   })
 
-  it('stacks both on a phone: the stage’s bar on two rows, its plan over the side column; the unit panel in one column', () => {
-    expect(declaredFor('.ps__bar', [PHONE])['grid-template-columns']).toBe('minmax(0, 1fr) auto')
-    expect(declaredFor('.ps__body', [PHONE])['grid-template-columns']).toBe('minmax(0, 1fr)')
-    expect(declaredFor('.ps__inspect', [PHONE]).display).toBe('none')
+  it('sets the unit panel in one column on a phone', () => {
     expect(declaredFor('.up__box', [PHONE])['grid-template-columns']).toBe('1fr')
   })
 
   // Spec §11, WCAG 1.4.10 and 1.4.12: down to 320 px, and with a reader's
   // text spacing, the stage and the sheet stay within the screen, their
-  // close and stepper whole. An `auto` column takes its content's widest
-  // line: the table's nowrap cells, the sheet's action row. Columns of
-  // minmax(0, 1fr) take the screen's width instead; the block switch and the
-  // stepper wrap rather than run past it, and the ×'s 44 px never shrink.
+  // controls whole. An `auto` column takes its content's widest line: the
+  // table's nowrap cells, the sheet's action row. Columns of minmax(0, 1fr)
+  // take the screen's width instead; the stage's bar and its switches wrap
+  // rather than run past it, and the ×'s 44 px never shrink.
   it('keeps the stage and the sheet within the screen, their columns no wider than it', () => {
     expect(declaredFor('.ps')['grid-template-columns']).toBe('minmax(0, 1fr)')
-    expect(declaredFor('.ps__mid', [PHONE])).toMatchObject({ 'flex-wrap': 'wrap', 'row-gap': '8px' })
+    for (const selector of ['.ps__bar', '.ps__ctl']) expect(declaredFor(selector), selector).toMatchObject({ display: 'flex', 'flex-wrap': 'wrap' })
     expect(declaredFor('.sheet', [PHONE])['grid-template-columns']).toBe('minmax(0, 1fr)')
     expect(declaredFor('.sheet__act', [PHONE])['grid-template-columns']).toBe('minmax(0, 1fr) auto')
     expect(declaredFor('.sheet__x', [PHONE]).flex).toBe('none')
   })
 
-  // Under 375 px the stage's table takes its cells closer, so its four
-  // columns fit a 320 or a 360 px screen (12 px at its edges); under 360 px
-  // the bar keeps its block switch and its stepper on one row, and the
-  // sheet's „Отворете плана“ takes its label on two lines beside the stepper.
-  it('sets the stage’s table and bar closer on a small phone, and the sheet’s button', () => {
-    const SMALL = '@media (max-width: 374px)'
-    const NARROW = '@media (max-width: 359px)'
-    expect(declaredFor('.ps .utable td', [SMALL])).toEqual({ 'padding-right': '5px', 'padding-left': '5px' })
-    expect(declaredFor('.ps .utable td:first-child', [SMALL])).toEqual({ 'padding-left': '12px' })
-    expect(declaredFor('.ps .utable th:last-child', [SMALL])).toEqual({ 'padding-right': '12px' })
-    expect(declaredFor('.ps__bar', [NARROW])).toEqual({ 'padding-right': '12px', 'padding-left': '12px' })
-    expect(declaredFor('.ps__mid', [NARROW])).toEqual({ gap: '8px' })
-    expect(declaredFor('.ps__step output', [NARROW])).toEqual({ 'min-width': '56px' })
-    expect(declaredFor('.sheet__open', [NARROW])).toEqual({ 'padding-inline': '12px' })
-  })
-
-  // FR8 (M3 §11): with a reader's text spacing (WCAG 1.4.12) on a phone of
-  // 360 × 640 or smaller, the stage's bar takes a row more and its hint
-  // grows, and the plan's 250 px floor left the side column (the counts, the
-  // key, the table) no height. There, and only with that spacing, the plan
-  // gives way: a third of the body at most, the side column the rest (two
-  // fifths until the header lost its EU row, 2026-11-19: with the stage
-  // 36 px taller the column, which takes the whole gain without the
-  // spacing, came out 4 px short with it at 320 × 568, 180 px against 184,
-  // and 3 px at 340 × 600; with a third, 200 against 184 and 221 against
-  // 202, measured in Chrome). The
-  // spacing shows in the body's own line height: a reader's sets every line
-  // height to 1.5, important, so the body's 1lh leaves the 1.6em it declares
-  // and --spaced grows from 0 past any screen. At the site's own spacing
-  // --spaced is 0, and the rows are everyone else's: the plan's max(250 px,
-  // .44 of the screen), the side column the rest.
-  it('gives the side column the room a reader’s text spacing takes, on a phone of 360 × 640 or smaller, and only then (FR8)', () => {
-    const SPACED = ['@supports (height: 1lh)', '@media (max-width: 360px) and (max-height: 640px)']
-    expect(declaredFor('.ps__body', [PHONE])['grid-template-rows']).toBe('minmax(250px, calc(var(--screen-h) * .44)) minmax(0, 1fr)')
-    expect(declaredFor('.ps__body', SPACED)).toEqual({
-      '--spaced': 'calc(max(0px, 1.57em - 1lh, 1lh - 1.63em) * 100000)',
-      '--plan-h': 'max(250px, calc(var(--screen-h) * .44))',
-      'line-height': '1.6',
-      'grid-template-rows': 'minmax(max(0px, 250px - var(--spaced)), min(var(--plan-h), max(33.333%, var(--plan-h) - var(--spaced)))) minmax(0, 1fr)',
-    })
-    // The line height the body declares is the one it inherits, the page's
-    // (the stage is a portal at the foot of <body>): at the site's own
-    // spacing nothing in the stage reads differently.
-    const page = rulesOf('src/index.css').filter((rule) => rule.selectors.includes('body') && valueOf(rule, 'line-height'))
-    expect(page.map((rule) => valueOf(rule, 'line-height'))).toEqual(['1.6'])
+  // Under 360 px the sheet's „Отворете плана“ takes its label on two lines
+  // beside the stepper.
+  it('sets the sheet’s button closer on a small phone', () => {
+    expect(declaredFor('.sheet__open', ['@media (max-width: 359px)'])).toEqual({ 'padding-inline': '12px' })
   })
 })
 
-// Ruling C8.4: on a phone the counts, the key and the table scroll together,
-// and the hint stays under them in view; the side column itself never
-// scrolls. From 901 px the table scrolls alone, as before.
-it('scrolls the stage’s counts, key and table together on a phone, the hint pinned under them', () => {
-  expect(declaredFor('.ps__scroll')).toMatchObject({ display: 'flex', 'flex-direction': 'column', flex: '1', 'min-height': '0' })
-  expect(declaredFor('.ps__list')).toMatchObject({ flex: '1', overflow: 'auto' })
-  expect(declaredFor('.ps__scroll', [PHONE])).toMatchObject({ overflow: 'auto', 'overscroll-behavior': 'contain' })
-  expect(declaredFor('.ps__list', [PHONE])).toMatchObject({ flex: 'none', overflow: 'visible' })
-  expect(declaredFor('.ps__side', [PHONE]).overflow).toBeUndefined()
-  expect(declaredFor('.ps__hint').flex).toBe('none')
+// Client feedback §5.4: the floor view, for readers who are often older.
+describe('the floor view', () => {
+  const ofView = rules.filter((rule) => rule.selectors.some((selector) => /\.ps(?!__ghost)(__|[\s>]|$)/.test(selector)))
+
+  // A laptop's side column has room for the table's four columns and a
+  // classic scrollbar (Windows); a smaller window's gives the sheet more of
+  // the width, and its switches a row of their own.
+  const SMALLER = '@media (min-width: 901px) and (max-width: 1239px)'
+  it('splits into the sheet and a side column of 500 px, 372 px up to 1239 px; with no drawing the side spans the width', () => {
+    expect(declaredFor('.ps__body')['grid-template-columns']).toBe('minmax(0, 1fr) 500px')
+    expect(declaredFor('.ps__body', [SMALLER])['grid-template-columns']).toBe('minmax(0, 1fr) 372px')
+    expect(declaredFor('.ps__ctl', [SMALLER])['flex-basis']).toBe('100%')
+    expect(declaredFor('.ps__body--bare')['grid-template']).toBe('auto minmax(0, 1fr) / minmax(0, 1fr)')
+  })
+
+  // The paper every Golden Residence sheet is drawn on: around it, another
+  // tone would show the sheet's edge.
+  it('lies the sheet on its own paper’s tone', () => {
+    expect(declaredFor('.ps__plan').background).toBe('#F5F4ED')
+    expect(declaredFor('.ps__plan .ground').fill).toBe('none')
+  })
+
+  // A column would lie over an apartment on a smaller plan; under the lowest
+  // apartment every sheet has the room for a row.
+  it('sets the zoom in one row, „Целият план“ in words', () => {
+    expect(declaredFor('.ps__zoom')).toMatchObject({ position: 'absolute', display: 'flex' })
+    expect(declaredFor('.ps__zoom', [PHONE]).position).toBe('static')
+    expect(rules.filter((rule) => rule.selectors.includes('.ps__zoom span'))).toEqual([])
+  })
+
+  // What holds a plan clips it (extract §8.3.4): the plan's own box does.
+  it('clips the sheet to its area', () => {
+    expect(declaredFor('.ps__sheet > svg')).toMatchObject({ width: '100%', overflow: 'hidden' })
+  })
+
+  it('sets nothing under 14 px', () => {
+    const sizes = ofView.flatMap(({ selector, declarations }) => declarations
+      .filter(({ prop }) => prop === 'font-size' || prop === 'font')
+      .map(({ value }) => [selector, Number(/(\d+(?:\.\d+)?)px/.exec(value)?.[1])]))
+    expect(sizes.length).toBeGreaterThan(8)
+    for (const [selector, size] of sizes) expect(size, selector).toBeGreaterThanOrEqual(14)
+    // What it takes from elsewhere at 12 or 13 px.
+    for (const selector of ['.ps__legend .st', '.ps .utable', '.ps .utable th']) expect(declaredFor(selector)['font-size'], selector).toBeDefined()
+  })
+
+  // The table's scroll would leave a short screen few rows of its own.
+  it('scrolls the key, the counts and the table together, the foot pinned under them', () => {
+    expect(declaredFor('.ps__side')).toMatchObject({ display: 'flex', 'flex-direction': 'column', 'min-height': '0' })
+    expect(declaredFor('.ps__scroll')).toMatchObject({ flex: '1', 'min-height': '0', overflow: 'auto', 'overscroll-behavior': 'contain' })
+    expect(declaredFor('.ps__foot').flex).toBe('none')
+  })
+
+  it('scrolls as one on a phone, under „Към сградата“, and its floors sideways', () => {
+    expect(declaredFor('.ps', [PHONE])).toMatchObject({ display: 'block', overflow: 'hidden auto', 'overscroll-behavior': 'contain' })
+    expect(declaredFor('.ps__bar', [PHONE])).toEqual({ display: 'contents' })
+    expect(declaredFor('.ps__close', [PHONE])).toMatchObject({ position: 'sticky', top: '0', width: '100%' })
+    expect(declaredFor('.ps__scroll', [PHONE]).overflow).toBe('visible')
+    expect(declaredFor('.ps__floors', [PHONE])['overflow-x']).toBe('auto')
+    // An end with more floors past it fades: cut clean, it would look like
+    // the last of them.
+    for (const [more, side] of [['after', 'left'], ['before', 'right']]) {
+      expect(declaredFor(`.ps__floors[data-more="${more}"]`, [PHONE])['mask-image'], more).toBe(`linear-gradient(to ${side}, transparent, #000 28px)`)
+    }
+    expect(declaredFor('.ps__floors[data-more="before after"]', [PHONE])['mask-image']).toBe('linear-gradient(to right, transparent, #000 28px calc(100% - 28px), transparent)')
+    // The table's head stops under it, and so does what the keyboard reaches.
+    const under = Number.parseFloat(declaredFor('.ps__close', [PHONE])['min-height'])
+    expect(declaredFor('.ps .utable th', [PHONE]).top).toBe(`${under}px`)
+    expect(Number.parseFloat(declaredFor('.ps', [PHONE])['scroll-padding-top'])).toBeGreaterThan(under)
+  })
+
+  // One finger pans a zoomed sheet: there has to be a place left to scroll
+  // the view by, on a phone on its side too.
+  it('leaves a phone’s sheet at most .7 of the screen', () => {
+    expect(declaredFor('.ps__sheet > svg', [PHONE])).toMatchObject({ 'aspect-ratio': 'var(--sheet)', 'max-height': 'calc(var(--screen-h) * .7)' })
+  })
+
+  // Four columns at 14 px or more are wider than a small phone, and than the
+  // 372 px side.
+  it('lays a narrow table’s rows in two lines, the area with its word', () => {
+    const SMALL = ['@media (max-width: 560px), (min-width: 901px) and (max-width: 1239px)']
+    expect(declaredFor('.ps .utable tr.row', SMALL)).toMatchObject({ display: 'grid', 'grid-template-columns': 'minmax(0, 1fr) auto' })
+    expect(declaredFor('.ps .utable .cst', SMALL)['grid-area']).toBe('1 / 2')
+    expect(declaredFor('.ps .utable .car::before', SMALL).content).toBe("'Обща площ '")
+  })
 })
 
 describe('„Визуално“ and „По критерии“ (spec §7.8; extract §4.19)', () => {

@@ -174,21 +174,21 @@ it('?floor=Б-5 opens the dialog „Блок Б · Етаж 5“, its meta dated
   const stage = await screen.findByRole('dialog', { name: named('Блок Б · Етаж 5') }, { timeout: 15000 })
   const meta = text(stage.querySelector('.ps__meta'))
   expect(meta).toContain('по данни към 01.12.2025')
-  expect(meta).toBe('8 апартамента · 1 свободен · по данни към 01.12.2025')
+  expect(meta).toBe('8 апартамента: 1 свободен, 1 резервиран, 6 продадени · по данни към 01.12.2025')
   // Its drawing is Многофамилна's own line art.
   expect(stage.querySelector('.ps__plan image.drawing')).toHaveAttribute('href', '/img/mn-plan-line-2400.webp')
 }, 30000)
 
-// Spec M3 §6.4: floor 10 is the attic.
-it('?floor=А-10 says „тавански етаж“', async () => {
+// Spec M3 §6.4: floor 10 is the attic. It has no drawing and no outlines, and
+// the floor view opens all the same, with its line (client feedback §5.4).
+it('?floor=А-10 opens the attic, „тавански етаж“, on its table', async () => {
   renderSiteAt(`${PATH}?floor=${encodeURIComponent('А-10')}`)
 
-  const stage = await screen.findByRole('dialog', { name: named('Блок А · Етаж 10') }, { timeout: 15000 })
-  expect(text(stage.querySelector('.ps__meta'))).toBe('тавански етаж · 8 апартамента · 0 свободни · по данни към 01.12.2025')
-  // The attic has no drawing and no outlines, and the stage opens all the same.
-  expect(stage.querySelector('.ps__plan image.drawing')).toBeNull()
-  expect(stage.querySelectorAll('.ps__plan .u')).toHaveLength(0)
-  expect(within(stage).getAllByRole('row').length).toBeGreaterThan(8)
+  const stage = await screen.findByRole('dialog', { name: named('Блок А · Етаж 10 · тавански') }, { timeout: 15000 })
+  expect(text(stage.querySelector('.ps__meta'))).toBe('тавански етаж · 8 апартамента: 0 свободни, 8 продадени · по данни към 01.12.2025')
+  expect(text(stage.querySelector('.ps__plan'))).toBe('Планът на таванския етаж с площите на стаите предстои.')
+  expect(stage.querySelector('.plan')).toBeNull()
+  expect(within(stage).getAllByRole('row')).toHaveLength(1 + 8)
 }, 30000)
 
 // Spec M3 §6.4: a unit's deep link opens its panel; А-808 has a plan of its

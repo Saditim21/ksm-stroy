@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { goOffline, renderSiteAt } from '../../tests/contracts/site'
 import { presetInquiry, resetInquiry } from '../components/inquiry/inquiryStore'
@@ -50,10 +50,28 @@ describe('?floor and ?unit on a block page', () => {
     expect(within(stage).getByRole('group', { name: 'Блок' })).toBeInTheDocument()
   })
 
-  it('writes the floor ▲ steps to, bare, in place of the entry; a unit joins it; closing takes both away', async () => {
+  // Client feedback §5.4: the other block has a page of its own.
+  it('links the stage to the same floor on the other block’s page, and opens its own block in place', async () => {
+    renderSiteAt('/projects/golden-residence/block-a?floor=3')
+    const stage = await findStage('Блок А · Етаж 3')
+    expect(within(stage).getByRole('link', { name: named('Блок Б') })).toHaveAttribute('href', '/projects/golden-residence/block-b?floor=3')
+
+    // Block Б's floor, opened from block А's page.
+    cleanup()
+    renderSiteAt('/projects/golden-residence/block-a?floor=Б-3')
+    const other = await findStage('Блок Б · Етаж 3')
+    const entries = window.history.length
+    expect(within(other).queryByRole('link')).toBeNull()
+    fireEvent.click(within(other).getByRole('button', { name: named('Блок А') }))
+    expect(await findStage('Блок А · Етаж 3')).toBeInTheDocument()
+    expect(window.location.search).toBe('?floor=3')
+    expect(window.history.length).toBe(entries)
+  })
+
+  it('writes the floor its button opens, bare, in place of the entry; a unit joins it; closing takes both away', async () => {
     renderSiteAt('/projects/golden-residence/block-a?floor=3')
     const entries = window.history.length
-    fireEvent.click(within(await findStage('Блок А · Етаж 3')).getByRole('button', { name: 'По-горен етаж' }))
+    fireEvent.click(within(await findStage('Блок А · Етаж 3')).getByRole('button', { name: 'Етаж 4' }))
 
     const stage = await findStage('Блок А · Етаж 4')
     expect(window.location.search).toBe('?floor=4')

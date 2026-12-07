@@ -151,3 +151,12 @@ Corrections to the spec (§5.6.2):
   - LCP element: `img.lost__drawing` (`figure.lost__plan > div.lost__draw > picture > img`).
   - Files: a phone (Lighthouse's mobile run) loads `lost-plan-760.avif`, 35,121 B; a desktop at 1440 px too (the drawing is 605 px wide), 35,121 B AVIF (43,832 B WebP). The 1452 px rung (64,655 B AVIF, 87,360 B WebP) is for a screen that needs twice the pixels, a 390 px phone at 3x included.
   - Checked in 1440 px and 390 px screenshots: the outlines sit on the walls.
+
+## Task 9: the floor view
+
+- **The yellow outline (§5.7) needs no halo.** Checked on А-5 (506 and 512 reserved) at 1440 × 900, fitted, one press of „+“ in and at the closest, and on a 390 px phone, pinched: the 3 px amber line reads against the pastel rooms, the grey walls and the paper.
+- **Digits.** On the fitted А-5 at 1440 × 900 a room's digits are 5.2 px tall; one press of „+“ makes them 7.9, two 11.8, three 17.7. The line under the table says to press „+“.
+- **Lightness** (`lightness.mjs`, light theme, 390 and 1440): Golden Residence А-5 84.7 and 89.2 (20.6 and 19.5 before), Многофамилна Б-5 84.9 and 92.3, its attic 87.2 and 93.9.
+- **Многофамилна Б-5's line art zooms as smoothly as the rest** with Chrome's CPU throttled 4×: a press of „+“ shows within 8–28 ms. Its SVG filter costs one GPU task of 7.9 ms, against 0.8–1.5 ms on the plans without one. CPU throttling does not slow the GPU, so a weak one is untested.
+- **Room for the table.** The side is 500 px wide: the four columns at 16.5 px need 439 px, its padding 40 px and a Windows scrollbar 15–17 px. Puppeteer hides scrollbars unless `ignoreDefaultArgs: ['--hide-scrollbars']` is set, and with them hidden a side of 480 px looked right.
+- **First-load room** (`npm run check:dist`, B): `/` 10,095 (4,821 under its cap); `/projects/golden-residence` 5,607 (4,295 under its cap); Многофамилна's main page 4,964 and its block pages 5,214.

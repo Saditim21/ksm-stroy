@@ -26,8 +26,10 @@ import useExplorerState from './useExplorerState'
 //   to the opener. A floor opened from a mini plan's unit opens the unit panel
 //   once the plan has grown (820 ms, at once without motion; extract §4.23).
 //   Any other change of the floor, the block, the unit or the stage calls
-//   that unit off (ruling C8.2), so the stage's ▲▼, PageUp and PageDown and
-//   its block switch get the provider's setFloor and setBlock.
+//   that unit off (ruling C8.2), so the stage's floor buttons, PageUp and
+//   PageDown and its block switch get the provider's setFloor and setBlock,
+//   and its link to the other block's page callOff: while that page loads,
+//   the unit's own navigation would cancel the link's.
 // - openUnit keeps the element that opened the unit panel, for its close:
 //   the one it is given (a block's square, BlockGrid.jsx: Safari and Firefox
 //   on a Mac do not focus a button they click), else the focused element.
@@ -176,8 +178,9 @@ export function ExplorerProvider({ project, routeBlock = null, children }) {
     latest.current.openUnit(label)
   }, [])
 
-  // The address's closeStage, setFloor and setBlock, each calling off a unit
-  // still to open first.
+  // Calls off a unit still to open; the address's closeStage, setFloor and
+  // setBlock, each doing so first.
+  const callOff = useCallback(() => clearTimeout(unitTimer.current), [])
   const [closeStage, setFloor, setBlock] = useMemo(() => ['closeStage', 'setFloor', 'setBlock'].map((name) => (value) => {
     clearTimeout(unitTimer.current)
     latest.current[name](value)
@@ -202,6 +205,7 @@ export function ExplorerProvider({ project, routeBlock = null, children }) {
       {surfaces && arrived ? (
         <surfaces.ExplorerDialogs
           project={project}
+          routeBlock={routeBlock}
           dated={dated}
           model={model}
           state={state}
@@ -212,6 +216,7 @@ export function ExplorerProvider({ project, routeBlock = null, children }) {
           closeStage={closeStage}
           setFloor={setFloor}
           setBlock={setBlock}
+          callOff={callOff}
           focusRail={focusRail}
         />
       ) : null}

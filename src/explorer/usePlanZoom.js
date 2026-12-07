@@ -27,12 +27,14 @@ import { usePlanSize } from './planModes'
 // `resetKey` (the other block's) opens fitted again.
 //
 // PlanSvg takes `box` as its `viewBox`, and `svgRef` and `handlers` as they
-// are. `scale` is in CSS px to a drawing pixel.
+// are. `scale` is in CSS px to a drawing pixel. `fitted` and `closest` say
+// which steps would do nothing: where a plan can't zoom, both are true.
 const MAX_SCALE = 2
 const STEP = 1.5
 // For every 100 px the wheel turns.
 const WHEEL_STEP = 1.25
-// Times the fit: under it a plan looks fitted.
+// Times the fit: under it a plan looks fitted. A step in that is smaller than
+// this would not show either.
 const NEAR_FIT = 1.1
 
 // A view: `level` times the fit's size, its middle `x` across the fit's box
@@ -108,18 +110,21 @@ export default function usePlanZoom({ fit, pxPerUnit = 1, readable = null, reset
       if (event.cancelable && (event.touches.length > 1 || (zoomed && press.current.dragged))) event.preventDefault()
     }
     const onFocusIn = ({ target }) => {
-      if (!zoomed || !target.matches(':focus-visible')) return
+      if (!zoomed || !svg.contains(target) || !target.matches(':focus-visible')) return
       const { left, top, width, height } = target.getBoundingClientRect()
       const at = fromMiddle([left + width / 2, top + height / 2])
       if (Math.abs(at[0]) > size.w / 2 || Math.abs(at[1]) > size.h / 2) zoomTo((level) => level, at, [0, 0])
     }
     svg.addEventListener('wheel', onWheel, { passive: false })
     svg.addEventListener('touchmove', onTouchMove, { passive: false })
-    svg.addEventListener('focusin', onFocusIn)
+    // Heard on what holds the plan: Chrome lets an svg that listens for the
+    // focus take it, by a press on its bare paper, and Tab stop at it.
+    const holder = svg.parentElement
+    holder.addEventListener('focusin', onFocusIn)
     return () => {
       svg.removeEventListener('wheel', onWheel)
       svg.removeEventListener('touchmove', onTouchMove)
-      svg.removeEventListener('focusin', onFocusIn)
+      holder.removeEventListener('focusin', onFocusIn)
     }
   })
 
@@ -169,11 +174,15 @@ export default function usePlanZoom({ fit, pxPerUnit = 1, readable = null, reset
     if (press.current.dragged && event.detail !== 0) event.stopPropagation()
   }
 
+  // At its closest, or so near that a step would not show.
+  const closest = shown.level * NEAR_FIT > limit(Infinity)
   const w = fit.w / shown.level
   const h = fit.h / shown.level
   return {
     box: zoomed ? { x: fit.x + fit.w * shown.x - w / 2, y: fit.y + fit.h * shown.y - h / 2, w, h } : fit,
     scale: (fitPx * shown.level) / pxPerUnit,
+    fitted: !zoomed,
+    closest,
     zoomIn: () => zoomTo((level) => Math.max(level * STEP, ((readable ?? 0) * pxPerUnit) / fitPx)),
     zoomOut: () => zoomTo((level) => (level / STEP < NEAR_FIT ? 1 : level / STEP)),
     fitAll: () => setView(FITTED),

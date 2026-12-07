@@ -1,37 +1,47 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MN_SNAPSHOT_DATA, MN_SNAPSHOT_DATE } from '../data/mnogofamilna/snapshot'
 import { recordingMotion } from '../test/gsap'
+import { floorHref } from './floorParam'
 import { planBox } from './planGeometry'
 import { buildModel } from './model'
 import { loadPlans } from './plans'
 import PlanStage from './PlanStage'
 import { GR_PROJECT } from './projects/gr'
+import { MN_PROJECT } from './projects/mn'
 import { named, snapshotData } from './testing'
 
-// The plan stage (spec §7.6; extract §4.23): a floor's full plan, its counts,
-// the key to the statuses and the table of its units, over the page. Block А,
-// floor 5 of the sheets snapshot unless a case says otherwise. No motion
-// unless a case puts in a recording stand-in for the engine: the stage is
-// there at once.
+// The floor view (client feedback §5.4): one floor over the page, on its own
+// architect's sheet, with its counts, the key to the statuses and the table
+// of its apartments. Golden Residence's block А, floor 5 of the sheets
+// snapshot unless a case says otherwise; Многофамилна's floors are the data
+// built into the site. No motion unless a case puts in a recording stand-in
+// for the engine: the view is there at once.
 
 // The motion engine as useMotionNow() hands it over.
 let motion = null
 vi.mock('../motion/useMotionNow', () => ({ default: () => () => motion }))
 
 const MODEL = buildModel(snapshotData(), GR_PROJECT)
-// Golden Residence's plans, as the surfaces have them once they have loaded.
+// The plans, as the surfaces have them once they have loaded.
 let PLANS
+let MN
 beforeAll(async () => {
   PLANS = await loadPlans(GR_PROJECT)
+  MN = { project: MN_PROJECT, plans: await loadPlans(MN_PROJECT), model: buildModel(MN_SNAPSHOT_DATA, MN_PROJECT), dated: MN_SNAPSHOT_DATE }
 })
 const text = (element) => element.textContent.replace(/\s+/g, ' ').trim()
 const stage = (name = 'Блок А · Етаж 5') => screen.getByRole('dialog', { name: named(name) })
+const meta = () => text(document.querySelector('.ps__meta'))
+const button = (name) => within(document.querySelector('.ps')).getByRole('button', { name: named(name) })
 const rows = (dialog = stage()) => within(dialog.querySelector('tbody')).getAllByRole('row')
 
 function renderStage(props = {}) {
   const handlers = { onClose: vi.fn(), onFloor: vi.fn(), onBlock: vi.fn(), onUnit: vi.fn() }
-  const view = render(<PlanStage project={GR_PROJECT} plans={PLANS} model={MODEL} block="А" floor={5} fromRect={null} {...handlers} {...props} />)
-  return { ...handlers, ...view }
+  const view = (next) => <PlanStage project={GR_PROJECT} plans={PLANS} model={MODEL} block="А" floor={5} fromRect={null} {...handlers} {...props} {...next} />
+  const { rerender, ...rest } = render(view(), { wrapper: MemoryRouter })
+  return { ...handlers, ...rest, update: (next) => rerender(view(next)) }
 }
 
 afterEach(() => {
@@ -42,45 +52,115 @@ afterEach(() => {
 })
 
 describe('the bar', () => {
-  it('is a modal dialog named for its floor, with the floor’s apartments and its free ones', () => {
+  it('names the floor and counts it: „12 апартамента: 4 свободни, 2 резервирани, 6 продадени“', () => {
     renderStage()
 
     expect(stage()).toHaveAttribute('aria-modal', 'true')
     expect(stage().querySelector('.ps__title em')).toHaveTextContent(/^Етаж 5$/)
-    expect(text(stage().querySelector('.ps__meta'))).toBe('12 апартамента · 4 свободни')
+    expect(meta()).toBe('12 апартамента: 4 свободни, 2 резервирани, 6 продадени')
   })
 
-  // Spec §9: the кота only where the drawings give it, А1 at +3,06.
-  it('gives the кота on floor 1', () => {
+  // Spec §9: the кота only where the drawings give it, А1 at +3,06. A status
+  // no apartment has is left out, but for the free ones.
+  it('gives the кота on floor 1, and no „0 резервирани“', () => {
     renderStage({ floor: 1 })
-    expect(text(stage('Блок А · Етаж 1').querySelector('.ps__meta'))).toBe('кота +3,06 · 12 апартамента · 9 свободни')
+    expect(meta()).toBe('кота +3,06 · 12 апартамента: 9 свободни, 3 продадени')
   })
 
-  it('steps a floor up and down, and stops at the bottom and the top', () => {
-    const { onFloor, rerender } = renderStage()
+  it('counts a blocked apartment, „1 блокиран“', () => {
+    const data = snapshotData()
+    data['golden-residence']['block-a'].find(({ unit }) => unit === 'А 502').status = 'Блокиран'
+    renderStage({ model: buildModel(data, GR_PROJECT) })
 
-    fireEvent.click(within(stage()).getByRole('button', { name: 'По-горен етаж' }))
+    expect(meta()).toBe('12 апартамента: 3 свободни, 2 резервирани, 6 продадени, 1 блокиран')
+    expect([...stage().querySelectorAll('.ps__counts li')].map(text)).toEqual(['3 свободни', '2 резервирани', '6 продадени', '1 блокиран'])
+  })
+
+  it('offers floors 1–8 as buttons, the open one pressed; a click and PageUp/PageDown move', () => {
+    const { onFloor, update } = renderStage()
+    const floors = within(within(stage()).getByRole('group', { name: 'Етаж' })).getAllByRole('button')
+
+    expect(floors.map(text)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8'])
+    expect(floors.filter((floor) => floor.getAttribute('aria-pressed') === 'true')).toEqual([button('Етаж 5')])
+    const said = stage().querySelector('output')
+    expect(said).toHaveAttribute('aria-live', 'polite')
+    expect(text(said)).toBe('Блок А, етаж 5')
+
+    fireEvent.click(button('Етаж 5'))
+    expect(onFloor).not.toHaveBeenCalled()
+    fireEvent.click(button('Етаж 2'))
+    expect(onFloor).toHaveBeenLastCalledWith(2)
+    fireEvent.keyDown(stage(), { key: 'PageUp' })
     expect(onFloor).toHaveBeenLastCalledWith(6)
-    fireEvent.click(within(stage()).getByRole('button', { name: 'По-долен етаж' }))
+    fireEvent.keyDown(stage(), { key: 'PageDown' })
     expect(onFloor).toHaveBeenLastCalledWith(4)
-    expect(text(stage().querySelector('.ps__step output'))).toBe('етаж 5')
-    expect(stage().querySelector('.ps__step output')).toHaveAttribute('aria-live', 'polite')
+    expect(onFloor).toHaveBeenCalledTimes(3)
 
-    rerender(<PlanStage project={GR_PROJECT} plans={PLANS} model={MODEL} block="А" floor={1} fromRect={null} onClose={vi.fn()} onFloor={onFloor} onBlock={vi.fn()} onUnit={vi.fn()} />)
-    expect(within(stage('Блок А · Етаж 1')).getByRole('button', { name: 'По-долен етаж' })).toBeDisabled()
-    rerender(<PlanStage project={GR_PROJECT} plans={PLANS} model={MODEL} block="А" floor={8} fromRect={null} onClose={vi.fn()} onFloor={onFloor} onBlock={vi.fn()} onUnit={vi.fn()} />)
-    expect(within(stage('Блок А · Етаж 8')).getByRole('button', { name: 'По-горен етаж' })).toBeDisabled()
+    // Not past the top or the bottom, nor inside the table, which they scroll.
+    fireEvent.keyDown(rows()[3], { key: 'PageUp' })
+    update({ floor: 8 })
+    expect(button('Етаж 8')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.keyDown(stage('Блок А · Етаж 8'), { key: 'PageUp' })
+    update({ floor: 1 })
+    fireEvent.keyDown(stage('Блок А · Етаж 1'), { key: 'PageDown' })
+    expect(onFloor).toHaveBeenCalledTimes(3)
   })
 
-  it('switches to the other block, the pressed one doing nothing', () => {
-    const { onBlock } = renderStage()
+  // On a phone the floors scroll sideways (explorer.css).
+  it('keeps the open floor’s button in view, and marks the ends with more floors past them', () => {
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(352)
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(44)
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function left() {
+      return 44 * [...this.parentElement.children].indexOf(this)
+    })
+    const { update } = renderStage({ floor: 8 })
+    const strip = within(document.querySelector('.ps')).getByRole('group', { name: 'Етаж' })
+    expect(strip.scrollLeft).toBe(44 * 7 - (300 - 44) / 2)
+    expect(strip).toHaveAttribute('data-more', 'before')
+    update({ floor: 5 })
+    expect(strip.scrollLeft).toBe(44 * 4 - (300 - 44) / 2)
+    expect(strip).toHaveAttribute('data-more', 'before after')
+    strip.scrollLeft = 0
+    fireEvent.scroll(strip)
+    expect(strip).toHaveAttribute('data-more', 'after')
+    // The phone on its side: they all fit.
+    width.mockReturnValue(352)
+    fireEvent(window, new Event('resize'))
+    expect(strip).toHaveAttribute('data-more', '')
+  })
+
+  it('names the attic „Етаж 10, тавански“', () => {
+    renderStage({ ...MN, floor: 10 })
+
+    expect(stage('Блок А · Етаж 10 · тавански').querySelector('.ps__title em')).toHaveTextContent(/^Етаж 10$/)
+    expect(meta()).toBe('тавански етаж · 8 апартамента: 0 свободни, 8 продадени · по данни към 01.12.2025')
+    const floors = within(within(document.querySelector('.ps')).getByRole('group', { name: 'Етаж' })).getAllByRole('button')
+    expect(floors.map((floor) => floor.getAttribute('aria-label'))).toEqual([...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => `Етаж ${n}`), 'Етаж 10, тавански'])
+    expect(text(document.querySelector('.ps output'))).toBe('Блок А, етаж 10, тавански')
+  })
+
+  it('switches block in place on the project page, and links to /projects/golden-residence/block-b?floor=5 on block А’s page', () => {
+    const { onBlock, update } = renderStage()
     const blocks = within(stage()).getByRole('group', { name: 'Блок' })
 
-    expect(within(blocks).getByRole('button', { name: /^Блок\sА$/ })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(within(blocks).getByRole('button', { name: /^Блок\sА$/ }))
+    expect(button('Блок А')).toHaveAttribute('aria-pressed', 'true')
+    expect(button('Блок Б')).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(button('Блок А'))
     expect(onBlock).not.toHaveBeenCalled()
-    fireEvent.click(within(blocks).getByRole('button', { name: /^Блок\sБ$/ }))
-    expect(onBlock).toHaveBeenCalledWith('Б')
+    fireEvent.click(button('Блок Б'))
+    expect(onBlock).toHaveBeenCalledExactlyOnceWith('Б')
+    expect(within(blocks).queryByRole('link')).toBeNull()
+
+    const blockHref = (letter, floor) => (letter === 'А' ? null : floorHref('golden-residence', letter, floor))
+    update({ blockHref })
+    expect(button('Блок А')).toHaveAttribute('aria-pressed', 'true')
+    expect(within(blocks).getByRole('link', { name: named('Блок Б') })).toHaveAttribute('href', '/projects/golden-residence/block-b?floor=5')
+    // Block Б open over block А's page: its own block is in place.
+    update({ blockHref, block: 'Б' })
+    expect(within(blocks).queryByRole('link')).toBeNull()
+    fireEvent.click(button('Блок А'))
+    expect(onBlock).toHaveBeenLastCalledWith('А')
   })
 
   it('closes on Escape and on „Към сградата“', () => {
@@ -88,117 +168,171 @@ describe('the bar', () => {
 
     fireEvent.keyDown(stage(), { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(1)
-    fireEvent.click(within(stage()).getByRole('button', { name: 'Към сградата' }))
+    fireEvent.click(button('Към сградата'))
     expect(onClose).toHaveBeenCalledTimes(2)
-  })
-
-  // Spec §7.6: PageUp and PageDown step floors, except inside the table.
-  it('steps floors on PageUp and PageDown, but not inside the table', () => {
-    const { onFloor } = renderStage()
-
-    fireEvent.keyDown(stage(), { key: 'PageUp' })
-    expect(onFloor).toHaveBeenLastCalledWith(6)
-    fireEvent.keyDown(stage(), { key: 'PageDown' })
-    expect(onFloor).toHaveBeenLastCalledWith(4)
-    fireEvent.keyDown(rows()[3], { key: 'PageUp' })
-    expect(onFloor).toHaveBeenCalledTimes(2)
   })
 })
 
-describe('the plan and the table', () => {
-  it('lists the floor’s 12 units in suffix order, each row named from its unit', () => {
-    renderStage()
-    const list = rows()
+describe('the plan', () => {
+  const viewBox = () => document.querySelector('.ps svg.plan').getAttribute('viewBox').split(' ').map(Math.round)
+  const off = () => ['Увеличете плана', 'Намалете плана', 'Целият план'].filter((name) => button(name).getAttribute('aria-disabled') === 'true')
 
-    expect(list).toHaveLength(12)
-    expect(list.map((row) => text(row.querySelector('.uid')))).toEqual(Array.from({ length: 12 }, (_, i) => `А 5${String(i + 1).padStart(2, '0')}`))
-    expect(within(stage().querySelector('tbody')).getByRole('row', { name: named('А 501 2-стаен 62,18 м² Продаден') })).toBe(list[0])
-    expect(list[0]).toHaveAttribute('tabindex', '0')
-    expect(list[0]).toHaveClass('is-sold')
-    expect(list[1]).not.toHaveClass('is-sold')
-  })
-
-  it('counts the floor and keys its colours with the status legend', () => {
-    renderStage()
-
-    expect([...stage().querySelectorAll('.ps__counts .st')].map(text)).toEqual(['4 свободни', '2 резервирани', '6 продадени', '0 блокирани'])
-    expect(text(within(stage()).getByRole('list', { name: 'Легенда' }))).toBe('Свободен Резервиран Продаден Блокиран')
-    expect(text(stage().querySelector('.ps__hint'))).toBe('Посочете апартамент на плана или в списъка. ▲ ▼ сменят етажа, без да се връщате.')
-  })
-
-  // Ruling C8.4: the counts, the key and the table scroll together (on a
-  // phone, explorer.css), the hint stays under them, outside the scroller,
-  // always in view.
-  it('keeps the hint out of what scrolls: the counts, the key and the table', () => {
-    renderStage()
-    const side = stage().querySelector('.ps__side')
-    const scroller = side.querySelector('.ps__scroll')
-    expect([...side.children].map((child) => child.className)).toEqual(['ps__scroll', 'ps__hint'])
-    const [counts, legend, list] = scroller.children
-    expect(scroller.children).toHaveLength(3)
-    expect(counts).toHaveClass('ps__counts')
-    expect(legend).toHaveClass('ps__legend')
-    expect(list).toHaveClass('ps__list')
-  })
-
-  // Spec §7.4: the stage's plan is interactive, its units buttons named as
-  // every unit list names them, and its drawing under them.
-  it('draws the plan over its drawing, each unit a button that opens it', () => {
-    const { onUnit } = renderStage()
+  it('shows the floor’s own sheet with three zoom buttons', () => {
+    const { update } = renderStage()
     const plan = within(stage()).getByRole('group', { name: 'План на етажа, блок А' })
 
     expect(plan).toHaveClass('plan', 'plan--stage')
     expect(plan.querySelector('image.drawing')).toHaveAttribute('href', '/img/gr-sheet-a5-1452.webp')
-    const unit = within(plan).getByRole('button', { name: named('А 502, 3-стаен, 101,48 м², Свободен') })
-    fireEvent.keyDown(unit, { key: 'Enter' })
+    expect(viewBox()).toEqual([0, 0, 1452, 1366])
+    expect(within(document.querySelector('.ps__zoom')).getAllByRole('button')).toEqual([button('Увеличете плана'), button('Намалете плана'), button('Целият план')])
+    // jsdom has no layout: a unit counts as a px, so the closest is × 2. A
+    // button with nothing to do keeps the focus.
+    expect(off()).toEqual(['Намалете плана', 'Целият план'])
+    button('Увеличете плана').focus()
+    fireEvent.click(button('Увеличете плана'))
+    expect(viewBox()).toEqual([242, 228, 968, 911])
+    expect(off()).toEqual([])
+    fireEvent.click(button('Увеличете плана'))
+    expect(viewBox()).toEqual([363, 342, 726, 683])
+    expect(off()).toEqual(['Увеличете плана'])
+    expect(button('Увеличете плана')).toHaveFocus()
+    expect(button('Увеличете плана')).toBeEnabled()
+
+    // The next floor shows the same part of the building as large; the other
+    // block opens on its whole sheet.
+    update({ floor: 1 })
+    expect(viewBox()).toEqual([439, 413, 879, 827])
+    update({ floor: 1, block: 'Б' })
+    expect(viewBox()).toEqual([0, 0, 1757, 1653])
+    fireEvent.click(button('Увеличете плана'))
+    fireEvent.click(button('Целият план'))
+    expect(viewBox()).toEqual([0, 0, 1757, 1653])
+  })
+
+  it('opens an apartment from the plan, by a click or the keyboard', () => {
+    const { onUnit } = renderStage()
+
+    fireEvent.keyDown(button('А 502, 3-стаен, 101,48 м², Свободен'), { key: 'Enter' })
     expect(onUnit).toHaveBeenLastCalledWith('А 502')
-    fireEvent.click(within(plan).getByRole('button', { name: /^А 506,/ }))
+    fireEvent.click(within(stage()).getByRole('button', { name: /^А 506,/ }))
     expect(onUnit).toHaveBeenLastCalledWith('А 506')
   })
 
-  it('opens a unit from its row, on a click, Enter or Space', () => {
-    const { onUnit } = renderStage()
+  it('fetches the sheets of the floors above and below once its own is in', () => {
+    const asked = []
+    vi.stubGlobal('Image', class {
+      set src(address) { asked.push(address) }
+    })
+    const { update } = renderStage()
+    const loaded = () => fireEvent.load(document.querySelector('.ps image.drawing'))
+    expect(asked).toEqual([])
+    loaded()
+    expect(asked).toEqual([4, 6].map((floor) => PLANS[`А-${floor}`].drawing))
 
-    fireEvent.click(rows()[2])
+    asked.length = 0
+    update({ floor: 8 })
+    loaded()
+    expect(asked).toEqual([PLANS['А-7'].drawing])
+
+    // Floors 2–9 of Многофамилна share one, and the attic has none.
+    asked.length = 0
+    update({ ...MN, floor: 9 })
+    loaded()
+    expect(asked).toEqual([])
+  })
+
+  // Review Focus 4.
+  it('shows the attic’s counts and table with its line, and no drawing', () => {
+    renderStage({ ...MN, floor: 10 })
+    const dialog = stage('Блок А · Етаж 10 · тавански')
+
+    expect(dialog.querySelector('svg.plan')).toBeNull()
+    expect(dialog.querySelector('.ps__zoom')).toBeNull()
+    expect(text(dialog.querySelector('.ps__plan'))).toBe('Планът на таванския етаж с площите на стаите предстои.')
+    expect(dialog.querySelector('.ps__body')).toHaveClass('ps__body--bare')
+    expect([...dialog.querySelectorAll('.ps__counts li')].map(text)).toEqual(['0 свободни', '0 резервирани', '8 продадени'])
+    expect(rows(dialog)).toHaveLength(8)
+  })
+
+  it('shows block Б’s line art with its line', () => {
+    renderStage({ ...MN, block: 'Б' })
+
+    expect(document.querySelector('.ps__body')).not.toHaveClass('ps__body--bare')
+    expect(document.querySelector('.ps__plan image.drawing')).toHaveAttribute('href', '/img/mn-plan-line-2400.webp')
+    expect(text(document.querySelector('.ps__note'))).toBe('Планът на блок Б с площите на стаите предстои.')
+    expect(meta()).toBe('8 апартамента: 1 свободен, 1 резервиран, 6 продадени · по данни към 01.12.2025')
+  })
+
+  it('says what the digits are, only under a drawing that prints them', () => {
+    const { update } = renderStage()
+    const foot = () => document.querySelector('.ps__foot')
+    expect(text(foot())).toBe('Цифрите в стаите на плана са площите им в м² по архитектурния проект; увеличете с +, за да ги прочетете отблизо.')
+    expect(document.querySelector('.ps__note')).toBeNull()
+
+    update(MN)
+    expect(foot()).not.toBeNull()
+    update({ ...MN, block: 'Б' })
+    expect(foot()).toBeNull()
+    update({ ...MN, floor: 10 })
+    expect(foot()).toBeNull()
+  })
+})
+
+describe('the side', () => {
+  it('lists „Апартамент“, „Вид“, „Обща площ“, „Статус“, and a row opens its apartment', () => {
+    const { onUnit } = renderStage()
+    const list = rows()
+
+    expect(within(stage()).getAllByRole('columnheader').map(text)).toEqual(['Апартамент', 'Вид', 'Обща площ', 'Статус'])
+    expect(list.map((row) => text(row.querySelector('.uid')))).toEqual(Array.from({ length: 12 }, (_, i) => `А 5${String(i + 1).padStart(2, '0')}`))
+    expect(within(stage()).getByRole('row', { name: named('А 501 Двустаен 62,18 м² Продаден') })).toBe(list[0])
+    expect(list[0]).toHaveAttribute('tabindex', '0')
+
+    fireEvent.click(list[2])
     expect(onUnit).toHaveBeenLastCalledWith('А 503')
-    fireEvent.keyDown(rows()[3], { key: 'Enter' })
+    fireEvent.keyDown(list[3], { key: 'Enter' })
     expect(onUnit).toHaveBeenLastCalledWith('А 504')
-    fireEvent.keyDown(rows()[4], { key: ' ' })
+    fireEvent.keyDown(list[4], { key: ' ' })
     expect(onUnit).toHaveBeenLastCalledWith('А 505')
     expect(onUnit).toHaveBeenCalledTimes(3)
   })
 
-  // Spec §7.6: hovering a row or a unit highlights both, and the inspector
-  // shows the unit.
-  it('marks a unit hot on the plan while its row is hovered, and the row while the unit is', () => {
+  it('counts the floor under the key to its colours', () => {
     renderStage()
+
+    const [legend, counts] = stage().querySelector('.ps__scroll').children
+    expect(legend).toBe(within(stage()).getByRole('list', { name: 'Легенда' }))
+    expect(text(legend)).toBe('Свободен Резервиран Продаден Блокиран')
+    expect([...counts.children].map(text)).toEqual(['4 свободни', '2 резервирани', '6 продадени'])
+    expect([...counts.children].map((card) => card.className)).toEqual(['st--free', 'st--reserved', 'st--sold'])
+  })
+
+  // Spec §7.6: hovering a row or an apartment marks both.
+  it('marks an apartment hot on the plan while its row is hovered, and the row while the apartment is', () => {
+    const { update } = renderStage()
     const plan = stage().querySelector('svg.plan')
+    const hot = () => [...plan.querySelectorAll('g[data-hot]')].map(({ dataset }) => dataset.suffix)
 
     fireEvent.pointerOver(rows()[2], { pointerType: 'mouse' })
-    expect(plan.querySelector('g[data-suffix="03"]')).toHaveAttribute('data-hot')
-    expect(plan.querySelectorAll('g[data-hot]')).toHaveLength(1)
+    expect(hot()).toEqual(['03'])
     expect(rows()[2]).toHaveClass('is-hot')
-    const inspector = stage().querySelector('.ps__inspect')
-    expect(inspector).toHaveAttribute('data-on')
-    expect(text(inspector.querySelector('.serif'))).toBe('А 503')
-    expect([...inspector.querySelectorAll('dt')].map(text)).toEqual(['Вид', 'Обща площ', 'Изложение', 'Статус'])
-    expect([...inspector.querySelectorAll('dd')].map(text)).toEqual(['3-стаен', '107,24 м²', '—', 'Свободен'])
-
     fireEvent.pointerLeave(stage().querySelector('tbody'), { pointerType: 'mouse' })
-    expect(plan.querySelector('g[data-hot]')).toBeNull()
-    expect(inspector).not.toHaveAttribute('data-on')
+    expect(hot()).toEqual([])
 
     fireEvent.pointerOver(plan.querySelector('g[data-suffix="07"] .u-hit'), { pointerType: 'mouse' })
-    expect(plan.querySelector('g[data-suffix="07"]')).toHaveAttribute('data-hot')
+    expect(hot()).toEqual(['07'])
     expect(rows()[6]).toHaveClass('is-hot')
+    update({ floor: 6 })
+    expect(hot()).toEqual([])
   })
 })
 
 describe('as a dialog', () => {
-  it('holds the page still while it is open, on umber', () => {
+  // Its ground is the page's, so the scrollbar's gutter needs no colour.
+  it('holds the page still while it is open', () => {
     const { unmount } = renderStage()
     expect(document.documentElement.style.overflow).toBe('hidden')
-    expect(document.documentElement.style.backgroundColor).toBe('var(--umber)')
+    expect(document.documentElement.style.backgroundColor).toBe('')
     unmount()
     expect(document.documentElement.style.overflow).toBe('')
   })
@@ -208,18 +342,16 @@ describe('as a dialog', () => {
     vi.useFakeTimers()
     renderStage()
     act(() => vi.advanceTimersByTime(30))
-    const close = within(stage()).getByRole('button', { name: 'Към сградата' })
-    expect(document.activeElement).toBe(close)
+    expect(button('Към сградата')).toHaveFocus()
 
-    // From the last stop (the last row), Tab goes round to the first.
-    act(() => rows()[11].focus())
-    fireEvent.keyDown(rows()[11], { key: 'Tab' })
-    expect(document.activeElement).toBe(within(stage()).getByRole('button', { name: /^Блок\sА$/ }))
+    // Back from the first stop Tab goes round to the last, and on again.
     fireEvent.keyDown(document.activeElement, { key: 'Tab', shiftKey: true })
-    expect(document.activeElement).toBe(rows()[11])
+    expect(rows()[11]).toHaveFocus()
+    fireEvent.keyDown(rows()[11], { key: 'Tab' })
+    expect(button('Към сградата')).toHaveFocus()
   })
 
-  // Spec §7.7: under the unit panel the stage is inert and hidden, and its
+  // Spec §7.7: under the unit panel the view is inert and hidden, and its
   // keys wait.
   it('is inert and hidden under the unit panel, its keys off', () => {
     const { onClose, onFloor } = renderStage({ covered: true })
@@ -238,10 +370,19 @@ describe('as a dialog', () => {
   it('reads „—“ until the data arrives', () => {
     renderStage({ model: null })
 
-    expect(text(stage().querySelector('.ps__meta'))).toBe('12 апартамента · — свободни')
-    expect([...stage().querySelectorAll('.ps__counts .st')].map(text)).toEqual(['— свободни', '— резервирани', '— продадени', '— блокирани'])
+    expect(meta()).toBe('12 апартамента: — свободни')
+    expect([...stage().querySelectorAll('.ps__counts li')].map(text)).toEqual(['— свободни', '— резервирани', '— продадени'])
     expect(stage().querySelector('tbody').children).toHaveLength(0)
     expect(stage().querySelectorAll('svg.plan g[data-suffix]')).toHaveLength(12)
+  })
+
+  // Client feedback §5.4: it follows the theme, light unless the visitor
+  // chose dark; the sheet stays on paper in both.
+  it('is light, and sets the sheet on paper in the dark theme', () => {
+    renderStage()
+    expect(stage().closest('.dark')).toBeNull()
+    expect(stage().querySelector('.dark')).toBeNull()
+    expect(stage().querySelector('.ps__plan')).toHaveClass('paper')
   })
 })
 
@@ -297,6 +438,7 @@ describe('the motion', () => {
   const STAGE = { left: 24, top: 120, width: 1000, height: 700 }
   const FROM = { left: 1100, top: 400, width: 300, height: 200 }
   const rect = ({ left, top, width, height }) => ({ left, top, width, height, x: left, y: top, right: left + width, bottom: top + height })
+  const FADE = { method: 'fromTo', from: { opacity: 0 }, vars: { opacity: 1, duration: 0.35, ease: 'power2.out', clearProps: 'opacity' }, position: undefined }
   const recorder = recordingMotion()
   const shape = ({ method, from, vars, position }) => (from ? { method, from, vars, position } : { method, vars, position })
   beforeEach(() => {
@@ -304,13 +446,16 @@ describe('the motion', () => {
     motion = recorder.motion
   })
 
-  it('morphs: the ground comes up over 0.45 s while the mini plan travels 0.8 s expo.inOut, then the stage comes in over it from 0.55 s', () => {
+  it('morphs: the view’s own ground comes up over 0.45 s while the mini plan travels 0.8 s expo.inOut, then the stage comes in over it from 0.55 s', () => {
+    const paper = document.head.appendChild(document.createElement('style'))
+    paper.textContent = '.ps { background-color: #F6F2EA }'
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function measure() {
       return rect(this.closest('.ps__ghost') ? FROM : STAGE)
     })
     renderStage({ fromRect: rect(FROM) })
+    paper.remove()
     const root = stage()
-    const svg = root.querySelector('.ps__plan svg')
+    const svg = root.querySelector('svg.plan')
     const ghost = document.querySelector('.ps__ghost')
     const drawing = svg.querySelector('.drawing')
     const rest = [root.querySelector('.ps__bar'), root.querySelector('.ps__side')]
@@ -327,7 +472,7 @@ describe('the motion', () => {
     const [morph] = recorder.timelines
     expect(morph.steps.map(({ targets }) => targets)).toEqual([root, ghost, svg, ghost, rest, svg, drawing])
     expect(morph.steps.map(shape)).toEqual([
-      { method: 'fromTo', from: { backgroundColor: 'rgba(26, 23, 20, 0)' }, vars: { backgroundColor: 'rgba(26, 23, 20, 1)', duration: 0.45, ease: 'power2.out' }, position: 0 },
+      { method: 'fromTo', from: { backgroundColor: 'rgba(246, 242, 234, 0)' }, vars: { backgroundColor: 'rgb(246, 242, 234)', duration: 0.45, ease: 'power2.out' }, position: 0 },
       { method: 'to', vars: { x: 0, y: 0, scale: 1, duration: 0.8, ease: 'expo.inOut' }, position: 0 },
       { method: 'to', vars: { opacity: 1, duration: 0.25, ease: 'power1.inOut' }, position: 0.55 },
       { method: 'to', vars: { opacity: 0, duration: 0.25, ease: 'power1.inOut' }, position: 0.55 },
@@ -346,42 +491,49 @@ describe('the motion', () => {
     expect(document.querySelector('.ps__ghost')).toBeNull()
   })
 
-  it('fades in over 0.35 s power2.out where no mini plan grows into it, as a deep link or a rail opens it', () => {
-    renderStage()
+  it.each([
+    ['no mini plan grows into it, as a deep link or a rail opens it', () => ({})],
+    ['the floor has no plan to grow', () => ({ ...MN, floor: 10, fromRect: rect(FROM) })],
+  ])('fades in over 0.35 s power2.out where %s', (_, props) => {
+    renderStage(props())
     expect(recorder.timelines).toHaveLength(0)
     expect(recorder.tweens).toHaveLength(1)
-    expect(recorder.tweens[0].targets).toBe(stage())
-    expect(shape(recorder.tweens[0])).toEqual({ method: 'fromTo', from: { opacity: 0 }, vars: { opacity: 1, duration: 0.35, ease: 'power2.out', clearProps: 'opacity' }, position: undefined })
+    expect(recorder.tweens[0].targets).toBe(screen.getByRole('dialog'))
+    expect(shape(recorder.tweens[0])).toEqual(FADE)
     expect(document.querySelector('.ps__ghost')).toBeNull()
   })
 
   it('fades a new block’s plan in over 0.35 s, and crossfades a new floor’s fills', () => {
-    const { rerender, onClose, onFloor, onBlock, onUnit } = renderStage()
-    const props = { project: GR_PROJECT, plans: PLANS, model: MODEL, fromRect: null, onClose, onFloor, onBlock, onUnit }
+    const { update } = renderStage()
     recorder.reset()
 
-    rerender(<PlanStage {...props} block="Б" floor={5} />)
-    const svg = stage('Блок Б · Етаж 5').querySelector('.ps__plan svg')
+    update({ block: 'Б' })
     expect(recorder.tweens).toHaveLength(1)
-    expect(recorder.tweens[0].targets).toBe(svg)
-    expect(shape(recorder.tweens[0])).toEqual({ method: 'fromTo', from: { opacity: 0 }, vars: { opacity: 1, duration: 0.35, ease: 'power2.out', clearProps: 'opacity' }, position: undefined })
+    expect(recorder.tweens[0].targets).toBe(stage('Блок Б · Етаж 5').querySelector('svg.plan'))
+    expect(shape(recorder.tweens[0])).toEqual(FADE)
 
     recorder.reset()
-    rerender(<PlanStage {...props} block="Б" floor={6} />)
+    update({ block: 'Б', floor: 6 })
     expect(recorder.tweens.map(shape)).toEqual([
       { method: 'set', vars: { clearProps: 'strokeDasharray,strokeDashoffset' }, position: undefined },
       { method: 'fromTo', from: { opacity: 0 }, vars: { opacity: 1, duration: 0.15, ease: 'none', clearProps: 'opacity' }, position: undefined },
     ])
   })
 
+  it('moves nothing between the blocks’ attics, which have no plan', () => {
+    const { update } = renderStage({ ...MN, floor: 10 })
+    recorder.reset()
+    update({ block: 'Б' })
+    expect(recorder.tweens).toEqual([])
+  })
+
   it('moves the focus to „Към сградата“ once it is in, at 700 ms', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     renderStage()
-    const close = within(stage()).getByRole('button', { name: 'Към сградата' })
     act(() => vi.advanceTimersByTime(699))
-    expect(close).not.toHaveFocus()
+    expect(button('Към сградата')).not.toHaveFocus()
     act(() => vi.advanceTimersByTime(1))
-    expect(close).toHaveFocus()
+    expect(button('Към сградата')).toHaveFocus()
   })
 
   it('leaves its last frame to fade over 0.3 s power2.in as it closes', () => {
@@ -396,11 +548,4 @@ describe('the motion', () => {
     afterimage.vars.onComplete()
     expect(document.querySelector('.ps')).toBeNull()
   })
-})
-
-// Polish spec §5: the plan stage keeps the dark values in the light theme,
-// its drawings and labels made for its dark ground.
-it('stays dark in both themes', () => {
-  renderStage()
-  expect(document.querySelector('.ps')).toHaveClass('dark')
 })

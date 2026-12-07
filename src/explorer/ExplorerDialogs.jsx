@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { presetInquiry } from '../components/inquiry/inquiryStore'
 import { getLenis } from '../utils/lenis'
+import { floorHref } from './floorParam'
 import { findUnit, floorKey } from './model'
 import { plansOf } from './plans'
 import PlanStage from './PlanStage'
@@ -43,13 +44,17 @@ import UnitPanel from './UnitPanel'
 //   option and the unit as a pick of the project's (M3 §8), whose glide
 //   waits for the first frame with no scroll lock held: after this close's
 //   commit.
+// - On a block's page (`routeBlock`, its letter) the stage's switch to the
+//   other block is a link to that block's own page, the same floor open; the
+//   page's own block opens in place, as both do on a project's page.
 //
 // `state` is useExplorerState()'s; `opening` the stage's { fromRect, opener }
 // (ruling F5), which setOpening(null) spends; `unitOpener` the element that
-// opened the unit panel; openUnit, closeStage, setFloor, setBlock and
+// opened the unit panel; openUnit, closeStage, setFloor, setBlock, callOff and
 // focusRail the provider's (its setFloor and setBlock call off a unit still
-// to open, ruling C8.2); `project` and `dated` the provider's too, the
-// project's plans having loaded with this chunk (loadSurfaces.js).
+// to open, ruling C8.2, and callOff does only that); `project` and `dated`
+// the provider's too, the project's plans having loaded with this chunk
+// (loadSurfaces.js).
 
 // Gives `element` the focus if it can take it: in the page, neither inert nor
 // hidden, and focusable. Whether it did. (No browser focuses an element under
@@ -122,7 +127,7 @@ function focusRailOf(at, focusRail, list) {
   else focusInto(selectedTab())
 }
 
-export default function ExplorerDialogs({ project, dated, model, state, opening, setOpening, unitOpener, openUnit, closeStage, setFloor, setBlock, focusRail }) {
+export default function ExplorerDialogs({ project, routeBlock = null, dated, model, state, opening, setOpening, unitOpener, openUnit, closeStage, setFloor, setBlock, callOff, focusRail }) {
   const plans = plansOf(project)
   const { stage, unitId } = state
   const list = state.view === 'list'
@@ -169,6 +174,8 @@ export default function ExplorerDialogs({ project, dated, model, state, opening,
     presetInquiry({ option: project.option, pick: { project: project.id, label: target.label } })
   }
 
+  const blockHref = (letter, floor) => (letter === routeBlock ? null : floorHref(project.id, letter, floor))
+
   return (
     <>
       {showStage ? (
@@ -181,9 +188,11 @@ export default function ExplorerDialogs({ project, dated, model, state, opening,
           floor={stage.floor}
           fromRect={opening?.fromRect ?? null}
           covered={showUnit}
+          blockHref={routeBlock ? blockHref : null}
           onClose={closeStage}
           onFloor={setFloor}
           onBlock={setBlock}
+          onLeave={callOff}
           onUnit={openUnit}
         />
       ) : null}

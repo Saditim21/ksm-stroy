@@ -92,6 +92,6 @@ describe('the surfaces’ part of the model', () => {
     // The modules whose imports name `module`'s file: from './surfaceModel', from '../../explorer/FloorFacts'.
     const importers = (module) => Object.keys(sources).filter((path) => sources[path].includes(`/${module}'`)).sort()
     expect(importers('surfaceModel')).toEqual(['./ExplorerDialogs.jsx', './FloorFacts.jsx', './UnitPanel.jsx'])
-    expect(importers('FloorFacts')).toEqual(['../pages/mnogofamilna/FloorRows.jsx', '../pages/mnogofamilna/MnBlockPage.jsx', './FloorPanel.jsx', './FloorSheet.jsx', './PlanStage.jsx'])
+    expect(importers('FloorFacts')).toEqual(['../pages/mnogofamilna/FloorRows.jsx', '../pages/mnogofamilna/MnBlockPage.jsx', './FloorPanel.jsx', './FloorSheet.jsx'])
   })
 })

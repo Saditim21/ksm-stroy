@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatFloorParam, parseFloorParam } from './floorParam'
+import { floorHref, formatFloorParam, parseFloorParam } from './floorParam'
 import { GR_PROJECT } from './projects/gr'
 
 // Golden Residence's floors, 1–8.
@@ -35,4 +35,11 @@ it('reads back what it writes', () => {
       for (const floor of [1, 4, 8]) expect(parseFloorParam(formatFloorParam({ block, floor }, route), route, FLOORS)).toEqual({ block, floor })
     }
   }
+})
+
+// The floor view's way to the other block from a block's page (client
+// feedback §5.4).
+it('gives a floor’s address on its own block’s page', () => {
+  expect(floorHref('mnogofamilna-sgrada', 'Б', 10)).toBe('/projects/mnogofamilna-sgrada/block-b?floor=10')
+  expect(floorHref('golden-residence', 'А', 5)).toBe('/projects/golden-residence/block-a?floor=5')
 })

@@ -48,6 +48,23 @@ describe('afterimage', () => {
     vars.onComplete()
     expect(clone.isConnected).toBe(false)
   })
+
+  // The floor view scrolls on a phone, and its table on a desktop: a clone
+  // starts at the top, and would jump there as it fades.
+  it('keeps the dialog, and what scrolls in it, where they were scrolled to', () => {
+    const dialog = document.createElement('div')
+    dialog.innerHTML = '<p></p><div></div>'
+    document.body.append(dialog)
+    dialog.scrollTop = 240
+    Object.assign(dialog.lastChild, { scrollTop: 90, scrollLeft: 44 })
+    const to = vi.fn()
+
+    afterimage({ to }, dialog, 0.3)
+
+    const [clone] = to.mock.calls[0]
+    expect(clone.scrollTop).toBe(240)
+    expect(clone.lastChild).toMatchObject({ scrollTop: 90, scrollLeft: 44 })
+  })
 })
 
 // A plan's parts: two outlines, a fill and the stage's badge.

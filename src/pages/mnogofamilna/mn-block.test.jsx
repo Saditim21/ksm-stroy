@@ -160,6 +160,12 @@ describe('a row and its floor on the facade, one hot floor (spec M3 §6.5)', () 
     await waitFor(() => expect(document.activeElement).toBe(button), { timeout: 15000 })
   }, 30000)
 
+  // The attic's row has no plan to grow from (client feedback §5.4).
+  it('the attic’s „Отворете плана“ opens its floor view', async () => {
+    fireEvent.click(openButton('А-10'))
+    expect(await screen.findByRole('dialog', { name: named('Блок А · Етаж 10 · тавански') }, { timeout: 15000 })).toBeInTheDocument()
+  }, 30000)
+
   // A unit of a row's plan opens the stage on its floor, then its panel.
   it('a unit of a row’s plan opens its floor’s stage and the unit’s panel', async () => {
     fireEvent.click(row('А-9').querySelector('.mbr__plan .u-hit[data-suffix="02"]'))

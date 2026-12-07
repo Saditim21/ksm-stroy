@@ -33,7 +33,7 @@ import { createContext, useContext } from 'react'
 //   Plans = { floors, drawings?,
 //     unitNumber(unit) → string,                      what a plan draws: '501', '101'
 //     floorMeta({ block, floor }) → string | null,    'кота +3,06' on А-1, 'тавански етаж' on 10
-//     floorWord?({ block, floor }) → string | null }  after a unit's floor: 'тавански' on 10
+//     floorWord?({ block, floor }) → string | null }  after a floor's number: 'тавански' on 10
 // `facade.map` is its building map; `picture` and `sizes` the facade's
 // picture, and `art` its other sources for a media query (ResponsivePicture's:
 // Многофамилна's phone files); `alt` its name; `className` the class under

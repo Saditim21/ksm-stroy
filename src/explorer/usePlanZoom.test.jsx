@@ -22,9 +22,9 @@ function Plan({ floor = 'А-5', fit = sheetOf(PLANS[floor]), pxPerUnit = 1, read
   return (
     <>
       <PlanSvg plan={PLANS[floor]} units={FLOORS.get(floor).units} mode="stage" label="План" viewBox={zoom.box} svgRef={zoom.svgRef} handlers={zoom.handlers} onUnit={onUnit} />
-      <button type="button" onClick={zoom.zoomIn}>+</button>
-      <button type="button" onClick={zoom.zoomOut}>−</button>
-      <button type="button" onClick={zoom.fitAll}>Целият план</button>
+      <button type="button" aria-disabled={zoom.closest} onClick={zoom.zoomIn}>+</button>
+      <button type="button" aria-disabled={zoom.fitted} onClick={zoom.zoomOut}>−</button>
+      <button type="button" aria-disabled={zoom.fitted} onClick={zoom.fitAll}>Целият план</button>
       <output>{zoom.scale}</output>
     </>
   )
@@ -115,6 +115,34 @@ describe('the steps', () => {
     press('+')
     expect(scale()).toBeCloseTo(800 / 300)
     expect(boxOf(svg)).toEqual(fit)
+  })
+
+  // The buttons that would do nothing.
+  it('says when it is fitted, and when it is at its closest', () => {
+    const { update } = renderPlan()
+    const off = () => screen.queryAllByRole('button').filter((button) => button.getAttribute('aria-disabled') === 'true' && !button.closest('svg')).map((button) => button.textContent)
+    expect(off()).toEqual(['−', 'Целият план'])
+    press('+')
+    expect(off()).toEqual([])
+    press('+')
+    expect(off()).toEqual([])
+    // At 1.98 of its 2 px: one more step would not show.
+    press('+')
+    expect(scale()).toBeCloseTo(OPENING * 1.5 ** 3)
+    expect(off()).toEqual(['+'])
+    press('+')
+    expect(scale()).toBe(2)
+    expect(off()).toEqual(['+'])
+    // Nor once the plan's size has changed by a hair.
+    update({ fit: { x: 0, y: 0, w: 1452, h: 1368 } })
+    expect(off()).toEqual(['+'])
+    press('−')
+    expect(off()).toEqual([])
+    press('Целият план')
+    expect(off()).toEqual(['−', 'Целият план'])
+    // Where the fit is larger than the closest, nothing zooms.
+    update({ fit: { x: 100, y: 100, w: 300, h: 300 } })
+    expect(off()).toEqual(['+', '−', 'Целият план'])
   })
 
   // Многофамилна's line art has 2 of its pixels to a unit of the grid.
@@ -416,6 +444,16 @@ it('keeps the level and the centre as the plan changes size, and its badges thei
   expect(scale()).toBeCloseTo((600 / 1366) * 2.25)
   expectPoint(under(svg, centre()), point)
   expect(Number(/scale\((\S+)\)/.exec(svg.querySelector('.u-badge').getAttribute('transform'))[1])).toBeCloseTo(1 / scale())
+})
+
+// Chrome lets an svg that listens for the focus take it: a press on the
+// sheet's bare paper would ring the whole plan, and Tab would stop at it.
+it('puts no focus listener on the plan itself', () => {
+  const listen = vi.spyOn(EventTarget.prototype, 'addEventListener')
+  const { svg } = renderPlan()
+  const own = listen.mock.calls.filter((_, i) => listen.mock.contexts[i] === svg).map(([type]) => type)
+  expect(own).toContain('wheel')
+  expect(own.filter((type) => /focus|blur/.test(type))).toEqual([])
 })
 
 // What holds the plan clips it, so the browser can't scroll to the focus.

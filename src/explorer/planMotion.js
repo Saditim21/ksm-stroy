@@ -61,5 +61,11 @@ export function afterimage(gsap, node, duration) {
     top: `${top}px`, left: `${left}px`, right: 'auto', bottom: 'auto', width: `${width}px`, height: `${height}px`, pointerEvents: 'none',
   })
   document.body.appendChild(clone)
+  // A clone starts unscrolled: the floor view scrolls on a phone, and its
+  // table on a desktop.
+  const copies = [clone, ...clone.querySelectorAll('*')]
+  for (const [i, { scrollTop, scrollLeft }] of [node, ...node.querySelectorAll('*')].entries()) {
+    if (scrollTop || scrollLeft) Object.assign(copies[i], { scrollTop, scrollLeft })
+  }
   gsap.to(clone, { opacity: 0, duration, ease: 'power2.in', onComplete: () => clone.remove() })
 }

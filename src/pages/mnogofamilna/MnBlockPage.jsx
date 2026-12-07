@@ -188,7 +188,7 @@ function Floors({ block }) {
   // A row's floor, or a unit of it, grows from the row's plan, and gives the
   // focus back to the row's „Отворете плана“ (ruling C7.2).
   const openRow = (row, unitLabel) => openFloor(block, Number(row.dataset.k.split('-')[1]), unitLabel, {
-    fromRect: row.querySelector('.mbr__plan svg').getBoundingClientRect(),
+    fromRect: row.querySelector('.mbr__plan svg')?.getBoundingClientRect() ?? null,
     opener: row.querySelector('.mbr__go'),
   })
   // A floor opened from the facade grows from its row's plan where the row
