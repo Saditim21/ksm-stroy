@@ -82,7 +82,7 @@ describe('the header (spec §6.2)', () => {
     expect(declaredFor('.hdr__nav a')).toMatchObject({ 'font-size': '16.5px', 'font-weight': '500', 'border-bottom': '1.5px solid transparent' })
     expect(declaredFor('.hdr__nav a[aria-current]')['border-bottom-color']).toBe('var(--brass)')
     // --brass is 4.2:1 on the paper header; --brass-l is what the other hovers use.
-    expect(declaredFor('.hdr__nav a', [LAYER, FINE]).color).toBe('var(--brass-l)')
+    expect(declaredFor('.hdr__nav a:hover', [LAYER, FINE]).color).toBe('var(--brass-l)')
   })
 
   // Scrolled, the EU row slides away and the bar stays; the keyboard on the
