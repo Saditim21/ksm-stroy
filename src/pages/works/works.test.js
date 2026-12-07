@@ -115,15 +115,21 @@ describe('the photos', () => {
   // twin is the same photo. The one exception is За нас's wall (group
   // `wall`, a polish ruling): a small rendition, at a lower quality, of a
   // photo the site already has, for its 34 dimmed tiles, whose own ladders
-  // start at 480 to 720 px. It adds no photo of its own.
+  // start at 480 to 720 px. It adds no photo of its own. The other is the 404's
+// drawing (group `lost`): a small copy of a floor sheet (gr-sheet-a5), which
+// the explorer shows at full print; the 404 shows it as a decoration.
   it('come from the pipeline, each source once, no rung wider than it', () => {
     const works = sources.filter(({ group }) => group === 'works')
     expect(works.map(({ id }) => id).sort()).toEqual(Object.keys(worksImages).sort())
     const photo = (src) => src.replace(/\.(webp|jpe?g)$/i, '').toLowerCase()
-    const all = sources.filter(({ group }) => group !== 'wall').map(({ src }) => photo(src))
+    const copies = ['wall', 'lost']
+    const all = sources.filter(({ group }) => !copies.includes(group)).map(({ src }) => photo(src))
     expect(new Set(all).size).toBe(all.length)
     for (const { id } of sources.filter(({ group }) => group === 'wall')) {
-      expect(sources.some((each) => each.group !== 'wall' && `wall-${each.id}` === id), id).toBe(true)
+      expect(sources.some((each) => !copies.includes(each.group) && `wall-${each.id}` === id), id).toBe(true)
+    }
+    for (const { id, src } of sources.filter(({ group }) => group === 'lost')) {
+      expect(sources.some((each) => !copies.includes(each.group) && each.src === src), id).toBe(true)
     }
     for (const [id, { w, widths }] of Object.entries(worksImages)) {
       expect(Math.max(...widths), id).toBeLessThanOrEqual(w)
