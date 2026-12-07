@@ -134,7 +134,8 @@ describe('the bar', () => {
     renderStage({ ...MN, floor: 10 })
 
     expect(stage('Блок А · Етаж 10 · тавански').querySelector('.ps__title em')).toHaveTextContent(/^Етаж 10$/)
-    expect(meta()).toBe('тавански етаж · 8 апартамента: 0 свободни, 8 продадени · по данни към 01.12.2025')
+    // Said once: the title has it.
+    expect(meta()).toBe('8 апартамента: 0 свободни, 8 продадени · по данни към 01.12.2025')
     const floors = within(within(document.querySelector('.ps')).getByRole('group', { name: 'Етаж' })).getAllByRole('button')
     expect(floors.map((floor) => floor.getAttribute('aria-label'))).toEqual([...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => `Етаж ${n}`), 'Етаж 10, тавански'])
     expect(text(document.querySelector('.ps output'))).toBe('Блок А, етаж 10, тавански')
@@ -263,18 +264,20 @@ describe('the plan', () => {
     expect(meta()).toBe('8 апартамента: 1 свободен, 1 резервиран, 6 продадени · по данни към 01.12.2025')
   })
 
-  it('says what the digits are, only under a drawing that prints them', () => {
+  it('says how an apartment opens, and what the digits are only under a drawing that prints them', () => {
     const { update } = renderStage()
-    const foot = () => document.querySelector('.ps__foot')
-    expect(text(foot())).toBe('Цифрите в стаите на плана са площите им в м² по архитектурния проект; увеличете с +, за да ги прочетете отблизо.')
+    const foot = () => text(document.querySelector('.ps__foot'))
+    const open = 'Изберете апартамент на плана или в списъка, за да го отворите.'
+    const digits = 'Цифрите в стаите на плана са площите им в м² по архитектурния проект; увеличете с +, за да ги прочетете отблизо.'
+    expect(foot()).toBe(`${open} ${digits}`)
     expect(document.querySelector('.ps__note')).toBeNull()
 
     update(MN)
-    expect(foot()).not.toBeNull()
+    expect(foot()).toBe(`${open} ${digits}`)
     update({ ...MN, block: 'Б' })
-    expect(foot()).toBeNull()
+    expect(foot()).toBe(open)
     update({ ...MN, floor: 10 })
-    expect(foot()).toBeNull()
+    expect(foot()).toBe('Изберете апартамент в списъка, за да го отворите.')
   })
 })
 

@@ -3,6 +3,12 @@
 // for it in the corridor (client feedback §5.6.2). Многофамилна's too, on its
 // typical floor's drawing.
 //
+// A badge has two places (badgeFit, planGeometry.js): `badge` as a floor
+// opens, clear of the others, and `zoomed` from 1.5 times that scale: the
+// middle of its printed number. 02's and 03's numbers are printed one under
+// the other: zoomed in, their badges are as near them as they can be and stay
+// 1.2 px apart. golden-residence.sheets.test.js has every number covered.
+//
 //   node scripts/plans/outlines.mjs               every floor
 //   node scripts/plans/outlines.mjs --floor А-5   the same, but draws one check sheet
 //   node scripts/plans/outlines.mjs --mn          the same, but draws Многофамилна's
@@ -84,13 +90,14 @@ async function placeFloor(key) {
 
   const units = {}
   const edges = []
-  for (const [suffix, { polygon, badge }] of inOrder(template.units)) {
+  for (const [suffix, { polygon, badge, zoomed }] of inOrder(template.units)) {
     const own = OVERRIDES[key]?.[suffix] ?? {}
     const snapped = snap(own.polygon ?? polygon.map(carry), ink)
     edges.push(...snapped.lines.map((line) => ({ ...line, suffix, byHand: Boolean(own.polygon) })))
     units[suffix] = {
       polygons: [(own.polygon ?? snapped.polygon).map(cropped)],
       badge: cropped(own.badge ?? carry(badge)),
+      zoomed: cropped(own.zoomed ?? carry(zoomed)),
     }
   }
 

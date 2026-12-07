@@ -25,8 +25,8 @@ import usePlanZoom from './usePlanZoom'
 //   (usePlanZoom.js), and the plan's line under it where it has one. A floor
 //   with no drawing has the line alone, over the rest.
 // - The side: the key to the colours, the counts, the table of the floor's
-//   apartments and, where the sheet prints the rooms' areas, what the digits
-//   are.
+//   apartments, and the foot: how one opens and, where the sheet prints the
+//   rooms' areas, what the digits are.
 // An apartment on the plan or a row of the table opens the apartment (onUnit,
 // with its label), and pointing at either marks both.
 //
@@ -140,13 +140,14 @@ function markEnds(strip) {
 const counted = (status, count) => `${count ?? '—'}\u00a0${statusWord(status, count)}`
 
 // The line that counts the floor: „кота +3,06 · 12 апартамента: 9 свободни, 3
-// продадени“, with the project's word on the floor before it and the date of
-// numbers that are not live after it, where there is one. The free ones are
-// always in it, the others where there are any.
+// продадени“, with the project's word on the floor before it, unless the title
+// has one (the attic's), and the date of numbers that are not live after it,
+// where there is one. The free ones are always in it, the others where there
+// are any.
 function Meta({ project, plan, floor, dated }) {
   const { units, counts } = floor
   const total = units.length || project.perFloor
-  const word = plan.floorMeta(floor)
+  const word = plan.floorWord?.(floor) ? null : plan.floorMeta(floor)
   const free = counted('available', counts?.available)
   return (
     <p className="ps__meta">
@@ -387,8 +388,8 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
             {plan.note ? <p className="ps__note">{plan.note}</p> : null}
           </div>
           <div className="ps__side">
-            {/* These scroll as one, the foot under them in view; on a phone the
-                whole view does. */}
+            {/* These scroll as one, the foot under them in view, or with them
+                on a short screen; on a phone the whole view does. */}
             <div className="ps__scroll">
               <StatusLegend className="ps__legend" />
               <ul className="ps__counts">
@@ -435,11 +436,15 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
                 </tbody>
               </table>
             </div>
-            {plan.areas ? (
-              <p className="ps__foot">
-                Цифрите в&nbsp;стаите на плана са <b>площите им в&nbsp;м² по архитектурния проект</b>; увеличете с&nbsp;<b>+</b>, за да ги прочетете отблизо.
-              </p>
-            ) : null}
+            <p className="ps__foot">
+              Изберете апартамент {plan.drawing ? 'на плана или ' : null}в&nbsp;списъка, за да го отворите.
+              {plan.areas ? (
+                <>
+                  {' '}
+                  Цифрите в&nbsp;стаите на плана са <b>площите им в&nbsp;м² по архитектурния проект</b>; увеличете с&nbsp;<b>+</b>, за да ги прочетете отблизо.
+                </>
+              ) : null}
+            </p>
           </div>
         </div>
       </div>

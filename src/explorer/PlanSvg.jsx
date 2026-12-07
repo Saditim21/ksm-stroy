@@ -16,9 +16,10 @@ import './explorer.css'
 // - an outline the data has no unit for is a thin grey line (data-status
 //   none), and a unit with no outline adds nothing;
 // - the stage's badges have the numbers, one layer over every apartment: out
-//   in the corridor, where the sheet prints them, or inside the apartments on
-//   a plan too small for that (badgeFit). A badge with no place on the sheet
-//   is not drawn. The number is the plan's (plan.unitNumber, its project's,
+//   in the corridor, over the numbers the sheet prints, or inside the
+//   apartments on a plan too small for that (badgeFit). Their digits are 14 px
+//   or more on screen, whatever the badge's size. A badge with no place on the
+//   sheet is not drawn. The number is the plan's (plan.unitNumber, its project's,
 //   plans.js): „501“ on Golden Residence's floor 5, „101“ on Многофамилна's
 //   floor 2. For a pointer a badge is its apartment; assistive technology
 //   skips it, for the apartment's button says the number and the status.
@@ -71,7 +72,7 @@ export default function PlanSvg({ plan, units, mode = 'mini', viewBox, hot = nul
 
   // The badges: k units of the viewBox to a px on screen (1 until measured).
   const k = size ? Math.max(box.w / size.w, box.h / size.h) : 1
-  const badges = badgeFit(k, plan)
+  const { size: badgeSize, placeOf } = badgeFit(k, plan)
 
   const suffixOf = (event) => event.target.closest?.('[data-suffix]')?.dataset.suffix
   const openUnit = (event) => {
@@ -165,12 +166,12 @@ export default function PlanSvg({ plan, units, mode = 'mini', viewBox, hot = nul
       {lit ? <path className="u-lit" d={lit.d} data-status={statusOf(lit.suffix)} /> : null}
       {interactive ? (
         <g className="u-badges" aria-hidden="true">
-          {shapes.filter(({ suffix, badge }) => badge && bySuffix.has(suffix)).map(({ suffix, label: middle, badge }) => {
-            const [x, y] = badges.at === 'middle' ? middle : badge
+          {shapes.filter(({ suffix, badge }) => badge && bySuffix.has(suffix)).map((shape) => {
+            const { suffix } = shape
             return (
-              <g key={suffix} className="u-badge" data-suffix={suffix} data-status={statusOf(suffix)} transform={`translate(${x} ${y}) scale(${k * badges.size})`}>
+              <g key={suffix} className="u-badge" data-suffix={suffix} data-status={statusOf(suffix)} transform={`translate(${placeOf(shape).join(' ')}) scale(${k * badgeSize})`}>
                 <rect x="-23" y="-14" width="46" height="28" rx="14" />
-                <text>{plan.unitNumber(bySuffix.get(suffix))}</text>
+                <text transform={`scale(${Math.max(1, 1 / badgeSize)})`}>{plan.unitNumber(bySuffix.get(suffix))}</text>
               </g>
             )
           })}

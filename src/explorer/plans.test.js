@@ -140,6 +140,7 @@ describe('Golden Residence’s plans, a chunk of their own', () => {
         expect(shape.type).toBe('apartment')
         expect(shape.polygons).toEqual(sheet.units[shape.unitSuffix].polygons)
         expect(shape.badge).toEqual(sheet.units[shape.unitSuffix].badge)
+        expect(shape.zoomed).toEqual(sheet.units[shape.unitSuffix].zoomed)
       }
     }
   })

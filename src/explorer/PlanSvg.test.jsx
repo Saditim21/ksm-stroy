@@ -22,10 +22,12 @@ const group = (svg, suffix) => svg.querySelector(`g.u[data-suffix="${suffix}"]`)
 const badges = (svg) => [...svg.querySelectorAll('.u-badge')]
 const badge = (svg, suffix) => svg.querySelector(`.u-badge[data-suffix="${suffix}"]`)
 
-// Where a badge stands, and its scale, from its transform.
+// Where a badge stands, its scale, and its digits' size, in units of the
+// plan, from their transforms.
 function placeOf(node) {
   const [, x, y, scale] = /^translate\((\S+) (\S+)\) scale\((\S+)\)$/.exec(node.getAttribute('transform')).map(Number)
-  return { at: [x, y], scale }
+  const [, digits] = /^scale\((\S+)\)$/.exec(node.querySelector('text').getAttribute('transform')).map(Number)
+  return { at: [x, y], scale, digits: 14 * scale * digits }
 }
 
 // The whole sheet, and the size its plan is drawn at: `scale` px to a unit.
@@ -114,25 +116,28 @@ describe('the badges', () => {
     expect(screen.getByRole('button', { name: /^А\s502, 3-стаен, 101,48\sм², Свободен$/ })).toBe(group(svg, '02').querySelector('.u-hit'))
   })
 
-  it('keeps the badge the same size on screen from the opening size up', () => {
+  it('keeps the badge its size on screen up to 1.5 times the opening size, and from there grows it and its digits with the plan', () => {
     drawnAt(OPENING)
     const { svg, update } = renderStage()
-    const { scale } = placeOf(badge(svg, '02'))
-    expect(scale * OPENING).toBeCloseTo(1)
-
-    update({ viewBox: { x: 400, y: 300, w: SHEET.w / 2, h: SHEET.h / 2 } })
-    expect(placeOf(badge(svg, '02')).scale).toBeCloseTo(scale / 2)
+    const zoomedTo = (r) => {
+      update({ viewBox: { x: 400, y: 300, w: SHEET.w / r, h: SHEET.h / r } })
+      const { at, scale, digits } = placeOf(badge(svg, '02'))
+      return { at, size: +(scale * OPENING * r).toFixed(3), digits: +(digits * OPENING * r).toFixed(3) }
+    }
+    const { badge: first, zoomed } = PLAN.shapes[1]
+    expect(zoomedTo(1)).toEqual({ at: first, size: 1, digits: 14 })
+    expect(zoomedTo(1.5)).toEqual({ at: zoomed, size: 1, digits: 14 })
+    expect(zoomedTo(3)).toEqual({ at: zoomed, size: 2, digits: 28 })
   })
 
-  // Its digits, 14 px at full size, go down to 11.
-  it('shrinks the badges with the plan below the opening size, down to 11 px digits', () => {
+  it('shrinks the badges with the plan below the opening size, their digits staying 14 px', () => {
     for (const size of [0.9, 0.785]) {
       drawnAt(OPENING * size)
       const { svg, unmount } = renderStage()
-      const { at, scale } = placeOf(badge(svg, '02'))
+      const { at, scale, digits } = placeOf(badge(svg, '02'))
       expect(at).toEqual(PLAN.shapes[1].badge)
       expect(scale * OPENING * size, `${size}`).toBeCloseTo(size)
-      expect(Math.round(14 * scale * OPENING * size)).toBeGreaterThanOrEqual(11)
+      expect(digits * OPENING * size, `${size}`).toBeCloseTo(14)
       unmount()
     }
   })
@@ -147,9 +152,9 @@ describe('the badges', () => {
       expect(scale * phone, suffix).toBeCloseTo(1)
     }
 
-    update({ viewBox: { x: 400, y: 300, w: SHEET.w / 3, h: SHEET.h / 3 } })
+    update({ viewBox: { x: 400, y: 300, w: SHEET.w / 2.2, h: SHEET.h / 2.2 } })
     expect(placeOf(badge(svg, '02')).at).toEqual(PLAN.shapes[1].badge)
-    expect(placeOf(badge(svg, '02')).scale * phone * 3).toBeCloseTo(1)
+    expect(placeOf(badge(svg, '02')).digits * phone * 2.2).toBeCloseTo(14)
   })
 
   it('draws none where the sheet has no place for it', () => {

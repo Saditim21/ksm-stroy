@@ -776,10 +776,11 @@
 .ps__body--bare .ps__note { border-top: 0; }
 @media (min-width: 901px) {
   .ps__body--bare .ps__note,
-  .ps__body--bare .ps__scroll { padding-inline: max(20px, calc((100% - 680px) / 2)); }
+  .ps__body--bare .ps__scroll,
+  .ps__body--bare .ps__foot { padding-inline: max(20px, calc((100% - 680px) / 2)); }
 }
 /* The side: the key, the counts and the table scroll as one, so that a short
-   screen still has room for rows; what the digits are stays under them. */
+   screen still has room for rows; the foot stays under them. */
 .ps__side {
   display: flex;
   flex-direction: column;
@@ -791,6 +792,16 @@
   padding: 18px 20px 0;
   overflow: auto;
   overscroll-behavior: contain;
+}
+/* Shorter still, a laptop zoomed in or a large phone on its side, the foot
+   would leave them no room: it scrolls with them. */
+@media (min-width: 901px) and (max-height: 560px) {
+  .ps__side {
+    display: block;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .ps__scroll { overflow: visible; }
 }
 .ps__legend {
   justify-content: space-between;

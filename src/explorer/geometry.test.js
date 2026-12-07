@@ -147,25 +147,40 @@ describe('the plans', () => {
   })
 })
 
-// The stage's numbers (client feedback §5.4): pills of 46 × 28 px at most, in
-// the corridor by each door, or in the middle of their apartments on a plan
-// too small for that.
+// The stage's numbers (client feedback §5.4): pills of 46 × 28 px at full
+// size, in the corridor by each door, over the number printed there, or in
+// the middle of their apartments on a plan too small for that. On the real
+// plans: golden-residence.sheets.test.js.
 describe('badgeFit', () => {
   // А-5's sheet, 1452 × 1366, opens at 800 / 1366 px to a unit at 1440 × 900.
   const plan = { imageWidth: 1452, imageHeight: 1366 }
-  const full = 800 / 1366
-  const at = (scale) => badgeFit(1 / scale, plan)
+  const shape = { label: [10, 20], badge: [100, 200], zoomed: [112, 170] }
+  // At `r` times that scale.
+  const at = (r) => {
+    const { size, placeOf } = badgeFit(1366 / 800 / r, plan)
+    return { size: +size.toFixed(3), place: placeOf(shape).map((v) => +v.toFixed(3)) }
+  }
 
-  it('keeps a badge its full size at its label from the opening size up', () => {
-    for (const scale of [full, 0.8, 2]) expect(at(scale), `${scale}`).toEqual({ size: 1, at: 'label' })
+  it('shrinks a badge with the plan from the opening size down to .78, at its place in the corridor', () => {
+    for (const r of [0.781, 0.9, 1]) expect(at(r), `${r}`).toEqual({ size: r, place: shape.badge })
   })
 
-  it('shrinks it with the plan down to .78, and then moves it to the middle, full size', () => {
-    expect(at(full * 0.9).at).toBe('label')
-    expect(at(full * 0.9).size).toBeCloseTo(0.9)
-    expect(at(full * 0.781).at).toBe('label')
-    expect(at(full * 0.779)).toEqual({ size: 1, at: 'middle' })
-    expect(at(366 / 1452)).toEqual({ size: 1, at: 'middle' })
+  // Half way on the sheet's own scale: at 1.2 a full-size badge takes 1 / 1.2
+  // of the sheet it took at first, at 1.5 1 / 1.5.
+  it('keeps it full size up to 1.5 times the opening size, moving it over its printed number', () => {
+    expect(at(1.2)).toEqual({ size: 1, place: [106, 185] })
+    expect(at(1.5)).toEqual({ size: 1, place: shape.zoomed })
+  })
+
+  it('grows it with the plan from there on', () => {
+    expect(at(2.25)).toEqual({ size: 1.5, place: shape.zoomed })
+    expect(at(3)).toEqual({ size: 2, place: shape.zoomed })
+  })
+
+  // Full-size ones would touch on a phone on its side.
+  it('puts it in the middle of its apartment under .78, full size down to .37, and then shrinking with the plan', () => {
+    for (const r of [0.779, 0.43, 0.371]) expect(at(r), `${r}`).toEqual({ size: 1, place: shape.label })
+    expect(at(0.333)).toEqual({ size: 0.9, place: shape.label })
   })
 
   // A phone's 390 px, less the plan's 12 px at each side.
@@ -180,7 +195,7 @@ describe('badgeFit', () => {
     expect(Object.keys(plans)).toHaveLength(17)
     for (const [key, floor] of Object.entries(plans)) {
       const scale = 366 / floor.imageWidth
-      expect(badgeFit(1 / scale, floor), key).toEqual({ size: 1, at: 'middle' })
+      expect(badgeFit(1 / scale, floor).size, key).toBe(1)
       const shapes = planShapes(floor)
       for (const [i, { suffix, points, label: [x, y] }] of shapes.entries()) {
         expect(rim.every(([dx, dy]) => inside([x + dx / scale, y + dy / scale], points)), `${key} ${suffix}`).toBe(true)

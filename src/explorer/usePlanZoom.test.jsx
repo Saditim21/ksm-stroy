@@ -443,7 +443,8 @@ it('keeps the level and the centre as the plan changes size, and its badges thei
   act(() => observed.forEach((measure) => measure()))
   expect(scale()).toBeCloseTo((600 / 1366) * 2.25)
   expectPoint(under(svg, centre()), point)
-  expect(Number(/scale\((\S+)\)/.exec(svg.querySelector('.u-badge').getAttribute('transform'))[1])).toBeCloseTo(1 / scale())
+  // Full size up to 1.5 times the scale a sheet opens at in 960 × 800 px.
+  expect(Number(/scale\((\S+)\)/.exec(svg.querySelector('.u-badge').getAttribute('transform'))[1])).toBeCloseTo(((600 / 800) * 2.25) / 1.5 / scale())
 })
 
 // Chrome lets an svg that listens for the focus take it: a press on the

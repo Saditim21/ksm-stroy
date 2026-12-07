@@ -181,11 +181,11 @@ it('?floor=Б-5 opens the dialog „Блок Б · Етаж 5“, its meta dated
 
 // Spec M3 §6.4: floor 10 is the attic. It has no drawing and no outlines, and
 // the floor view opens all the same, with its line (client feedback §5.4).
-it('?floor=А-10 opens the attic, „тавански етаж“, on its table', async () => {
+it('?floor=А-10 opens the attic, named in its title, on its table', async () => {
   renderSiteAt(`${PATH}?floor=${encodeURIComponent('А-10')}`)
 
   const stage = await screen.findByRole('dialog', { name: named('Блок А · Етаж 10 · тавански') }, { timeout: 15000 })
-  expect(text(stage.querySelector('.ps__meta'))).toBe('тавански етаж · 8 апартамента: 0 свободни, 8 продадени · по данни към 01.12.2025')
+  expect(text(stage.querySelector('.ps__meta'))).toBe('8 апартамента: 0 свободни, 8 продадени · по данни към 01.12.2025')
   expect(text(stage.querySelector('.ps__plan'))).toBe('Планът на таванския етаж с площите на стаите предстои.')
   expect(stage.querySelector('.plan')).toBeNull()
   expect(within(stage).getAllByRole('row')).toHaveLength(1 + 8)

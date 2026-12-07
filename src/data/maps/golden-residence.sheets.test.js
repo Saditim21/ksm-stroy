@@ -1,5 +1,8 @@
 // @vitest-environment node
-import { expect, it } from 'vitest'
+import path from 'node:path'
+import sharp from 'sharp'
+import { describe, expect, it } from 'vitest'
+import { badgeFit, drawingOf, planShapes } from '../../explorer/planGeometry'
 import images from '../images/gr-sheets.json'
 import a5 from './golden-residence.a5.json'
 import sheets from './golden-residence.sheets.json'
@@ -63,13 +66,13 @@ it('holds the sixteen floors, А-1 to Б-8', () => {
   expect(Object.keys(sheets)).toEqual(FLOORS)
 })
 
-it('gives each floor the units 01–12, each with one outline and one badge', () => {
+it('gives each floor the units 01–12, each with one outline, one badge and its place once zoomed in', () => {
   for (const key of FLOORS) {
     const { units } = sheets[key]
     expect(Object.keys(units).sort(), key).toEqual(suffixes(12))
-    for (const [suffix, { polygons, badge }] of Object.entries(units)) {
+    for (const [suffix, { polygons, badge, zoomed }] of Object.entries(units)) {
       expect(polygons, `${key} ${suffix}`).toHaveLength(1)
-      expect(badge, `${key} ${suffix}`).toHaveLength(2)
+      for (const place of [badge, zoomed]) expect(place, `${key} ${suffix}`).toHaveLength(2)
     }
   }
 })
@@ -100,21 +103,104 @@ it('puts each badge in the corridor: never more than 10 px inside an apartment, 
   }
 })
 
-// A floor opens with its whole sheet in 960 × 800 px, its badges 46 × 28 px
-// pills with 14 px round ends: the points within 14 px of an 18 px line.
-// Task 8 sizes the badges from that. Two that touch have lines 28 px apart.
-it('keeps the badges clear of each other when a floor opens', () => {
-  for (const key of FLOORS) {
-    const { width, height } = sheets[key]
-    const scale = Math.min(960 / width, 800 / height)
-    const units = unitsOf(key)
-    for (const [i, a] of units.entries()) {
-      for (const b of units.slice(i + 1)) {
-        const [dx, dy] = [0, 1].map((axis) => Math.abs(a.badge[axis] - b.badge[axis]) * scale)
-        expect(Math.hypot(Math.max(0, dx - 18), dy), `${a.name} and ${b.name}`).toBeGreaterThan(28)
+// The badges on screen (badgeFit, planGeometry.js): pills of 46 × 28 px, at
+// their size, with round ends: the points within 14 px of an 18 px line.
+describe('the badges', () => {
+  const PLANS = {
+    ...Object.fromEntries(FLOORS.map((key) => [key, {
+      imageWidth: sheets[key].width,
+      imageHeight: sheets[key].height,
+      shapes: Object.entries(sheets[key].units).map(([unitSuffix, unit]) => ({ type: 'apartment', unitSuffix, ...unit })),
+    }])),
+    'Многофамилна': mnFloors[0],
+  }
+  // The scale a floor opens at at 1440 × 900, its whole sheet in 960 × 800 px,
+  // and the closest zoom, in times that: 2 px to a pixel of the drawing
+  // (usePlanZoom.js), which Многофамилна's larger one has 2 of to a unit.
+  const openingOf = ({ imageWidth, imageHeight }) => Math.min(960 / imageWidth, 800 / imageHeight)
+  const closestOf = (key) => (FLOORS.includes(key) ? 2 : 4) / openingOf(PLANS[key])
+
+  // A plan's badges at `r` times its opening scale.
+  function badgesAt(plan, r) {
+    const scale = openingOf(plan) * r
+    const { size, placeOf } = badgeFit(1 / scale, plan)
+    const pills = planShapes(plan).map((shape) => ({ suffix: shape.suffix, at: placeOf(shape) }))
+    // From a pill's line to a point of the plan, in px of a full-size pill.
+    const off = (pill, [x, y]) => Math.hypot(Math.max(0, (Math.abs(x - pill.at[0]) * scale) / size - 9), ((y - pill.at[1]) * scale) / size)
+    return { size, scale, pills, covers: (pill, point) => off(pill, point) <= 14 }
+  }
+
+  // In the corridor, from .78 of the opening size to the closest zoom.
+  const inTheCorridor = (key) => [0.781, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 2, closestOf(key)]
+
+  // Under .78, on a phone, they are in the apartments. .23 is a phone of
+  // 568 × 320 px on its side.
+  it('are clear of each other at every size', () => {
+    const touching = Object.entries(PLANS).flatMap(([key, plan]) => [0.23, 0.3, 0.371, 0.779, ...inTheCorridor(key)].flatMap((r) => {
+      const { size, scale, pills } = badgesAt(plan, r)
+      return pills.flatMap((a, i) => pills.slice(i + 1).filter((b) => {
+        const [dx, dy] = [0, 1].map((axis) => Math.abs(a.at[axis] - b.at[axis]) * scale)
+        return Math.hypot(Math.max(0, dx - 18 * size), dy) <= 28 * size
+      }).map((b) => `${key}: ${a.suffix} and ${b.suffix} at ${r}`))
+    }))
+    expect(touching).toEqual([])
+  })
+
+  // A number that showed beside its badge would be there twice. The numbers
+  // are the only brown by the doors: each brown pixel under where a badge
+  // opens, or within 2 px of it, is under a badge.
+  it('cover the numbers printed on the sheets, at every size', async () => {
+    const bare = []
+    for (const key of FLOORS) {
+      const plan = PLANS[key]
+      const { data, info } = await sharp(path.join('public', drawingOf(images[sheets[key].image]))).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+      const printed = ([x, y]) => {
+        const [r, g, b] = data.subarray((y * info.width + x) * 3)
+        return r - b > 45 && 0.3 * r + 0.59 * g + 0.11 * b < 190
+      }
+      const [w, h] = [25 / openingOf(plan), 16 / openingOf(plan)]
+      const ink = unitsOf(key).map(({ name, badge: [bx, by] }) => {
+        const pixels = []
+        for (let y = Math.ceil(by - h); y < by + h; y += 1) {
+          for (let x = Math.ceil(bx - w); x < bx + w; x += 1) if (printed([x, y])) pixels.push([x + 0.5, y + 0.5])
+        }
+        // „А 501“ is some 100 pixels.
+        expect(pixels.length, name).toBeGreaterThan(80)
+        return { name, pixels }
+      })
+      for (const r of inTheCorridor(key)) {
+        const { pills, covers } = badgesAt(plan, r)
+        for (const { name, pixels } of ink) {
+          const out = pixels.filter((pixel) => !pills.some((pill) => covers(pill, pixel)))
+          if (out.length > 0) bare.push(`${name} at ${r.toFixed(2)}: ${out.length} pixels, such as ${out[0]}`)
+        }
       }
     }
-  }
+    expect(bare).toEqual([])
+  })
+
+  // „А1“ to „А8“ by the doors, black on its drawing and on its line art alike:
+  // the box around both, in units of the plan, read off them.
+  it('cover the numbers printed on Многофамилна’s drawings, at every size', () => {
+    const PRINT = {
+      '01': [469.1, 312.3, 484, 322.2],
+      '02': [352.4, 312.3, 367.9, 322.2],
+      '03': [333, 340.3, 349.1, 350.7],
+      '04': [469.3, 340.5, 484.8, 350.8],
+      '05': [711.2, 340.5, 726.8, 350.6],
+      '06': [944.7, 340.5, 960.2, 350.6],
+      '07': [944.2, 312.3, 959.9, 322.5],
+      '08': [805, 312.3, 820.6, 322.5],
+    }
+    const bare = inTheCorridor('Многофамилна').flatMap((r) => {
+      const { pills, covers } = badgesAt(PLANS['Многофамилна'], r)
+      return pills.filter((pill) => {
+        const [left, top, right, bottom] = PRINT[pill.suffix]
+        return ![[left, top], [right, top], [left, bottom], [right, bottom]].every((corner) => covers(pill, corner))
+      }).map(({ suffix }) => `${suffix} at ${r}`)
+    })
+    expect(bare).toEqual([])
+  })
 })
 
 it('lets no two outlines overlap more than 6 px deep', () => {
@@ -164,11 +250,13 @@ it('keeps А-5 in a file of its own, the same as here', () => {
   expect(a5).toEqual(sheets['А-5'])
 })
 
-it('gives each of Многофамилна’s 8 shapes a badge', () => {
+it('gives each of Многофамилна’s 8 shapes a badge, and its place once zoomed in', () => {
   const [{ shapes, imageWidth, imageHeight }] = mnFloors
   expect(shapes.map(({ unitSuffix }) => unitSuffix)).toEqual(suffixes(8))
-  for (const { unitSuffix, badge } of shapes) {
-    expect(badge, unitSuffix).toHaveLength(2)
-    expect(badge[0] > 0 && badge[0] < imageWidth && badge[1] > 0 && badge[1] < imageHeight, unitSuffix).toBe(true)
+  for (const { unitSuffix, badge, zoomed } of shapes) {
+    for (const place of [badge, zoomed]) {
+      expect(place, unitSuffix).toHaveLength(2)
+      expect(place[0] > 0 && place[0] < imageWidth && place[1] > 0 && place[1] < imageHeight, unitSuffix).toBe(true)
+    }
   }
 })

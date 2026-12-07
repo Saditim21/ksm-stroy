@@ -2,8 +2,8 @@
 // shape is useExplorer.js's), each a named export, so the module is the
 // plans GR_PROJECT.loadPlans() hands over: each floor's own architect's
 // sheet (golden-residence.sheets.json: the sixteen floors, cropped to the
-// building, with each apartment's outline and number badge in the sheet's
-// own pixels; client feedback §5.6.2), the sheets' pictures
+// building, with each apartment's outline and its number badge's two places
+// in the sheet's own pixels; client feedback §5.6.2), the sheets' pictures
 // (gr-sheets.json: one width each), the number each apartment shows on them
 // and the word they give a floor. A chunk of its own, loaded with an opened
 // floor's surfaces (gr.js), so none of it is in a route's first-load JS
@@ -18,7 +18,7 @@ import { floorKey } from '../model'
 // „12“ before „01“.
 const shapesOf = ({ units }) => Object.entries(units)
   .sort(([a], [b]) => a.localeCompare(b))
-  .map(([unitSuffix, { polygons, badge }]) => Object.freeze({ type: 'apartment', unitSuffix, polygons, badge }))
+  .map(([unitSuffix, { polygons, badge, zoomed }]) => Object.freeze({ type: 'apartment', unitSuffix, polygons, badge, zoomed }))
 
 const cache = new Map()
 

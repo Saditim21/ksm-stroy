@@ -276,6 +276,14 @@ describe('the floor view', () => {
     expect(declaredFor('.ps__foot').flex).toBe('none')
   })
 
+  // A laptop zoomed in, or a large phone on its side: pinned, the foot would
+  // leave the table no room.
+  it('scrolls the foot with them on a short screen', () => {
+    const SHORT = ['@media (min-width: 901px) and (max-height: 560px)']
+    expect(declaredFor('.ps__side', SHORT)).toEqual({ display: 'block', overflow: 'auto', 'overscroll-behavior': 'contain' })
+    expect(declaredFor('.ps__scroll', SHORT)).toEqual({ overflow: 'visible' })
+  })
+
   it('scrolls as one on a phone, under „Към сградата“, and its floors sideways', () => {
     expect(declaredFor('.ps', [PHONE])).toMatchObject({ display: 'block', overflow: 'hidden auto', 'overscroll-behavior': 'contain' })
     expect(declaredFor('.ps__bar', [PHONE])).toEqual({ display: 'contents' })

@@ -105,32 +105,48 @@ export function labelPoint(polygon) {
 
 const shapeCache = new WeakMap()
 
-/** A plan's units, in its order: { suffix, points, d, bbox, label, badge },
- * the two places its number can have: `label` inside it (labelPoint), and
- * `badge`, the sheet's own, out in the corridor, or null. Worked out once for
- * a set of outlines, which Многофамилна's floors 2–9 share. */
+/** A plan's units, in its order: { suffix, points, d, bbox, label, badge,
+ * zoomed }, with the places its number can have (badgeFit): `label` inside it
+ * (labelPoint), and the sheet's own two, out in the corridor, `badge` (or
+ * null) and `zoomed`. Worked out once for a set of outlines, which
+ * Многофамилна's floors 2–9 share. */
 export function planShapes(plan) {
   if (!shapeCache.has(plan.shapes)) {
     shapeCache.set(plan.shapes, plan.shapes
       .filter((shape) => shape.type === 'apartment')
-      .map(({ unitSuffix, polygons: [points], badge }) => ({ suffix: unitSuffix, points, d: pathD(points), bbox: bbox(points), label: labelPoint(points), badge })))
+      .map(({ unitSuffix, polygons: [points], badge, zoomed }) => ({ suffix: unitSuffix, points, d: pathD(points), bbox: bbox(points), label: labelPoint(points), badge, zoomed })))
   }
   return shapeCache.get(plan.shapes)
 }
 
-/** The size and place of the stage's number badges (client feedback §5.4),
- * for a plan drawn at `k` units to a CSS px: { size, at }. At 1440 × 900 a
- * sheet opens in about 960 × 800 px, where the badges in the corridor just
- * clear each other (golden-residence.sheets.test.js). From that size up each
- * is at its shape's `badge` ('label'), full size. On a smaller plan they
- * shrink with it, to .78: digits of 11 px. Smaller still, on a phone, each is
- * in the middle of its apartment, at its shape's `label`, full size again:
- * the areas printed there are under 4.5 px tall, so it hides nothing that
- * reads. */
+// How many times its opening scale a plan has when its badges start to grow.
+const GROWS_FROM = 1.5
+
+/** The stage's number badges (client feedback §5.4) on a plan drawn at `k`
+ * units to a CSS px: their `size`, in times 46 × 28 px, and placeOf(shape),
+ * where one stands. They never touch, and in the corridor each covers the
+ * number printed there (golden-residence.sheets.test.js). With r the plan's
+ * scale, in times the one it opens at at 1440 × 900, in about 960 × 800 px:
+ * - under .78, on a phone, each is in the middle of its apartment, full size:
+ *   the areas printed there are under 4.5 px tall, so it hides nothing that
+ *   reads. Under .37, on a phone on its side, they would touch: they shrink
+ *   with the plan;
+ * - up to 1 they are in the corridor, at `badge`, and as large on the sheet as
+ *   at 1, where they just clear each other. At .78 that is 36 × 22 px, which
+ *   still holds three 14 px digits;
+ * - up to 1.5 they are full size, and take up less and less of the sheet. The
+ *   printed numbers would come out from under them, so each moves over its
+ *   own as there is room, to `zoomed`;
+ * - from there on they grow with the plan. Not much later: 02's and 03's
+ *   numbers are printed one under the other, and from 1.9 two full-size badges
+ *   that cover them touch. */
 export function badgeFit(k, plan) {
-  const full = Math.min(960 / plan.imageWidth, 800 / plan.imageHeight)
-  const size = Math.min(1, 1 / k / full)
-  return size >= 0.78 ? { size, at: 'label' } : { size: 1, at: 'middle' }
+  const r = 1 / k / Math.min(960 / plan.imageWidth, 800 / plan.imageHeight)
+  if (r < 0.78) return { size: Math.min(1, r / 0.37), placeOf: ({ label }) => label }
+  const size = r < 1 ? r : Math.max(1, r / GROWS_FROM)
+  // 0 while they are as large on the sheet as at 1, and 1 from 1.5 on.
+  const moved = (1 - size / r) / (1 - 1 / GROWS_FROM)
+  return { size, placeOf: ({ badge, zoomed }) => badge.map((from, axis) => from + (zoomed[axis] - from) * moved) }
 }
 
 /** The apartment view's plan column at 1440 × 900, in CSS px: at least this
