@@ -110,7 +110,7 @@ First run of `node scripts/sweep/lightness.mjs` (light theme, 390 and 1440, the 
 `node scripts/plans/outlines.mjs` puts the 192 apartments on their floors' sheets (`src/data/maps/golden-residence.sheets.json`; А-5 also alone, in `golden-residence.a5.json`) and Многофамилна's eight on its drawing (`mnogofamilna.floors.json`). A block is traced once, on its 5th floor. How far each edge was from the middle of its wall, in the whole sheet's pixels, before it was moved there (every edge is in `scripts/.preview/plans/snap-report.txt`):
 
 ```
-А-1: 86 edges, median 0.0 px, max applied 0.5 px, 32 no wall, 0 flagged; by hand, at most 0.0 px off
+А-1: 54 edges, median 0.0 px, max applied 0.5 px, 0 no wall, 0 flagged; by hand, at most 0.0 px off
 А-2: 90 edges, median 0.1 px, max applied 1.0 px, 27 no wall, 0 flagged
 А-3: 90 edges, median 0.1 px, max applied 0.9 px, 27 no wall, 0 flagged
 А-4: 90 edges, median 0.3 px, max applied 1.3 px, 27 no wall, 0 flagged
@@ -118,7 +118,7 @@ First run of `node scripts/sweep/lightness.mjs` (light theme, 390 and 1440, the 
 А-6: 90 edges, median 0.3 px, max applied 1.3 px, 27 no wall, 0 flagged
 А-7: 90 edges, median 0.1 px, max applied 1.0 px, 27 no wall, 0 flagged
 А-8: 90 edges, median 0.1 px, max applied 1.0 px, 27 no wall, 0 flagged
-Б-1: 86 edges, median 0.0 px, max applied 0.5 px, 32 no wall, 0 flagged; by hand, at most 0.0 px off
+Б-1: 54 edges, median 0.0 px, max applied 0.5 px, 0 no wall, 0 flagged; by hand, at most 0.0 px off
 Б-2: 90 edges, median 0.8 px, max applied 2.3 px, 27 no wall, 0 flagged
 Б-3: 90 edges, median 0.0 px, max applied 1.5 px, 27 no wall, 0 flagged
 Б-4: 90 edges, median 0.0 px, max applied 1.5 px, 27 no wall, 0 flagged
@@ -129,9 +129,10 @@ First run of `node scripts/sweep/lightness.mjs` (light theme, 390 and 1440, the 
 mn: 52 edges, median 0.3 px, max applied 0.6 px, 1 no wall, 0 flagged
 ```
 
-- **Terraces.** An outline takes in the terraces that share its apartment's tint and have an area printed. On floors 2–8 that is one of 3.9 m² for 03–05 and 07–10, two for 06, one of 2.6 m² for 01, 02 and 11, and none for 12. A parapet is no wall, so these are the edges with „no wall“: they are carried over, not moved. Each is within 0.4 px of its parapet on А2–А8 and 0.9 px on Б2–Б8, its lines compared with the 5th floor's. Многофамилна's one such edge is a 17 px stub of wall by А5's terrace.
-- **Floor 1 has its own outlines** (`overrides.json`, traced on А1 and Б1): terraces of 5.1 m² for 03–10 (two for 06), the tiled strip along the façade for 01 (5 m²) and 02 (9.8 m²), and none for 11. The wide paving beyond them has no tint and no area, so it is in no outline. Solid lines do divide it, in line with the walls between the apartments, so KSM may sell or assign each part with the apartment behind it: a question for Gate A. If it does, only `overrides.json` changes.
-- **Against the architect's tints,** on all sixteen sheets: every outline holds one tint, its apartment's own, and no tint is left outside (a 3 px sliver by 101's strip apart).
+- **Terraces.** On floors 2–8 an outline takes in the terraces that share its apartment's tint and have an area printed: one of 3.9 m² for 03–05 and 07–10, two for 06, one of 2.6 m² for 01, 02 and 11, and none for 12. A parapet is no wall, so these are the edges with „no wall“: they are carried over, not moved. Each is within 0.4 px of its parapet on А2–А8 and 0.9 px on Б2–Б8, its lines compared with the 5th floor's. Многофамилна's one such edge is a 17 px stub of wall by А5's terrace.
+- **Floor 1 has its own outlines** (`overrides.json`, traced on А1 and Б1), and they have no terraces: the user said at Gate A (2026-12-07) that its apartments have none. Each ends at the middle of its façade wall, and a test keeps it there. Both sheets still print terraces on the paving outside: 5.1 m² each for 03–10 (two for 06), 5 m² for 01 and 9.8 m² for 02.
+- **KSM's list seems to count floor 1's terraces:** a question for KSM. 103–110 are listed with the same built areas as the apartments above them, which do have terraces (А108 and А508: 61.11 m²). Measured on А1 and Б1, walls included, 103–109 come out 5.0–5.5 m² under their listed areas (106: 10.5), about as much as the terraces printed for them. 111, with none printed, comes out 0.4 under.
+- **Against the architect's tints,** on all sixteen sheets: every outline holds one tint, its apartment's own, and the only tint left outside is that of floor 1's printed terraces.
 - **Badges.** Each of the 192 covers the whole of its own printed number, and no other's, measured on every sheet at the floor's opening size. 02's and 03's numbers are printed one under the other, so their badges are the closest two, 1.7 px apart on screen or more; a test keeps all of them clear. They are at [629, 489.5] and [625, 438] on А5, and [1424, 592.5] and [1434, 531] on Б5. At the mockup's anchors ([625, 522] and [625, 462]) 03's hid both numbers and most of 02's door.
 - **Print.** At a floor's opening size no badge, and no outline, covers a room's area or another badge. With an apartment opened as Task 8 frames it, its digits are at least 14.4 px, for all 192.
 

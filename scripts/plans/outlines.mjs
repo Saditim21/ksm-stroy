@@ -12,8 +12,9 @@
 // template-b.json are in that sheet's pixels, and keep its width and fit. So a
 // new drawing of any floor needs a new fit and a new run, never a new trace.
 // An outline runs along the middle of the apartment's walls, and around the
-// terraces only it leads to, along the middle of their parapets. For each
-// floor:
+// terraces only it leads to, along the middle of their parapets. Floor 1 has
+// no terraces, though its sheets print them: its outlines end at the façade.
+// For each floor:
 // 1. The template goes over the grid and the two floors' fits (lib.mjs) to the
 //    floor's sheet. A fit in fits.json, found by --fit on the sheet's own
 //    walls, comes before the landing's in transforms.json.

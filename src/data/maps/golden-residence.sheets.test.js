@@ -126,6 +126,26 @@ it('lets no two outlines overlap more than 6 px deep', () => {
   }
 })
 
+// Floor 1's façade, along the middle of its outer walls as measured on the А1
+// and Б1 sheets, in the cropped sheets' pixels. The sheets print terraces on
+// the paving outside it, but floor 1 has none (Gate A, 2026-12-07).
+const FACADE = {
+  'А-1': [
+    [253.5, 157.5], [842, 157.5], [842, 1016.5], [906.5, 1016.5], [906.5, 810], [1181, 810], [1181, 742], [1454, 742],
+    [1454, 859], [1592.5, 859], [1592.5, 956], [1728.5, 956], [1728.5, 1389], [205, 1389], [205, 264.5], [253.5, 264.5],
+  ],
+  'Б-1': [
+    [1504, 157.5], [915.5, 157.5], [915.5, 1016.5], [851.5, 1016.5], [851.5, 810], [577, 810], [577, 742], [304, 742],
+    [304, 859], [165.5, 859], [165.5, 956], [29.5, 956], [29.5, 1389], [1552.5, 1389], [1552.5, 264.5], [1504, 264.5],
+  ],
+}
+
+it('ends floor 1’s outlines at the façade', () => {
+  const past = Object.entries(FACADE).flatMap(([key, facade]) => unitsOf(key)
+    .filter(({ polygon }) => polygon.some((point) => !inside(point, facade) && distance(point, facade) > 1)))
+  expect(past.map(({ name }) => name)).toEqual([])
+})
+
 it('draws simple polygons', () => {
   for (const { name, polygon } of UNITS) {
     expect(polygon.length, name).toBeGreaterThanOrEqual(4)
