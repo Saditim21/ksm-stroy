@@ -47,18 +47,18 @@ A first perf pass overlapped a vitest run and read slower on a few routes; these
 
 ## Task 2: dark sections in light mode
 
-First run of `node scripts/sweep/lightness.mjs` (light theme, 390 and 1440, the 13 routes plus the two block-a floor/unit views): 154 boxes measured, 24 under L* 55 and not exempt. This is the work list for Tasks 9 to 18. `header.hdr` is measured over whatever sits under it (the fixed header is transparent over the hero). On the two dialog routes only the topmost open dialog is measured (`.ps` for `?floor=5`, `.up` for `&unit=`); their sections are measured on the plain route.
+First run of `node scripts/sweep/lightness.mjs` (light theme, 390 and 1440, the 13 routes plus the two block-a floor/unit views): 154 boxes measured, 24 under L* 55 and not exempt. Each box is shot only once its images (HTML and SVG, the floor plans' drawings included) have loaded and two consecutive readings agree within 0.3 L*. This is the work list for Tasks 9 to 18. `header.hdr` is measured over whatever sits under it (the fixed header is transparent over the hero). On the two dialog routes only the topmost open dialog is measured (`.ps` for `?floor=5`, `.up` for `&unit=`), as the screen shows it; their sections are measured on the plain route.
 
 ```
 / 390 header.hdr L* 12.3
 / 390 section#proekti.hero L* 20.6
 / 390 section#uslugi.sec L* 42.9
-/ 1440 header.hdr L* 9.6
+/ 1440 header.hdr L* 9.9
 / 1440 section#proekti.hero L* 8.9
 / 1440 section#uslugi.sec L* 47.6
 /about 390 header.hdr L* 22.1
 /about 390 section#top.wl L* 9.2
-/about 1440 header.hdr L* 9.6
+/about 1440 header.hdr L* 19.4
 /about 1440 section#top.wl L* 4.3
 /projects 390 header.hdr L* 12.2
 /projects 390 section#top.gw L* 16.4
@@ -70,8 +70,8 @@ First run of `node scripts/sweep/lightness.mjs` (light theme, 390 and 1440, the 
 /projects/golden-residence 1440 section#top.grhero L* 23.0
 /projects/mnogofamilna-sgrada 390 section#explorer.mnx L* 14.9
 /projects/mnogofamilna-sgrada 1440 section#explorer.mnx L* 12.2
-/projects/golden-residence/block-a?floor=5 390 div.ps L* 32.7
-/projects/golden-residence/block-a?floor=5 1440 div.ps L* 39.2
-/projects/golden-residence/block-a?floor=5&unit=А%20502 390 div.up L* 34.9
-/projects/golden-residence/block-a?floor=5&unit=А%20502 1440 div.up L* 33.0
+/projects/golden-residence/block-a?floor=5 390 div.ps L* 20.6
+/projects/golden-residence/block-a?floor=5 1440 div.ps L* 19.5
+/projects/golden-residence/block-a?floor=5&unit=А%20502 390 div.up L* 14.4
+/projects/golden-residence/block-a?floor=5&unit=А%20502 1440 div.up L* 12.4
 ```

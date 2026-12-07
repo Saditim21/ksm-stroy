@@ -17,6 +17,7 @@ import { MUST_BE_V2 } from '../routes.mjs'
 import { createStaticServer } from '../smoke/static-server.mjs'
 import { boxesFor } from './boxes.mjs'
 import { meanLstar } from './lstar.mjs'
+import { isSettled, MAX_SHOTS } from './settled.mjs'
 
 const MIN_LSTAR = 55
 const VIEWPORTS = { 390: { width: 390, height: 844, isMobile: true, hasTouch: true }, 1440: { width: 1440, height: 900 } }
@@ -39,7 +40,7 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 // Runs in the page, where the browser's globals are: tags the boxes and
 // describes each (tag, id, main class, and whether it is exempt).
-/* global document, getComputedStyle, window, createImageBitmap */
+/* global document, getComputedStyle, window, createImageBitmap, Image */
 function tagBoxes(selector) {
   const seen = new Set()
   const out = []
@@ -73,8 +74,29 @@ async function prepare(page, n) {
     window.scrollTo(0, Math.max(0, top))
     const images = [...el.querySelectorAll('img')]
     images.forEach((img) => { if (img.loading === 'lazy') img.loading = 'eager' })
-    await Promise.all(images.map((img) => (img.complete ? null : new Promise((resolve) => { img.addEventListener('load', resolve, { once: true }); img.addEventListener('error', resolve, { once: true }); setTimeout(resolve, 8000) }))))
+    const within = (promise, what) => Promise.race([
+      promise,
+      new Promise((resolve, reject) => setTimeout(() => reject(new Error(`${what} did not load in 15 s`)), 15000)),
+    ])
+    const loaded = (img) => (img.complete ? Promise.resolve() : new Promise((resolve) => { img.addEventListener('load', resolve, { once: true }); img.addEventListener('error', resolve, { once: true }) }))
+    await Promise.all(images.map((img) => within(loaded(img), `img ${img.currentSrc || img.src}`)))
     await Promise.all(images.map((img) => img.decode?.().catch(() => {})))
+    // SVG <image>s (the floor plans' drawings) have no .complete: probe each
+    // href, then, for a drawing that loaded, wait for the data-loaded that
+    // lets its CSS fade it in. One that errors is accepted as it is.
+    const svgImages = [...el.querySelectorAll('svg image')]
+    await Promise.all(svgImages.map(async (node) => {
+      const href = node.getAttribute('href') ?? node.getAttribute('xlink:href')
+      if (!href) return
+      const ok = await within(new Promise((resolve) => { const probe = new Image(); probe.onload = () => resolve(true); probe.onerror = () => resolve(false); probe.src = href }), `svg image ${href}`)
+      if (ok && node.classList.contains('drawing')) {
+        await within(new Promise((resolve) => { const tick = () => (node.hasAttribute('data-loaded') ? resolve() : setTimeout(tick, 50)); tick() }), `drawing ${href} (data-loaded)`)
+      }
+    }))
+    // CSS transitions and Web Animations; GSAP's inline-style tweens are
+    // caught by the re-shot in lightness.mjs.
+    const idle = Date.now() + 5000
+    while (document.getAnimations().length && Date.now() < idle) await new Promise((resolve) => setTimeout(resolve, 100))
     await new Promise((resolve) => setTimeout(resolve, 500))
   }, n)
 }
@@ -126,15 +148,30 @@ async function main() {
           for (const box of boxes) {
             const isHeader = box.label.startsWith('header')
             await page.evaluate((hide) => { document.documentElement.toggleAttribute('data-sweep-hide-header', hide) }, !isHeader)
-            await prepare(page, box.n)
-            const el = await page.$(`[data-sweep="${box.n}"]`)
-            const png = Buffer.from(await el.screenshot({ type: 'png' }))
-            const l = meanLstar(await pixelsOf(decoder, png))
-            measured += 1
-            const dark = l < MIN_LSTAR
-            const note = dark ? (box.exempt ? ' (exempt)' : ' DARK') : ''
-            console.log(`lightness: ${route} ${width} ${box.label} L* ${l.toFixed(1)}${note}`)
-            if (dark && !box.exempt && theme === 'light') failures.push(`${route} ${width} ${box.label} L* ${l.toFixed(1)}`)
+            try {
+              await prepare(page, box.n)
+              const el = await page.$(`[data-sweep="${box.n}"]`)
+              const readings = []
+              while (!isSettled(readings) && readings.length < MAX_SHOTS) {
+                // A fixed box (the dialogs) is shot as the screen shows it: an
+              // element shot of one is laid out against the whole page.
+              const fixed = await el.evaluate((node) => getComputedStyle(node).position === 'fixed')
+              const png = Buffer.from(fixed
+                ? await page.screenshot({ type: 'png', clip: await el.evaluate((node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } }), captureBeyondViewport: false })
+                : await el.screenshot({ type: 'png' }))
+                readings.push(meanLstar(await pixelsOf(decoder, png)))
+              }
+              if (!isSettled(readings)) throw new Error(`never settled, readings ${readings.map((r) => r.toFixed(1)).join(', ')}`)
+              const l = readings[readings.length - 1]
+              measured += 1
+              const dark = l < MIN_LSTAR
+              const note = dark ? (box.exempt ? ' (exempt)' : ' DARK') : ''
+              console.log(`lightness: ${route} ${width} ${box.label} L* ${l.toFixed(1)}${note}`)
+              if (dark && !box.exempt && theme === 'light') failures.push(`${route} ${width} ${box.label} L* ${l.toFixed(1)}`)
+            } catch (error) {
+              failures.push(`${route} ${width} ${box.label}: ${error.message}`)
+              console.log(`lightness: ${route} ${width} ${box.label} ERROR ${error.message}`)
+            }
           }
         } catch (error) {
           failures.push(`${route} ${width}: ${error.message}`)
