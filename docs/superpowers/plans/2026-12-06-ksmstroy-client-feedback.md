@@ -50,6 +50,10 @@
    - `plan-a` and `plan-b` retire, and the 404 takes the А5 sheet.
    - `mn-plan-line` gets an ink treatment for block Б.
 9. **Б1's source** is `project 2/architectures-b/architecture-b-floor-1.png`. The file of that name directly in `project 2/` is a 118-byte stub.
+10. **Floor 1 has no terraces** (the user at Gate A, 2026-12-07: "just remove the terrace outlines, because they dont have terrace").
+    - In both blocks, floor 1's outlines end at the façade wall. This replaces §5.6.2's terrace rule for floor 1.
+    - Floors 2–8 and Многофамилна keep their terraces, which the drawings and the renders show.
+    - The А1 and Б1 sheets still print the terrace boxes and their m². The drawings are never edited.
 
 ## Global Constraints
 
