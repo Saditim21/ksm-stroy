@@ -1,7 +1,7 @@
 // Puts every Golden Residence apartment on its own floor's architect sheet:
-// its outline along its walls, and its number's badge in the corridor by its
-// door (client feedback §5.6.2). Многофамилна's too, on its typical floor's
-// drawing.
+// its outline along its walls, and its number's badge over the number printed
+// for it in the corridor (client feedback §5.6.2). Многофамилна's too, on its
+// typical floor's drawing.
 //
 //   node scripts/plans/outlines.mjs               every floor
 //   node scripts/plans/outlines.mjs --floor А-5   the same, but draws one check sheet
@@ -181,7 +181,8 @@ const BADGE = { width: 46, height: 28 }
 
 // A drawing `to` px wide, with its outlines, 3 px, and its badges, as large on
 // it as when the floor opens. On a check sheet the badges are open, with the
-// number on a tab, so that the label printed under each can be read.
+// number on a tab, so that the label printed under each can be read: the tab
+// is at the top, or at the foot where another badge is right above.
 async function draw({ title, picture, width, height, apartments }, { to, open }) {
   const k = to / width
   const px = k / Math.min(ROOM.width / width, ROOM.height / height)
@@ -194,10 +195,13 @@ async function draw({ title, picture, width, height, apartments }, { to, open })
   const pill = (x, y, wide, high, paint) => `<rect x="${x - wide / 2}" y="${y - high / 2}" width="${wide}" height="${high}" rx="${high / 2}" ${paint}/>`
   const each = (svgOf) => apartments.map(({ name, polygon, badge }, i) => svgOf({ name, polygon, at: at(badge), fill: colour(i) })).join('')
 
+  const tabOf = ([x, y]) => (apartments.map(({ badge }) => at(badge))
+    .some(([otherX, otherY]) => Math.abs(otherX - x) < w / 2 && otherY < y && y - otherY < h * 1.1) ? y + h / 2 : y - h / 2)
+
   const outlines = each(({ polygon, fill }) => `<polygon points="${polygon.map((point) => at(point).join()).join(' ')}" fill="${fill}" fill-opacity=".12" stroke="${fill}" stroke-width="3"/>`)
   const badges = open
     ? each(({ at: [x, y], fill }) => pill(x, y, w, h, `fill="none" stroke="${fill}" stroke-width="4"`))
-      + each(({ name, at: [x, y], fill }) => pill(x, y - h / 2, 66, 30, `fill="${fill}"`) + text(x, y - h / 2 + 9, 25, '#fff', name))
+      + each(({ name, at: [x, y], fill }) => pill(x, tabOf([x, y]), 66, 30, `fill="${fill}"`) + text(x, tabOf([x, y]) + 9, 25, '#fff', name))
     : each(({ name, at: [x, y], fill }) => pill(x, y, w, h, `fill="${fill}"`) + text(x, y + 5 * px, 14 * px, '#fff', name))
   const heading = open
     ? text(24, 58, 46, '#17140f', title, 'start')

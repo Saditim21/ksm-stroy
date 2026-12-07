@@ -100,6 +100,23 @@ it('puts each badge in the corridor: never more than 10 px inside an apartment, 
   }
 })
 
+// A floor opens with its whole sheet in 960 × 800 px, its badges 46 × 28 px
+// pills with 14 px round ends: the points within 14 px of an 18 px line.
+// Task 8 sizes the badges from that. Two that touch have lines 28 px apart.
+it('keeps the badges clear of each other when a floor opens', () => {
+  for (const key of FLOORS) {
+    const { width, height } = sheets[key]
+    const scale = Math.min(960 / width, 800 / height)
+    const units = unitsOf(key)
+    for (const [i, a] of units.entries()) {
+      for (const b of units.slice(i + 1)) {
+        const [dx, dy] = [0, 1].map((axis) => Math.abs(a.badge[axis] - b.badge[axis]) * scale)
+        expect(Math.hypot(Math.max(0, dx - 18), dy), `${a.name} and ${b.name}`).toBeGreaterThan(28)
+      }
+    }
+  }
+})
+
 it('lets no two outlines overlap more than 6 px deep', () => {
   for (const key of FLOORS) {
     const units = unitsOf(key)
