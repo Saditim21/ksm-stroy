@@ -1,0 +1,146 @@
+{
+  "gr-sheet-a1": {
+    "path": "/img/gr-sheet-a1",
+    "w": 1757,
+    "h": 1653,
+    "widths": [
+      1757
+    ],
+    "color": "#E4E3DE"
+  },
+  "gr-sheet-a2": {
+    "path": "/img/gr-sheet-a2",
+    "w": 1452,
+    "h": 1365,
+    "widths": [
+      1452
+    ],
+    "color": "#DFDED9"
+  },
+  "gr-sheet-a3": {
+    "path": "/img/gr-sheet-a3",
+    "w": 1453,
+    "h": 1367,
+    "widths": [
+      1453
+    ],
+    "color": "#E0DFDA"
+  },
+  "gr-sheet-a4": {
+    "path": "/img/gr-sheet-a4",
+    "w": 1452,
+    "h": 1366,
+    "widths": [
+      1452
+    ],
+    "color": "#DEDCD8"
+  },
+  "gr-sheet-a5": {
+    "path": "/img/gr-sheet-a5",
+    "w": 1452,
+    "h": 1366,
+    "widths": [
+      1452
+    ],
+    "color": "#DEDCD8"
+  },
+  "gr-sheet-a6": {
+    "path": "/img/gr-sheet-a6",
+    "w": 1452,
+    "h": 1366,
+    "widths": [
+      1452
+    ],
+    "color": "#DEDCD8"
+  },
+  "gr-sheet-a7": {
+    "path": "/img/gr-sheet-a7",
+    "w": 1452,
+    "h": 1365,
+    "widths": [
+      1452
+    ],
+    "color": "#DFDED9"
+  },
+  "gr-sheet-a8": {
+    "path": "/img/gr-sheet-a8",
+    "w": 1452,
+    "h": 1365,
+    "widths": [
+      1452
+    ],
+    "color": "#DFDED9"
+  },
+  "gr-sheet-b1": {
+    "path": "/img/gr-sheet-b1",
+    "w": 1757,
+    "h": 1653,
+    "widths": [
+      1757
+    ],
+    "color": "#E4E3DE"
+  },
+  "gr-sheet-b2": {
+    "path": "/img/gr-sheet-b2",
+    "w": 1758,
+    "h": 1654,
+    "widths": [
+      1758
+    ],
+    "color": "#E3E2DD"
+  },
+  "gr-sheet-b3": {
+    "path": "/img/gr-sheet-b3",
+    "w": 1758,
+    "h": 1653,
+    "widths": [
+      1758
+    ],
+    "color": "#E5E3DE"
+  },
+  "gr-sheet-b4": {
+    "path": "/img/gr-sheet-b4",
+    "w": 1758,
+    "h": 1653,
+    "widths": [
+      1758
+    ],
+    "color": "#E5E3DE"
+  },
+  "gr-sheet-b5": {
+    "path": "/img/gr-sheet-b5",
+    "w": 1758,
+    "h": 1653,
+    "widths": [
+      1758
+    ],
+    "color": "#E5E3DE"
+  },
+  "gr-sheet-b6": {
+    "path": "/img/gr-sheet-b6",
+    "w": 1758,
+    "h": 1653,
+    "widths": [
+      1758
+    ],
+    "color": "#E5E3DE"
+  },
+  "gr-sheet-b7": {
+    "path": "/img/gr-sheet-b7",
+    "w": 1758,
+    "h": 1653,
+    "widths": [
+      1758
+    ],
+    "color": "#E5E3DE"
+  },
+  "gr-sheet-b8": {
+    "path": "/img/gr-sheet-b8",
+    "w": 1758,
+    "h": 1654,
+    "widths": [
+      1758
+    ],
+    "color": "#E3E2DD"
+  }
+}

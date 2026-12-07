@@ -2060,5 +2060,261 @@
       "avif": 42,
       "webp": 62
     }
+  },
+  {
+    "id": "gr-sheet-a1",
+    "group": "gr-sheets",
+    "src": "src/assets/продажби/project 2/architecture-a-floor-1.png",
+    "crop": {
+      "left": 225,
+      "top": 65,
+      "width": 1757,
+      "height": 1653
+    },
+    "widths": [],
+    "quality": {
+      "webp": 90,
+      "avif": 90
+    }
+  },
+  {
+    "id": "gr-sheet-a2",
+    "group": "gr-sheets",
+    "src": "src/assets/продажби/project 2/architectures-a/architecture-a-floor-2.png",
+    "crop": {
+      "left": 184,
+      "top": 51,
+      "width": 1452,
+      "height": 1365
+    },
+    "widths": [],
+    "quality": {
+      "webp": 90,
+      "avif": 90
+    }
+  },
+  {
+    "id": "gr-sheet-a3",
+    "group": "gr-sheets",
+    "src": "src/assets/продажби/project 2/architectures-a/architecture-a-floor-3.png",
+    "crop": {
+      "left": 182,
+      "top": 50,
+      "width": 1453,
+      "height": 1367
+    },
+    "widths": [],
+    "quality": {
+      "webp": 90,
+      "avif": 90
+    }
+  },
+  {
+    "id": "gr-sheet-a4",
+    "group": "gr-sheets",
+    "src": "src/assets/продажби/project 2/architectures-a/architecture-a-floor-4.png",
+    "crop": {
+      "left": 184,
+      "top": 52,
+      "width": 1452,
+      "height": 1366
+    },
+    "widths": [],
+    "quality": {
+      "webp": 90,
+      "avif": 90
+    }
+  },
+  {
+    "id": "gr-sheet-a5",
+    "group": "gr-sheets",
+    "src": "src/assets/продажби/project 2/architectures-a/architecture-a-floor-5.png",
+    "crop": {
+      "left": 182,
+      "top": 51,
+      "width": 1452,
+      "height": 1366
+    },
+    "widths": [],
+    "quality": {
+      "webp": 90,
+      "avif": 90
+    }
+  },
+  {
+    "id": "gr-sheet-a6",
+    "group": "gr-sheets",
+    "src": "src/assets/продажби/project 2/architectures-a/architecture-a-floor-6.png",
+    "crop": {
+      "left": 184,
+      "top": 52,
+      "width": 1452,
+      "height": 1366
+    },
+    "widths": [],
+    "quality": {
+      "webp": 90,
+      "avif": 90
+    }
+  },
+  {
+    "id": "gr-sheet-a7",
+    "group": "gr-sheets",
+    "src": "src/assets/продажби/project 2/architectures-a/architecture-a-floor-7.png",
+    "crop": {
+      "left": 184,
+      "top": 51,
+      "width": 1452,
+      "height": 1365
+    },
+    "widths": [],
+    "quality": {
+      "webp": 90,
+      "avif": 90
+    }
+  },
+  {
+    "id": "gr-sheet-a8",
+    "group": "gr-sheets",
+    "src": "src/assets/продажби/project 2/architectures-a/architecture-a-floor-8.png",
+    "crop": {
+      "left": 184,
+      "top": 51,
+      "width": 1452,
+      "height": 1365
+    },
+    "widths": [],
+    "quality": {
+      "webp": 90,
+      "avif": 90
+    }
+  },
+  {
+    "id": "gr-sheet-b1",
+    "group": "gr-sheets",
+    "src": "src/assets/продажби/project 2/architectures-b/architecture-b-floor-1.png",
+    "crop": {
+      "left": 206,
+      "top": 59,
+      "width": 1757,
+      "height": 1653
+    },
+    "widths": [],
+    "quality": {
+      "webp": 90,
+      "avif": 90
+    }
+  },
+  {
+    "id": "gr-sheet-b2",
+    "group": "gr-sheets",
+    "src": "src/assets/продажби/project 2/architectures-b/architecture-b-floor-2.png",
+    "crop": {
+      "left": 212,
+      "top": 62,
+      "width": 1758,
+      "height": 1654
+    },
+    "widths": [],
+    "quality": {
+      "webp": 90,
+      "avif": 90
+    }
+  },
+  {
+    "id": "gr-sheet-b3",
+    "group": "gr-sheets",
+    "src": "src/assets/продажби/project 2/architectures-b/architecture-b-floor-3.png",
+    "crop": {
+      "left": 210,
+      "top": 63,
+      "width": 1758,
+      "height": 1653
+    },
+    "widths": [],
+    "quality": {
+      "webp": 90,
+      "avif": 90
+    }
+  },
+  {
+    "id": "gr-sheet-b4",
+    "group": "gr-sheets",
+    "src": "src/assets/продажби/project 2/architectures-b/architecture-b-floor-4.png",
+    "crop": {
+      "left": 210,
+      "top": 63,
+      "width": 1758,
+      "height": 1653
+    },
+    "widths": [],
+    "quality": {
+      "webp": 90,
+      "avif": 90
+    }
+  },
+  {
+    "id": "gr-sheet-b5",
+    "group": "gr-sheets",
+    "src": "src/assets/продажби/project 2/architectures-b/architecture-b-floor-5.png",
+    "crop": {
+      "left": 210,
+      "top": 61,
+      "width": 1758,
+      "height": 1653
+    },
+    "widths": [],
+    "quality": {
+      "webp": 90,
+      "avif": 90
+    }
+  },
+  {
+    "id": "gr-sheet-b6",
+    "group": "gr-sheets",
+    "src": "src/assets/продажби/project 2/architectures-b/architecture-b-floor-6.png",
+    "crop": {
+      "left": 210,
+      "top": 63,
+      "width": 1758,
+      "height": 1653
+    },
+    "widths": [],
+    "quality": {
+      "webp": 90,
+      "avif": 90
+    }
+  },
+  {
+    "id": "gr-sheet-b7",
+    "group": "gr-sheets",
+    "src": "src/assets/продажби/project 2/architectures-b/architecture-b-floor-7.png",
+    "crop": {
+      "left": 210,
+      "top": 63,
+      "width": 1758,
+      "height": 1653
+    },
+    "widths": [],
+    "quality": {
+      "webp": 90,
+      "avif": 90
+    }
+  },
+  {
+    "id": "gr-sheet-b8",
+    "group": "gr-sheets",
+    "src": "src/assets/продажби/project 2/architectures-b/architecture-b-floor-8.png",
+    "crop": {
+      "left": 208,
+      "top": 62,
+      "width": 1758,
+      "height": 1654
+    },
+    "widths": [],
+    "quality": {
+      "webp": 90,
+      "avif": 90
+    }
   }
 ]
