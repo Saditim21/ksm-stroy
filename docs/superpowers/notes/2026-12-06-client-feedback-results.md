@@ -80,7 +80,7 @@ First run of `node scripts/sweep/lightness.mjs` (light theme, 390 and 1440, the 
 
 `public/img/gr-sheet-a1` … `gr-sheet-b8`, each served at its crop's own size, WebP and AVIF at quality 90.
 
-**`digitPx`: block А 9, block Б 11** (А5's and Б5's pixels). These are the pixel rows a room-area digit fills completely, read on enlarged 1:1 crops of eight labels per sheet. Edge to edge, with the half-covered outer rows, the digits measure about 9.7 and 11.7 px, so 12 px by `digitPx` is never less than 12 on screen.
+**`digitPx`: block А 9, block Б 11** (А5's and Б5's pixels). These are the pixel rows a room-area digit fills completely, read on enlarged 1:1 crops of eight labels per sheet. Edge to edge, with the half-covered outer rows, the digits measure 10.0 and 11.8 px (medians), so 12 px by `digitPx` is never less than 12 on screen.
 
 | Sheet | Source | Crop at | Width × height | WebP | AVIF |
 | --- | --- | --- | --- | --- | --- |
@@ -102,5 +102,5 @@ First run of `node scripts/sweep/lightness.mjs` (light theme, 390 and 1440, the 
 | Б8 | 2450 × 1734 | 208, 62 | 1758 × 1654 | 175 KB | 161 KB |
 
 - **The rectangles**, on the 1200-wide grid of the 5th floor's sheet: А 108–968 × 30–839, Б 103–963 × 30–839. The foot is set by floor 1, whose lower dimension lines end at 829, below its terraces; the 5th floor's end at 774. The sheets have no axis bubbles. The podium's thin contour runs on into the neighbouring block, so each crop cuts it on that side.
-- **Block А's print on floors 2–8 is soft in the drawing itself.** Those seven PNGs hold less detail than А1 and block Б: at the apartment view's zoom „30.4“, „13.8“ and „14.2“ can be misread, where block Б's read at once (`scripts/.preview/plans/print-a502-b502-a510.png`: А502, Б502, А510). No encoding fixes it. The fix is a new export of А2–А8 like А1's, or the architect's PDFs (spec Q3).
+- **Block А's print on floors 2–8 is soft in the drawing itself.** Those seven PNGs hold less detail than А1 and block Б: at the apartment view's zoom „30.4“, „13.8“ and „14.2“ can be misread, where block Б's read at once (`scripts/.preview/plans/print-a502-b502-a510.png`: А502, Б502, А510). No encoding fixes it, and no size check can catch it: `digitPx` measures how tall the digits are, not how clear. The fix is a new export of А2–А8 like А1's, or the architect's PDFs (spec Q3).
 - **Lossless WebP** would be smaller than quality 90, and exact, for the nine crisp sheets: А1 and Б1 177 KB, Б2–Б8 147–152 KB. For А2–А8 it is about three times larger (422–438 KB). The pipeline has no lossless option.
