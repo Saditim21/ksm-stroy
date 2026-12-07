@@ -32,12 +32,12 @@ const documentHtml = () => renderToStaticMarkup(<MemoryRouter><Layout><p>Стр�
 
 // The browser's bar takes the page's ground, onyx (spec §2.1), as the web
 // manifest says.
-it('gives the browser the onyx theme colour, the manifest’s', () => {
+it('gives the browser the light theme colour, the manifest’s', () => {
   const manifest = JSON.parse(readFileSync(join(cwd(), 'public/site.webmanifest'), 'utf8'))
 
-  expect(manifest.theme_color).toBe('#0E0D0B')
-  expect(manifest.background_color).toBe('#0E0D0B')
-  expect(documentHtml()).toContain('<meta name="theme-color" content="#0E0D0B"/>')
+  expect(manifest.theme_color).toBe('#F6F2EA')
+  expect(manifest.background_color).toBe('#F6F2EA')
+  expect(documentHtml()).toContain('<meta name="theme-color" content="#F6F2EA"/>')
 })
 
 // The motion gate (spec §5.2) runs right after the screen-height script. Its
@@ -65,13 +65,13 @@ it('runs the theme script right after the gate, before the stylesheet', () => {
   expect(theme).toBeLessThan(html.indexOf('<style>'))
 })
 
-// Onyx from the first paint, before the stylesheet has loaded.
-it('paints the onyx ground before the stylesheet', () => {
+// The light ground from the first paint, before the stylesheet has loaded.
+it('paints the light ground before the stylesheet', () => {
   const critical = /<style>([^<]*)<\/style>/.exec(documentHtml())?.[1]
 
-  expect(critical).toContain('background-color:#0E0D0B')
-  // A visitor who chose light gets the light ground at once, never onyx first.
-  expect(critical).toContain('[data-theme=light] body{background-color:#ECE6DA;color:#17140F}')
+  expect(critical).toContain('body{margin:0;background-color:#F6F2EA;color:#17140F}')
+  // A visitor who chose dark gets the dark ground at once, never light first.
+  expect(critical).toContain('[data-theme=dark] body{background-color:#0E0D0B;color:#EFE9DD}')
 })
 
 // --screen-h (src/utils/screenHeight.js): the head script writes it before

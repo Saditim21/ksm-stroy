@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { THEME_KEY, THEME_SCRIPT, applyTheme, readTheme } from './theme'
 
-// Polish spec §5: the light theme, chosen by the visitor and remembered
-// (localStorage `ksm-theme`), set on <html> before the first paint by an
-// inline script in <head>; dark is the default.
+// Client feedback 2026-12: the site is light by default; dark is the visitor's
+// choice, remembered in localStorage under `ksm-theme-2` (the old `ksm-theme`
+// is never read) and set on <html> as data-theme="dark" before the first paint
+// by an inline script in <head>.
 
 afterEach(() => {
   document.documentElement.removeAttribute('data-theme')
@@ -13,27 +14,36 @@ afterEach(() => {
 })
 
 const runScript = () => new Function(THEME_SCRIPT)()
+const mockMatchMedia = (queries) => {
+  window.matchMedia = vi.fn((query) => ({ matches: Boolean(queries[query]), media: query, addEventListener() {}, removeEventListener() {} }))
+}
 
 describe('THEME_SCRIPT', () => {
-  it('sets data-theme="light" on <html> when the visitor chose light', () => {
-    localStorage.setItem(THEME_KEY, 'light')
+  it('sets data-theme="dark" for a dark choice under ksm-theme-2', () => {
+    localStorage.setItem('ksm-theme-2', 'dark')
     runScript()
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
   })
 
-  it('leaves <html> alone for dark, for nothing stored and for anything else', () => {
-    for (const stored of ['dark', null, 'sepia']) {
-      if (stored === null) localStorage.removeItem(THEME_KEY)
-      else localStorage.setItem(THEME_KEY, stored)
+  it('leaves <html> light for nothing stored, a light choice, an old „ksm-theme“ dark, blocked storage and a dark OS setting', () => {
+    mockMatchMedia({ '(prefers-color-scheme: dark)': true })
+    const stores = [{}, { 'ksm-theme-2': 'light' }, { 'ksm-theme': 'dark' }, { 'ksm-theme-2': 'sepia' }]
+    for (const store of stores) {
+      localStorage.clear()
+      for (const [key, value] of Object.entries(store)) localStorage.setItem(key, value)
       runScript()
       expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
     }
-  })
-
-  it('never throws when storage is blocked', () => {
+    localStorage.clear()
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
     expect(runScript).not.toThrow()
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
+  })
+
+  it('reads only ksm-theme-2', () => {
+    expect(THEME_KEY).toBe('ksm-theme-2')
+    expect(THEME_SCRIPT).toContain("'ksm-theme-2'")
+    expect(THEME_SCRIPT).not.toMatch(/'ksm-theme'/)
   })
 
   it('is one plain statement with no import, for <head>', () => {
@@ -42,38 +52,42 @@ describe('THEME_SCRIPT', () => {
 })
 
 describe('applyTheme and readTheme', () => {
-  it('applies light: the attribute, the stored choice and the browser bar colour', () => {
+  it('applies dark: the attribute, „dark“ under ksm-theme-2, #0E0D0B in the bar', () => {
+    const meta = Object.assign(document.createElement('meta'), { name: 'theme-color', content: '#F6F2EA' })
+    document.head.appendChild(meta)
+    applyTheme('dark')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    expect(localStorage.getItem('ksm-theme-2')).toBe('dark')
+    expect(meta.getAttribute('content')).toBe('#0E0D0B')
+    expect(readTheme()).toBe('dark')
+  })
+
+  it('applies light: no attribute, „light“ stored, #F6F2EA in the bar', () => {
     const meta = Object.assign(document.createElement('meta'), { name: 'theme-color', content: '#0E0D0B' })
     document.head.appendChild(meta)
+    applyTheme('dark')
     applyTheme('light')
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
-    expect(localStorage.getItem(THEME_KEY)).toBe('light')
-    expect(meta.getAttribute('content')).toBe('#ECE6DA')
+    expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
+    expect(localStorage.getItem('ksm-theme-2')).toBe('light')
+    expect(meta.getAttribute('content')).toBe('#F6F2EA')
     expect(readTheme()).toBe('light')
   })
 
-  it('applies dark: no attribute, „dark“ stored, onyx in the bar', () => {
-    const meta = Object.assign(document.createElement('meta'), { name: 'theme-color', content: '#ECE6DA' })
-    document.head.appendChild(meta)
-    applyTheme('light')
-    applyTheme('dark')
-    expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
-    expect(localStorage.getItem(THEME_KEY)).toBe('dark')
-    expect(meta.getAttribute('content')).toBe('#0E0D0B')
-    expect(readTheme()).toBe('dark')
+  it('reads a page with no attribute as light', () => {
+    expect(readTheme()).toBe('light')
   })
 
   it('tells listeners of the change', () => {
     const heard = vi.fn()
     window.addEventListener('ksm-theme', heard)
-    applyTheme('light')
+    applyTheme('dark')
     window.removeEventListener('ksm-theme', heard)
     expect(heard).toHaveBeenCalledTimes(1)
   })
 
   it('still applies when storage is blocked', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked') })
-    applyTheme('light')
-    expect(readTheme()).toBe('light')
+    applyTheme('dark')
+    expect(readTheme()).toBe('dark')
   })
 })

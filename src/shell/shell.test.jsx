@@ -53,7 +53,7 @@ describe('the header', () => {
   it('holds the theme switch before „Меню“', async () => {
     renderSiteAt('/about')
     const header = await screen.findByRole('banner')
-    const theme = within(header).getByRole('button', { name: 'Светла тема' })
+    const theme = within(header).getByRole('button', { name: 'Тъмна тема' })
     const menu = within(header).getByRole('button', { name: /Меню/ })
     expect(theme.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
@@ -378,7 +378,7 @@ describe('the menu', () => {
     expect(textOf(menu)).toContain(SHORT_EU_TEXT)
     expect(inMenu.getByRole('link', { name: 'За проекта' })).toHaveAttribute('href', '/eu-proekt')
     // Polish spec §5: the theme switch, in the menu too.
-    expect(inMenu.getByRole('button', { name: 'Светла тема' })).toBeInTheDocument()
+    expect(inMenu.getByRole('button', { name: 'Тъмна тема' })).toBeInTheDocument()
   })
 
   // The prerender renders /about as /about/ and the browser runs it at

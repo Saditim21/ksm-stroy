@@ -1,16 +1,16 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { applyTheme, onTheme, readTheme, syncBar } from '../utils/theme'
 
-// The theme switch (polish spec §5): in the header before „Меню“ (variant
+// The theme switch (polish spec §5, client feedback 2026-12): in the header before „Меню“ (variant
 // 'bar') and in the menu ('menu'). It names the theme it switches to,
-// „Светла тема“ on the dark site and „Тъмна тема“ on the light one; the bar
+// „Тъмна тема“ on the light site and „Светла тема“ on the dark one; the bar
 // shows only its disc below 1280 px (src/styles/shell.css), the name staying
 // its accessible name.
 //
-// The prerender knows no visitor, so it renders the dark site's switch, and
+// The prerender knows no visitor, so it renders the light site's switch, and
 // so does the first client render, which hydrates that HTML
 // (useSyncExternalStore's server snapshot); then it follows the page, which
-// the head script may already have made light (src/utils/theme.js). Every
+// the head script may already have made dark (src/utils/theme.js). Every
 // switch on the page follows every other through the `ksm-theme` event.
 //
 // The change: inside a circle that grows from the switch, where the browser
@@ -18,8 +18,8 @@ import { applyTheme, onTheme, readTheme, syncBar } from '../utils/theme'
 // otherwise. The page's own view-transition names and the doors' rules stand
 // aside for it (:root.theme-vt, src/styles/motion.css).
 
-const LABEL = { dark: 'Светла тема', light: 'Тъмна тема' }
-const serverTheme = () => 'dark'
+const LABEL = { light: 'Тъмна тема', dark: 'Светла тема' }
+const serverTheme = () => 'light'
 
 function switchTheme(next, button) {
   const root = document.documentElement
@@ -59,7 +59,7 @@ export default function ThemeSwitch({ variant = 'bar' }) {
       type="button"
       className={variant === 'menu' ? 'theme theme--menu' : 'theme'}
       aria-label={label}
-      onClick={() => switchTheme(theme === 'light' ? 'dark' : 'light', button.current)}
+      onClick={() => switchTheme(theme === 'dark' ? 'light' : 'dark', button.current)}
     >
       <i className="theme__disc" aria-hidden="true" />
       <span className="theme__label" aria-hidden="true">{label}</span>

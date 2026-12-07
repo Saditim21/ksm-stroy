@@ -213,7 +213,7 @@
     background: var(--brass);
     transition: transform .5s var(--e-out);
   }
-  :root[data-theme="light"] .theme__disc::after { transform: translateX(-100%); }
+  :root[data-theme="dark"] .theme__disc::after { transform: translateX(-100%); }
   .theme:not(.theme--menu) .theme__label { display: none; }
   @media (min-width: 1280px) {
     .theme:not(.theme--menu) .theme__label { display: inline; }

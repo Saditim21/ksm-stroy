@@ -234,20 +234,21 @@ const SCROLL_LOCK = { path: '/about', y: 1500 }
 // is the focused element whose text is `text`, or, with `prefix`, starts with
 // it (the Golden Residence half's text carries a live count). With `pseudo`,
 // the ring is read from that pseudo-element: the hero halves draw theirs on an
-// inset overlay (spec §11).
+// inset overlay (spec §11). `ring: 'ivory'` is the --ivory the element sees
+// (the theme's, or a dark island's), read in the page.
 const FOCUS_RING = [
   {
     path: '/',
     stops: [
-      { text: 'Запитване', ring: 'rgb(239, 233, 221)', ground: 'the see-through header: ivory' },
-      { text: 'Golden Residence', prefix: true, pseudo: '::after', ring: 'rgb(239, 233, 221)', ground: 'the Golden Residence half, on its overlay: ivory' },
+      { text: 'Запитване', ring: 'ivory', ground: 'the see-through header: ivory' },
+      { text: 'Golden Residence', prefix: true, pseudo: '::after', ring: 'ivory', ground: 'the Golden Residence half, on its overlay: ivory' },
     ],
   },
   {
     path: '/contact',
     stops: [
-      { text: 'Изпратете запитване', ring: 'rgb(239, 233, 221)', ground: 'the answer’s link to the form, on umber: ivory' },
-      { text: 'Изпратете запитване', ring: 'rgb(239, 233, 221)', ground: 'the form’s action, on onyx: ivory' },
+      { text: 'Изпратете запитване', ring: 'ivory', ground: 'the answer’s link to the form, on umber: ivory' },
+      { text: 'Изпратете запитване', ring: 'ivory', ground: 'the form’s action, on onyx: ivory' },
     ],
   },
 ]
@@ -793,6 +794,16 @@ async function focusedRing(pseudo) {
     text: element.textContent.replace(/\s+/g, ' ').trim(),
     visible: element.matches(':focus-visible'),
     ring: `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`,
+    // The ground's text colour, --ivory as the element sees it (light on the
+    // light site, dark ivory on a dark island), resolved to an rgb().
+    ivory: (() => {
+      const probe = document.createElement('i')
+      probe.style.color = 'var(--ivory)'
+      element.parentElement.appendChild(probe)
+      const colour = getComputedStyle(probe).color
+      probe.remove()
+      return colour
+    })(),
   }
 }
 
@@ -829,7 +840,7 @@ async function focusRingOn(browser, userAgents, { path: pathname, stops }) {
         break
       }
       const focused = await page.evaluate(focusedRing, pseudo)
-      const expected = `solid 2px ${ring}`
+      const expected = `solid 2px ${ring === 'ivory' ? focused.ivory : ring}`
       const where = pseudo ? `its ${pseudo}` : 'it'
       if (!isStop(stop, focused.text) || !focused.visible) {
         problems.push(`„${text}“ lost its focus or :focus-visible (now „${focused.text}“)`)

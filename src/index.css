@@ -12,27 +12,29 @@
   /* Diptych's tokens (spec §2, §3.2, §5.4). The colours are
      src/styles/palette.js's, which Tailwind carries too, and the type stacks
      tailwind.config.js's fontFamily; src/styles/tokens.test.js holds each copy
-     to its source. The site is dark: native controls and scrollbars take the
-     dark scheme, except on a light ground (.on-light, src/styles/diptych.css). */
+     to its source. The site is light („травертин“, client feedback 2026-12):
+     :root carries the light values. The dark theme is the visitor's choice,
+     on <html> before the first paint (src/utils/theme.js). */
   :root {
-    --onyx: #0E0D0B;
-    --umber: #1A1714;
-    --umber-2: #211D19;
-    --ivory: #EFE9DD;
-    --ivory-2: rgba(239, 233, 221, 0.82);
-    --ivory-3: rgba(239, 233, 221, 0.62);
-    --stone: #9B9488;
-    --hair: rgba(155, 148, 136, 0.3);
-    --hair-2: rgba(155, 148, 136, 0.16);
-    --hair-ctl: rgba(155, 148, 136, 0.62);
-    --brass: #B8954A;
-    --brass-l: #D8BD7A;
-    --status-free: #4FBF85;
-    --status-reserved: #E9953F;
-    --status-sold: #D4574E;
-    --status-blocked: #8A867D;
+    --onyx: #F6F2EA;
+    --umber: #EFE9DE;
+    --umber-2: #E6DED0;
+    --card: #FCFAF6;
+    --ivory: #17140F;
+    --ivory-2: rgba(23, 20, 15, 0.8);
+    --ivory-3: rgba(23, 20, 15, 0.66);
+    --stone: #5B5448;
+    --hair: rgba(23, 20, 15, 0.2);
+    --hair-2: rgba(23, 20, 15, 0.1);
+    --hair-ctl: rgba(23, 20, 15, 0.5);
+    --brass: #8E6D2C;
+    --brass-l: #735619;
+    --status-free: #237F4E;
+    --status-reserved: #B0621A;
+    --status-sold: #BA4136;
+    --status-blocked: #7A756B;
     /* The brightest the ground allows, for the hovers that brighten. */
-    --hi: #FFFFFF;
+    --hi: #000000;
 
     --gut: clamp(20px, 3.6vw, 60px);
 
@@ -55,43 +57,21 @@
     --fs-motto: clamp(48px, 6vw, 104px);
     --fs-lead: clamp(16px, 1.16vw, 18px);
 
-    color-scheme: dark;
-  }
-
-  /* The light theme („травертин“, polish spec §5): the visitor's choice, on
-     <html> before the first paint (src/utils/theme.js). The same keys as
-     src/styles/palette.js's LIGHT_PALETTE; src/styles/tokens.test.js holds
-     the two together and to the contrast floors. */
-  :root[data-theme="light"] {
-    --onyx: #ECE6DA;
-    --umber: #E2DACC;
-    --umber-2: #D8CEBE;
-    --ivory: #17140F;
-    --ivory-2: rgba(23, 20, 15, 0.8);
-    --ivory-3: rgba(23, 20, 15, 0.66);
-    --stone: #5E574B;
-    --hair: rgba(23, 20, 15, 0.2);
-    --hair-2: rgba(23, 20, 15, 0.1);
-    --hair-ctl: rgba(23, 20, 15, 0.5);
-    --brass: #8E6D2C;
-    --brass-l: #735619;
-    --status-free: #237F4E;
-    --status-reserved: #B0621A;
-    --status-sold: #BA4136;
-    --status-blocked: #7A756B;
-    --hi: #000000;
     color-scheme: light;
   }
 
-  /* A dark island in the light theme: what sits on photographs (the
-     openings, the works' panel, the film bands, the explorer's facade) keeps
-     the dark values, so its text and lines stay readable on the picture.
-     So does the header over a page's dark opening, until it turns solid. */
-  :root[data-theme="light"] .hdr[data-look="overlay"],
-  :root[data-theme="light"] .dark {
+  /* The dark theme, and the dark islands in the light one: what sits on
+     photographs (the openings, the works' panel, the film bands, the
+     explorer's facade) keeps the dark values, so its text and lines stay
+     readable on the picture. So does the header over a page's dark opening,
+     until it turns solid. The same keys as src/styles/palette.js's PALETTE. */
+  :root[data-theme="dark"],
+  .dark,
+  .hdr[data-look="overlay"] {
     --onyx: #0E0D0B;
     --umber: #1A1714;
     --umber-2: #211D19;
+    --card: #1A1714;
     --ivory: #EFE9DD;
     --ivory-2: rgba(239, 233, 221, 0.82);
     --ivory-3: rgba(239, 233, 221, 0.62);
@@ -107,6 +87,32 @@
     --status-blocked: #8A867D;
     --hi: #FFFFFF;
     color-scheme: dark;
+    color: var(--ivory);
+  }
+
+  /* A light island in the dark theme: a section that keeps the light values
+     (LIGHT_PALETTE) whatever the theme. */
+  .paper {
+    --onyx: #F6F2EA;
+    --umber: #EFE9DE;
+    --umber-2: #E6DED0;
+    --card: #FCFAF6;
+    --ivory: #17140F;
+    --ivory-2: rgba(23, 20, 15, 0.8);
+    --ivory-3: rgba(23, 20, 15, 0.66);
+    --stone: #5B5448;
+    --hair: rgba(23, 20, 15, 0.2);
+    --hair-2: rgba(23, 20, 15, 0.1);
+    --hair-ctl: rgba(23, 20, 15, 0.5);
+    --brass: #8E6D2C;
+    --brass-l: #735619;
+    --status-free: #237F4E;
+    --status-reserved: #B0621A;
+    --status-sold: #BA4136;
+    --status-blocked: #7A756B;
+    /* The brightest the ground allows, for the hovers that brighten. */
+    --hi: #000000;
+    color-scheme: light;
     color: var(--ivory);
   }
 

@@ -15,6 +15,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import puppeteer from 'puppeteer-core'
+import { THEME_KEY } from '../../src/utils/theme.js'
 
 const arg = (name, fallback) => {
   const at = process.argv.indexOf(`--${name}`)
@@ -83,12 +84,12 @@ async function sweep() {
           await page.setRequestInterception(true)
           page.on('request', (request) => (new URL(request.url()).hostname === '127.0.0.1' ? request.continue() : request.abort()))
           await page.setViewport({ width: w, height: h, isMobile: w < 600 || h < 500, hasTouch: w < 900 })
-          await page.evaluateOnNewDocument((t) => {
+          await page.evaluateOnNewDocument((key, t) => {
             try {
-              localStorage.setItem('ksm-theme', t)
+              localStorage.setItem(key, t)
               sessionStorage.setItem('ksm-intro', '1')
             } catch { /* storage blocked */ }
-          }, theme)
+          }, THEME_KEY, theme)
           try {
             await page.goto(BASE + route, { waitUntil: 'load', timeout: 45000 })
             await new Promise((resolve) => setTimeout(resolve, 2200))

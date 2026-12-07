@@ -39,12 +39,12 @@ export const links = () => [
   { rel: 'manifest', href: '/site.webmanifest' },
 ]
 
-// The page's ground from the first paint, before the stylesheet: onyx with
+// The page's ground from the first paint, before the stylesheet: the light onyx with
 // ivory text (spec §2.1), the colours of the shell around every page. Only
 // <body> has a margin of its own to drop.
-// A visitor who chose light (src/utils/theme.js, set before this style by
-// the theme script) gets the light ground from the first paint too.
-const CRITICAL_CSS = 'body{margin:0;background-color:#0E0D0B;color:#EFE9DD}[data-theme=light] body{background-color:#ECE6DA;color:#17140F}'
+// A visitor who chose dark (src/utils/theme.js, set before this style by
+// the theme script) gets the dark ground from the first paint too.
+const CRITICAL_CSS = 'body{margin:0;background-color:#F6F2EA;color:#17140F}[data-theme=dark] body{background-color:#0E0D0B;color:#EFE9DD}'
 
 // <html> carries no className: the motion gate's class is the one attribute a
 // script writes there, before React hydrates (src/utils/motionGate.js), and
@@ -62,7 +62,7 @@ export function Layout({ children }) {
         <meta name="geo.region" content="BG-22" />
         <meta name="geo.placename" content="София" />
         {/* Onyx (spec §2.1), as public/site.webmanifest says. */}
-        <meta name="theme-color" content="#0E0D0B" />
+        <meta name="theme-color" content="#F6F2EA" />
         <meta name="format-detection" content="telephone=no" />
         {/* Pre-paint (src/utils/headScripts.js): after the viewport meta, and
             before the stylesheet, which would hold them back until it loaded.

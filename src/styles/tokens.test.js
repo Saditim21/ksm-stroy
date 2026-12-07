@@ -36,7 +36,7 @@ function blend(rgba, under) {
 
 it('carries the Diptych palette', () => {
   expect(PALETTE).toEqual({
-    onyx: '#0E0D0B', umber: '#1A1714', 'umber-2': '#211D19', ivory: '#EFE9DD',
+    onyx: '#0E0D0B', umber: '#1A1714', 'umber-2': '#211D19', card: '#1A1714', ivory: '#EFE9DD',
     'ivory-2': 'rgba(239, 233, 221, 0.82)', 'ivory-3': 'rgba(239, 233, 221, 0.62)', stone: '#9B9488',
     hair: 'rgba(155, 148, 136, 0.3)', 'hair-2': 'rgba(155, 148, 136, 0.16)', 'hair-ctl': 'rgba(155, 148, 136, 0.62)',
     brass: '#B8954A', 'brass-l': '#D8BD7A', 'status-free': '#4FBF85', 'status-reserved': '#E9953F',
@@ -51,36 +51,41 @@ it('carries the Diptych palette', () => {
     expect(c[gone]).toBeUndefined()
 })
 
-// Polish spec §5: the light theme („травертин“), the same keys.
+// Client feedback 2026-12: the light theme („травертин“) is the default, the
+// same keys.
 it('carries the light palette, key for key', () => {
   expect(LIGHT_PALETTE).toEqual({
-    onyx: '#ECE6DA', umber: '#E2DACC', 'umber-2': '#D8CEBE', ivory: '#17140F',
-    'ivory-2': 'rgba(23, 20, 15, 0.8)', 'ivory-3': 'rgba(23, 20, 15, 0.66)', stone: '#5E574B',
+    onyx: '#F6F2EA', umber: '#EFE9DE', 'umber-2': '#E6DED0', card: '#FCFAF6', ivory: '#17140F',
+    'ivory-2': 'rgba(23, 20, 15, 0.8)', 'ivory-3': 'rgba(23, 20, 15, 0.66)', stone: '#5B5448',
     hair: 'rgba(23, 20, 15, 0.2)', 'hair-2': 'rgba(23, 20, 15, 0.1)', 'hair-ctl': 'rgba(23, 20, 15, 0.5)',
     brass: '#8E6D2C', 'brass-l': '#735619', 'status-free': '#237F4E', 'status-reserved': '#B0621A',
     'status-sold': '#BA4136', 'status-blocked': '#7A756B',
   })
   expect(Object.isFrozen(LIGHT_PALETTE)).toBe(true)
   expect(Object.keys(LIGHT_PALETTE)).toEqual(Object.keys(PALETTE))
+  expect(PALETTE.card).toBe('#1A1714')
 })
 
-// The light values override the dark ones under :root[data-theme="light"],
-// and a .dark island (what sits on photographs) takes the dark ones back.
-it('writes the light values under :root[data-theme="light"] and the dark ones on .dark', () => {
+// The light values are :root's and .paper's; the dark ones are the choice
+// (:root[data-theme="dark"]) and the islands' (.dark, the header's overlay
+// look until Task 4 of the client-feedback plan drops it).
+it('writes the light values on :root and .paper and the dark ones under :root[data-theme="dark"]', () => {
   const block = (selector) => {
     const at = indexCss.indexOf(`${selector} {`)
     expect(at, selector).toBeGreaterThan(-1)
     return indexCss.slice(at, indexCss.indexOf('}', at))
   }
-  const light = block(':root[data-theme="light"]')
-  for (const [key, value] of Object.entries(LIGHT_PALETTE)) expect(light).toContain(`--${key}: ${value};`)
-  expect(light).toContain('color-scheme: light;')
-  const dark = block(':root[data-theme="light"] .dark')
+  for (const selector of ['  :root', '  .paper']) {
+    const light = block(selector)
+    for (const [key, value] of Object.entries(LIGHT_PALETTE)) expect(light, selector).toContain(`--${key}: ${value};`)
+    expect(light).toContain('color-scheme: light;')
+  }
+  const dark = block(`:root[data-theme="dark"],
+  .dark,
+  .hdr[data-look="overlay"]`)
   for (const [key, value] of Object.entries(PALETTE)) expect(dark).toContain(`--${key}: ${value};`)
   expect(dark).toContain('color-scheme: dark;')
-  // The header over a page's dark opening (its overlay look) is one too,
-  // until the page scrolls and it turns solid.
-  expect(indexCss).toContain(':root[data-theme="light"] .hdr[data-look="overlay"],\n  :root[data-theme="light"] .dark {')
+  expect(indexCss).not.toContain('[data-theme="light"]')
 })
 
 it('meets the contrast floors in the light theme', () => {
@@ -161,12 +166,12 @@ it('gives hand-written CSS the same type stacks as Tailwind', () => {
   expect(indexCss).toContain(`--sans: ${t.fontFamily.text.join(', ')};`)
 })
 
-// The brightest the ground allows (src/styles/diptych.css's hovers): white on
-// the dark grounds, black on the light one, white again on a dark island.
+// The brightest the ground allows (src/styles/diptych.css's hovers): black on
+// the light grounds (:root, .paper), white on the dark ones.
 it('sets --hi for each ground', () => {
   const after = (selector) => indexCss.slice(indexCss.indexOf(`${selector} {`))
   const valueIn = (block) => /--hi: (#[0-9A-F]{6});/.exec(block.slice(0, block.indexOf('}')))?.[1]
-  expect(valueIn(after('  :root'))).toBe('#FFFFFF')
-  expect(valueIn(after(':root[data-theme="light"]'))).toBe('#000000')
-  expect(valueIn(after(':root[data-theme="light"] .dark'))).toBe('#FFFFFF')
+  expect(valueIn(after('  :root'))).toBe('#000000')
+  expect(valueIn(after('  .paper'))).toBe('#000000')
+  expect(valueIn(after('.hdr[data-look="overlay"]'))).toBe('#FFFFFF')
 })

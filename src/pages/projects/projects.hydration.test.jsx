@@ -78,8 +78,8 @@ it('hydrates under reduced motion with no error', async () => {
   expect(logged.mock.calls).toEqual([])
 })
 
-it('hydrates over the light theme with no error', async () => {
-  document.documentElement.setAttribute('data-theme', 'light')
+it('hydrates over the dark theme with no error', async () => {
+  document.documentElement.setAttribute('data-theme', 'dark')
   const { errors, logged } = await hydrate({ fine: true })
 
   expect(errors).toEqual([])
