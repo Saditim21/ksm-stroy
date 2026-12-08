@@ -29,16 +29,16 @@ describe('the hero’s entrance (spec §5.5)', () => {
     expect(firstViewportMotionProblems(GR, HERO)).toEqual([])
   })
 
-  // The table of spec §5.5: the image settles from 1.12, the two words of
-  // the title rise, the address, the facts' seam, the facts and the actions
-  // come in, each from --arrive.
+  // The image settles from 1.12, the two words of the title rise, the
+  // address, the facts, the status bar with its words and the actions come
+  // up, each from --arrive.
   it('animates what spec §5.5 animates, each from --arrive', () => {
     const animated = [
       ':root.js .grhero__media img',
       ':root.js .grhero__title .split-line',
       ':root.js .grhero__addr',
-      ':root.js .grhero__facts .seam',
       ':root.js .fact',
+      ':root.js .grhero__mix',
       ':root.js .grhero__actions > *',
     ]
     for (const selector of animated) {
@@ -53,9 +53,9 @@ describe('the hero’s entrance (spec §5.5)', () => {
   // Spec §5.5: the starts of a normal entrance, and of the hero move's,
   // which lands on Home's own picture: that does not settle again.
   it('starts the entrance as spec §5.5 says, sooner after the hero move, whose picture does not settle again', () => {
-    expect(declaredFor('.grhero')).toMatchObject({ '--gr-title': '.25s', '--gr-addr': '.45s', '--gr-seam': '.55s', '--gr-facts': '.6s', '--gr-actions': '.7s' })
+    expect(declaredFor('.grhero')).toMatchObject({ '--gr-addr': '.25s', '--gr-title': '.3s', '--gr-facts': '.5s', '--gr-mix': '.6s', '--gr-actions': '.7s' })
     expect(declaredFor('[data-arrive="hero"] .grhero')).toEqual({
-      '--gr-title': '.05s', '--gr-addr': '.2s', '--gr-seam': '.3s', '--gr-facts': '.32s', '--gr-actions': '.42s',
+      '--gr-addr': '.05s', '--gr-title': '.1s', '--gr-facts': '.25s', '--gr-mix': '.32s', '--gr-actions': '.4s',
     })
     expect(declaredFor(':root.js [data-arrive="hero"] .grhero__media img', [NO_PREFERENCE])).toEqual({ animation: 'none' })
   })
@@ -75,27 +75,76 @@ it('names no view transition', () => {
   for (const rule of rules) expect(valueOf(rule, 'view-transition-name'), rule.selector).toBeUndefined()
 })
 
-describe('the hero (spec §6.14, §6.7)', () => {
-  // 640 px at least, shared with Home's opening, so the hero move lands
-  // exactly (spec §14.9); the render framed as Home's half frames it.
-  it('is one screen tall, at least 640 px, the render framed as on Home', () => {
-    // The page starts below the solid header, whose height comes off.
-    expect(declaredFor('.grhero').height).toBe('calc(max(640px, var(--screen-h)) - var(--header-h))')
-    expect(declaredFor('.grhero__media img')['object-position']).toBe('50% 62%')
-    expect(declaredFor('.grhero__media img', [PHONE])['object-position']).toBe('68% 62%')
+// The day opening (client feedback, 2026-12): the picture under a light wash
+// at the left, where the text stands on the theme's own ground.
+const WASH = 'linear-gradient(90deg, color-mix(in srgb, var(--onyx) 97%, transparent) 0%, color-mix(in srgb, var(--onyx) 93%, transparent) 30%, color-mix(in srgb, var(--onyx) 55%, transparent) 46%, transparent 60%)'
+const MOVING = [NO_PREFERENCE, '@media (hover: hover) and (pointer: fine) and (min-width: 901px)']
+const home = rulesOf('src/pages/home/home.css')
+const homeValue = (selector, prop, atRules = []) =>
+  valueOf(rulesFor(home, selector).find((rule) => rule.atRules.join() === atRules.join() && valueOf(rule, prop) !== undefined), prop)
+
+describe('the hero (client feedback 2026-12)', () => {
+  it('washes the picture light under the text, with the theme’s ground', () => {
+    expect(declaredFor('.grhero::after').background).toBe(WASH)
+    for (const rule of rules.filter(({ selector }) => selector.includes('.grhero'))) {
+      for (const { prop, value } of rule.declarations) expect(value, `${rule.selector} { ${prop} }`).not.toMatch(/rgba?\(|#[0-9a-f]{3}/i)
+    }
   })
 
-  it('stacks the facts on a phone around a 56 px brass tick', () => {
-    expect(declaredFor('.grhero__facts', [PHONE])['grid-template-columns']).toBe('1fr')
-    expect(declaredFor('.grhero__facts .seam', [PHONE])).toMatchObject({ width: '56px', height: '1px' })
-    expect(declaredFor('.grhero__title', [PHONE])['font-size']).toBe('clamp(48px, 13.5vw, 80px)')
+  // The move from Home ends on this page's first frame: the same shade over
+  // the same picture, framed the same, as tall.
+  it('keeps Home’s shade equal to the hero’s', () => {
+    expect(homeValue(':root.js .hero[data-moving] .half--gr .half__media::after', 'background', MOVING)).toBe(WASH)
+  })
+
+  it('frames the picture as Home’s half does, at the same height', () => {
+    expect(declaredFor('.grhero')['min-height']).toBe('calc(max(640px, var(--screen-h)) - var(--header-h))')
+    expect(homeValue('.hero', '--h')).toBe('calc(max(640px, var(--screen-h)) - var(--header-h))')
+    for (const at of [[], [PHONE]]) {
+      const framing = declaredFor('.grhero__media img', at)['object-position']
+      expect(framing, at.join()).toBe(at.length ? '62% 10%' : '62% 17%')
+      expect(homeValue('.half--gr .half__media img', 'object-position', at), at.join()).toBe(framing)
+    }
+  })
+
+  // 4.5:1 against the picture's worst pixel: the small text and the brass
+  // word hold to 34 % of the width, ink to 48 %, in both themes. The second
+  // action's words end 27 px inside its box.
+  it('keeps every text on the washed part of the picture', () => {
+    expect(declaredFor('.grhero__in')['--w']).toBe('calc(34cqw - var(--gut))')
+    for (const part of ['.grhero__addr', '.grhero__facts', '.grhero__words']) expect(declaredFor(part)['max-width'], part).toBe('var(--w)')
+    expect(declaredFor('.grhero__title')['font-size']).toBe('min(104px, calc(var(--w) / 3.4))')
+    expect(declaredFor('.grhero__actions')).toMatchObject({ 'flex-wrap': 'wrap', 'max-width': 'calc(49.5cqw - var(--gut))' })
+    expect(declaredFor('.grhero')['container-type']).toBe('inline-size')
+  })
+
+  // A reader's letter spacing (WCAG 1.4.12) takes „Residence“ further right
+  // than --w: the ground's halo keeps it readable there.
+  it('holds the title’s brass word on a halo of the ground', () => {
+    expect(declaredFor('.grhero__title em')['text-shadow']).toMatch(/^(0 0 [\d.]+em var\(--onyx\)(, )?)+$/)
+  })
+
+  // Three statuses take one line or two, four always two: the words keep
+  // two lines' room before the data, and after it.
+  it('keeps the status words’ room, so nothing moves when the data arrives', () => {
+    expect(declaredFor('.grhero__words')).toMatchObject({ 'line-height': '24px', 'min-height': '50px', 'row-gap': '2px' })
+    expect(declaredFor('.grhero__bar').height).toBe('8px')
+  })
+
+  it('sets the actions 58 px tall, in 17 px', () => {
+    expect(declaredFor('.grhero__actions .btn')).toMatchObject({ 'min-height': '58px', 'font-size': '17px' })
+  })
+
+  it('puts the text under the picture on a phone, with no wash, the picture giving way on a short screen', () => {
+    expect(declaredFor('.grhero::after', [PHONE]).display).toBe('none')
+    expect(declaredFor('.grhero__media', [PHONE])).toMatchObject({ position: 'relative', inset: 'auto' })
+    expect(declaredFor('.grhero__media', [PHONE]).height).toMatch(/^clamp\(max\(\d+px, 26cqw\), calc\(var\(--screen-h\) - var\(--header-h\) - \d+px\), 78cqw\)$/)
   })
 
   // The title's word masks reach .14 em past their words (src/styles/
-  // diptych.css: .line-mask): on a 320 px screen, half a pixel past its edge,
-  // which made the page, and the fixed header with it, 321 px wide.
-  it('clips across on a phone, where a word mask’s room may pass the screen’s edge', () => {
-    expect(declaredFor('.grhero', [PHONE])['overflow-x']).toBe('clip')
+  // diptych.css: .line-mask), which may pass a narrow screen's edge.
+  it('clips across, where a word mask’s room may pass the screen’s edge', () => {
+    expect(declaredFor('.grhero')['overflow-x']).toBe('clip')
   })
 })
 

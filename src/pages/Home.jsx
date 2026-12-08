@@ -15,11 +15,11 @@ import WorksSection from './home/WorksSection'
 import { HOME_INQUIRY } from './home/inquiry'
 import './home/home.css'
 
-// Home, `/` (spec §8.1): the seam intro, once per session; the split opening
-// with the two buildings and slogan A, under the see-through header; the
-// company; the services; the completed works; Golden Residence floor by
-// floor, the explorer's teaser; the closing inquiry; and production's EU
-// poster section, always last.
+// Home, `/` (spec §8.1): the seam intro, once per session; the split
+// opening, slogan A over the two buildings by day; the company; the services;
+// the completed works; Golden Residence floor by floor, the explorer's
+// teaser; the closing inquiry; and production's EU poster section, always
+// last.
 
 // How the site's shell frames this page (src/shell/handle.js): the header's
 // „Запитване“ goes to the inquiry on the page.
@@ -31,9 +31,8 @@ export const handle = { inquiry: true }
 // (src/utils/documentPreloads.js).
 const PRELOADS = [availabilityPreload, ...DISPLAY_FONT_PRELOADS]
 
-// The page's head (root.jsx <Meta/>). Its share image is its opening's
-// Golden Residence at dusk, framed as the hero frames it (spec M3/M4 §11;
-// scripts/images/sources.json, gr-dusk's og).
+// The page's head (root.jsx <Meta/>). Its share image is Golden Residence at
+// dusk (spec M3/M4 §11; scripts/images/sources.json, gr-dusk's og).
 export const meta = () => pageMeta({
   title: seoData.home.title,
   description: seoData.home.description,

@@ -66,9 +66,13 @@
     color-scheme: light;
   }
 
+  /* With JavaScript off, the screen's height is the window's. Where the head
+     script runs (src/utils/screenHeight.js), its :root beats this. */
+  :where(:root) { --screen-h: 100vh; }
+
   /* The dark theme, and the dark islands in the light one: what sits on
-     photographs (the openings, the works' panel, the film bands, the
-     explorer's facade) keeps the dark values, so its text and lines stay
+     photographs (Многофамилна's opening, the works' panel, the film bands,
+     the explorer's facade) keeps the dark values, so its text and lines stay
      readable on the picture. The same keys as src/styles/palette.js's PALETTE. */
   :root[data-theme="dark"],
   .dark {

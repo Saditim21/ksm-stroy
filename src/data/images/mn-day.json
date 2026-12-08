@@ -1,0 +1,16 @@
+{
+  "mn-day": {
+    "path": "/img/mn-day",
+    "w": 2481,
+    "h": 1485,
+    "widths": [
+      640,
+      1024,
+      1600,
+      2048,
+      2481
+    ],
+    "color": "#AAABAA",
+    "og": "/img/mn-day-og.jpg"
+  }
+}

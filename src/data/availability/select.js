@@ -2,7 +2,7 @@
 // API rows as units, and the counts the shell shows (spec §9).
 import { PROJECT_BLOCKS } from '../../config/blocks'
 import { normalizeStatus, statusKey } from '../../utils/propertyStatus'
-import { normalizeUnitId, parseArea, toApartment } from '../../utils/units'
+import { normalizeUnitId, parseArea, summarize, toApartment } from '../../utils/units'
 
 const text = (value) => String(value ?? '').trim()
 
@@ -48,15 +48,19 @@ export function apartmentUnits(data, project = 'golden-residence') {
     (slots[id] ?? []).map((row) => toUnit(row, letter)).filter(Boolean))
 }
 
-// The free apartments of Golden Residence's two blocks, or null: until the
-// store has data ('idle', 'loading'), when it has none ('error'), and while a
-// block has no rows, so a count is never a fake zero or half the building.
-export function grFree(snapshot) {
+// The apartments of Golden Residence's two blocks by status, { total,
+// available, reserved, sold, blocked }, or null: until the store has data
+// ('idle', 'loading'), when it has none ('error'), and while a block has no
+// rows, so a count is never a fake zero or half the building.
+export function grCounts(snapshot) {
   if (snapshot?.status !== 'ready' && snapshot?.status !== 'fallback') return null
   const slots = snapshot.data?.['golden-residence']
   if (!slots || PROJECT_BLOCKS['golden-residence'].some(({ id }) => !slots[id])) return null
-  return apartmentUnits(snapshot.data).filter((unit) => unit.status === 'available').length
+  return summarize(apartmentUnits(snapshot.data))
 }
+
+/** The free ones of them, or null. */
+export const grFree = (snapshot) => grCounts(snapshot)?.available ?? null
 
 // One spot row (src/services/sheetsCore.js: { number, type, area: { built,
 // ideal, total }, status }), or null for a row that names no place.

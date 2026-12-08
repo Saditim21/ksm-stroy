@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { apartmentUnits, grFree, spotUnits } from './select'
+import { apartmentUnits, grCounts, grFree, spotUnits } from './select'
 
 // The pages read availability as units (spec §9): M1's unit model
 // (src/utils/units.js) built from the API's rows, which useAvailability()
@@ -135,6 +135,13 @@ describe('grFree', () => {
 
   it.each(['ready', 'fallback'])('counts the free units of both blocks when the store is %s', (status) => {
     expect(grFree(ready(status))).toBe(3)
+  })
+
+  // Golden Residence's status bar: a status the rules do not know („Скоро“)
+  // counts in the total alone.
+  it('grCounts gives both blocks’ units by status, and null wherever grFree is', () => {
+    expect(grCounts(ready('ready'))).toEqual({ total: 7, available: 3, reserved: 1, sold: 1, blocked: 1 })
+    expect(grCounts({ status: 'loading', data: null })).toBeNull()
   })
 
   it('is null while a block has no rows, rather than a count of the other alone', () => {

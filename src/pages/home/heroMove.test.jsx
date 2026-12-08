@@ -5,8 +5,9 @@ import { mockMatchMedia } from '../../test/media'
 
 // The hero move (spec §6.7; ruling F12): a plain left click on Home's Golden
 // Residence half, with a fine pointer, from 901 px, under the motion gate and
-// with the page at its top, grows the half over the whole hero for 0.8 s
-// (home.css: data-moving, --s: 1), then lands on the Golden Residence page
+// with the page at its top, grows its photograph over the whole hero for
+// 0.8 s (home.css: data-moving, from where the photograph stands: --x, --y,
+// --r, --b), then lands on the Golden Residence page
 // with the doors cut (vt-cut, src/utils/viewTransition.js), the page arriving
 // as the hero (data-arrive="hero", src/root.jsx). Any other click follows the
 // link through the doors.
@@ -54,12 +55,16 @@ it('grows the Golden Residence half over the hero, then lands on its page with t
   restore = mockMatchMedia({ fine: true })
   renderSiteAt('/')
   const link = await half()
+  const hero = document.querySelector('section.hero')
+  // The opening at 1440 × 900, its left half's photograph below the slogan.
+  const at = (left, top, right, bottom) => () => ({ left, top, right, bottom })
+  hero.getBoundingClientRect = at(0, 76, 1440, 900)
+  link.querySelector('.half__media').getBoundingClientRect = at(0, 199.5, 720, 694)
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
   expect(fireEvent.click(link)).toBe(false)
-  const hero = document.querySelector('section.hero')
   expect(hero).toHaveAttribute('data-moving')
-  expect(hero.style.getPropertyValue('--s')).toBe('1')
+  expect(['--x', '--y', '--r', '--b'].map((name) => hero.style.getPropertyValue(name))).toEqual(['0px', '123.5px', '720px', '206px'])
   expect(window.location.pathname).toBe('/')
 
   await act(async () => { vi.advanceTimersByTime(799) })
@@ -82,8 +87,9 @@ it('takes no second click while the half grows', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   const entries = window.history.length
 
-  fireEvent.click(link)
-  expect(fireEvent.click(link)).toBe(false)
+  // A double click, as a browser counts it (src/utils/doubleClick.js).
+  fireEvent.click(link, { detail: 1 })
+  expect(fireEvent.click(link, { detail: 2 })).toBe(false)
   await act(async () => { vi.advanceTimersByTime(800) })
   expect(window.location.pathname).toBe(GR)
   expect(window.history.length).toBe(entries + 1)
@@ -199,7 +205,7 @@ it('gives the hero move up on pagehide', async () => {
 
   await act(async () => { window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })) })
   expect(hero).not.toHaveAttribute('data-moving')
-  expect(hero.style.getPropertyValue('--s')).toBe('')
+  expect(hero.style.getPropertyValue('--y')).toBe('')
 
   await act(async () => { vi.advanceTimersByTime(2000) })
   expect(window.location.pathname).toBe('/')

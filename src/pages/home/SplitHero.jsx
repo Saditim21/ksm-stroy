@@ -5,34 +5,33 @@ import RollingNumber from '../../components/ui/RollingNumber'
 import { GR_FACTS, MNOGO_DATED } from '../../config/facts'
 import { grFree } from '../../data/availability/select'
 import { useAvailability } from '../../data/availability/useAvailability'
-import grImages from '../../data/images/golden-residence.json'
-import mnNight from '../../data/images/mn-night.json'
+import grDay from '../../data/images/gr-day.json'
+import mnDay from '../../data/images/mn-day.json'
 import { plural } from '../../utils/format'
 import { cutNextTransition } from '../../utils/viewTransition'
 
-// Home's opening (spec §6.7; extract §4.6): the two buildings, one seam.
-// Each half is a link across the whole hero, its picture spanning the hero
-// (sizes 100vw) and clipped at the seam, which is the registered number --s
-// (home.css), and each takes the action „Изберете апартамент“ to its
-// building's page: Golden Residence's, where on a desktop it first grows
-// over the whole hero (the hero move), and Многофамилна's, through the
-// doors, as any page changes (spec M3 §6.6: the move is Golden Residence's
-// alone). The slogan (spec §1.2) comes first in the DOM and reads row by row
-// across the seam: each part is a nowrap mask, the left one ending .2 em
-// before the seam, the right one starting .2 em after it; on a phone, two
-// lines broken after „пространства“.
+// Home's opening (client feedback, 2026-12): the two buildings by day, one
+// seam. On the page's ground, across the seam, the slogan in one row, a part
+// on each side; under it the two photographs, clear, and under each its
+// building's name, free count and place and the action „Изберете
+// апартамент“. Each half, photograph and words, is one link to its
+// building's page: Golden Residence's, where on a desktop its photograph
+// first grows over the whole opening (the hero move), and Многофамилна's,
+// through the doors, as any page changes. The slogan comes first in the DOM;
+// on a phone it takes two lines, and the halves stack.
 //
 // The Golden Residence count is live: `—` in the prerendered HTML and until
 // the data arrives (RollingNumber), then the free apartments, rolling once;
 // its half's name has no count until then. Многофамилна's counts are dated
 // (MNOGO_DATED) and prerendered.
 //
-// Widening, the entrance and the framing are home.css's, all CSS: nothing
-// here reads the pointer, the motion setting or the screen to render. Only a
-// click on the Golden Residence half asks, for the hero move (below).
+// The entrance, the framing and what answers a pointer are home.css's, all
+// CSS: nothing here reads the pointer, the motion setting or the screen to
+// render. Only a click on the Golden Residence half asks, for the hero move
+// (below).
 
-const NBSP = ' '
-const LEVSKI = `жк${NBSP}Левски${NBSP}Г`
+const LEVSKI = 'жк\u00a0Левски\u00a0Г'
+const VRABNITSA = 'ж.к.\u00a0Връбница-1'
 
 // Assistive technology hears each half's name in full (spec §6.7); its
 // words are the half's text.
@@ -44,19 +43,11 @@ function grName(free) {
 
 const MN_NAME = `Многофамилна сграда, ж.к. Връбница-1: ${MNOGO_DATED.free} ${plural(MNOGO_DATED.free, 'свободен апартамент', 'свободни апартамента')} от ${MNOGO_DATED.total} по данни към ${MNOGO_DATED.date}. Изберете апартамент.`
 
-// The arrow the link action draws (Button's), which moves 4 px on hover.
-function Arrow() {
-  return (
-    <svg className="arr" viewBox="0 0 18 10" width="18" height="10" aria-hidden="true" focusable="false">
-      <path d="M0 5h16M12 1l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.2" />
-    </svg>
-  )
-}
-
-// The hero move (spec §6.7): the Golden Residence half grows over the whole
-// hero, --s to 1 over 0.8 s (home.css, `data-moving`), and the page that
-// follows lands on the same picture, framed the same: the Golden Residence
-// hero (gr.css), with the doors cut and its title rising.
+// The hero move: the Golden Residence photograph, which is that page's
+// opening picture at .62 of its size, grows to its full size over the whole
+// opening in 0.8 s (home.css, `data-moving`), and the page that follows
+// lands on the same picture, framed the same (gr.css), with the doors cut
+// and its words coming up.
 const MOVE_MS = 800
 const FINE_POINTER = '(hover: hover) and (pointer: fine)'
 const SIDE_BY_SIDE = 901
@@ -65,7 +56,7 @@ const AT_THE_TOP = 8
 // Whether a click on the Golden Residence half makes the move (ruling F12): a
 // plain left click (a modifier opens a tab or a window), with a fine pointer
 // that hovers, the halves side by side, under the motion gate's `js`, and the
-// page at its top, where the half fills the screen. And no reduced-motion
+// page at its top, where the opening fills the screen. And no reduced-motion
 // preference now: the gate's class stays on <html> when the visitor switches
 // reduced motion on after the page has loaded, and the move's CSS (inside
 // no-preference, ruling F3) would then stand still for 0.8 s before the page
@@ -80,6 +71,19 @@ function makesTheMove(event) {
     && window.scrollY <= AT_THE_TOP
 }
 
+// Where the photograph's frame stands in the opening, from its left, top,
+// right and bottom edges: the rows follow the text, so CSS can't say.
+function placeOf(half) {
+  const frame = half.querySelector('.half__media').getBoundingClientRect()
+  const hero = half.closest('.hero').getBoundingClientRect()
+  return {
+    '--x': `${frame.left - hero.left}px`,
+    '--y': `${frame.top - hero.top}px`,
+    '--r': `${hero.right - frame.right}px`,
+    '--b': `${hero.bottom - frame.bottom}px`,
+  }
+}
+
 // One part of the slogan: its mask, and the line that rises inside it.
 function Part({ side, children }) {
   return (
@@ -89,10 +93,34 @@ function Part({ side, children }) {
   )
 }
 
+// One building: its photograph (in a box of its own, which grows under the
+// pointer), then its words.
+function Half({ side, name, picture, count, place, ...link }) {
+  return (
+    <Link prefetch="intent" className={`half half--${side}`} {...link}>
+      <div className="half__media">
+        <div className="half__zoom">{picture}</div>
+      </div>
+      <div className="half__info">
+        <h2 className="half__name">{name}</h2>
+        <p className="half__count">{count}</p>
+        <p className="half__place">{place}</p>
+        <span className="btn btn--solid half__cta">
+          Изберете апартамент
+          <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" focusable="false">
+            <path d="M2 9h13M10 4l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" />
+          </svg>
+        </span>
+      </div>
+    </Link>
+  )
+}
+
 export default function SplitHero() {
   const free = grFree(useAvailability())
   const navigate = useNavigate()
-  const [moving, setMoving] = useState(false)
+  // While the move plays, where it started from (placeOf); else null.
+  const [moving, setMoving] = useState(null)
   const move = useRef(0)
 
   // A move given up (another page taken, or Back, before it lands) leaves no
@@ -104,7 +132,7 @@ export default function SplitHero() {
   useEffect(() => {
     const giveUp = () => {
       clearTimeout(move.current)
-      setMoving(false)
+      setMoving(null)
     }
     window.addEventListener('pagehide', giveUp)
     return () => {
@@ -113,10 +141,11 @@ export default function SplitHero() {
     }
   }, [])
 
-  // The click takes the link from the browser and the router while the half
-  // grows (a second click starts nothing more), then changes the page itself:
-  // the doors cut for this one change, the page arriving as the hero
-  // (src/root.jsx: data-arrive="hero", which starts its entrance at once).
+  // The click takes the link from the browser and the router while the
+  // photograph grows (a second click starts nothing more), then changes the
+  // page itself: the doors cut for this one change, the page arriving as the
+  // hero (src/root.jsx: data-arrive="hero", which starts its entrance at
+  // once).
   function toGoldenResidence(event) {
     if (moving) {
       event.preventDefault()
@@ -124,7 +153,7 @@ export default function SplitHero() {
     }
     if (!makesTheMove(event)) return
     event.preventDefault()
-    setMoving(true)
+    setMoving(placeOf(event.currentTarget))
     move.current = setTimeout(() => {
       cutNextTransition()
       navigate('/projects/golden-residence', { state: { arrive: 'hero' } })
@@ -132,72 +161,47 @@ export default function SplitHero() {
   }
 
   return (
-    <section
-      className="hero dark"
-      id="proekti"
-      aria-label="Нашите сгради"
-      data-moving={moving ? '' : undefined}
-      style={moving ? { '--s': 1 } : undefined}
-    >
+    <section className="hero" id="proekti" aria-label="Нашите сгради" data-moving={moving ? '' : undefined} style={moving ?? undefined}>
       <h1 className="hero__title">
-        <span className="sl__row">
-          <Part side="l">Създаваме</Part>{' '}
-          <Part side="r">пространства</Part>
-        </span>{' '}
-        <br className="sl__br" />
-        <span className="sl__row">
-          <Part side="l">
-            за <em>мечтания</em>
-          </Part>{' '}
-          <Part side="r">живот</Part>
-        </span>
+        <Part side="l">Създаваме пространства</Part>{' '}
+        <Part side="r">
+          за <em>мечтания</em> живот
+        </Part>
       </h1>
 
-      <Link
+      <Half
+        side="gr"
         to="/projects/golden-residence"
-        prefetch="intent"
-        className="half half--gr"
         aria-label={grName(free)}
         onClick={toGoldenResidence}
-      >
-        <div className="half__media">
-          <ResponsivePicture image={grImages['gr-dusk']} alt="" sizes="100vw" priority />
-        </div>
-        <div className="half__shade" />
-        <div className="half__info">
-          <h2 className="half__name">Golden Residence</h2>
-          <p className="half__count">
-            <RollingNumber value={free} className="num" />{' '}
-            <span>
-              {plural(free, 'свободен', 'свободни')} от {GR_FACTS.apartments} · {LEVSKI}
-            </span>
-          </p>
-          <p className="half__place">ул. Ген. Климент Бояджиев, София</p>
-          <span className="link half__cta">
-            Изберете апартамент <Arrow />
-          </span>
-        </div>
-      </Link>
-
-      <Link to="/projects/mnogofamilna-sgrada" prefetch="intent" className="half half--mn" aria-label={MN_NAME}>
-        <div className="half__media">
-          <ResponsivePicture image={mnNight['mn-dusk']} alt="" sizes="100vw" eager fetchPriority="low" />
-        </div>
-        <div className="half__shade" />
-        <div className="half__info">
-          <h2 className="half__name">Многофамилна сграда</h2>
-          <p className="half__count">
-            <span>
-              {plural(MNOGO_DATED.free, 'свободен', 'свободни')} от {MNOGO_DATED.total} · по данни към {MNOGO_DATED.date}
-            </span>{' '}
-            <span className="num">{MNOGO_DATED.free}</span>
-          </p>
-          <p className="half__place">ж.к. Връбница-1, София</p>
-          <span className="link half__cta">
-            Изберете апартамент <Arrow />
-          </span>
-        </div>
-      </Link>
+        name="Golden Residence"
+        picture={<ResponsivePicture image={grDay['gr-day']} alt="" sizes="100vw" priority />}
+        count={
+          <>
+            <b>
+              <RollingNumber value={free} /> {plural(free, 'свободен', 'свободни')}
+            </b>{' '}
+            от {GR_FACTS.apartments} · {LEVSKI}
+          </>
+        }
+        place="ул. Ген. Климент Бояджиев, София"
+      />
+      <Half
+        side="mn"
+        to="/projects/mnogofamilna-sgrada"
+        aria-label={MN_NAME}
+        name="Многофамилна сграда"
+        picture={<ResponsivePicture image={mnDay['mn-day']} alt="" sizes="(min-width: 901px) max(50vw, 92vh), 100vw" eager fetchPriority="low" />}
+        count={
+          <>
+            <b>
+              {MNOGO_DATED.free} {plural(MNOGO_DATED.free, 'свободен', 'свободни')}
+            </b>{' '}
+            от {MNOGO_DATED.total} · {VRABNITSA}
+          </>
+        }
+        place={`По данни към ${MNOGO_DATED.date}`}
+      />
 
       <div className="hero__seam" aria-hidden="true" />
     </section>

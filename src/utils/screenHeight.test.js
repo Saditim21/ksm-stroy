@@ -1,3 +1,4 @@
+import { rulesOf } from '../test/css'
 import { SCREEN_HEIGHT_SCRIPT, trackScreenHeight } from './screenHeight'
 
 // From golden-residence src/utils/screenHeight.test.js @944bb03. The height
@@ -104,4 +105,13 @@ test('the returned function stops tracking', () => {
   expect(listeners.size).toBe(1)
   stop()
   expect(listeners.size).toBe(0)
+})
+
+// With JavaScript off nothing writes the height, and a size made from it is
+// no size at all: the openings' photographs had no height. The fallback has
+// no specificity, so the script's :root always beats it.
+test('without JavaScript the height is the window’s, from a rule with no weight of its own', () => {
+  const setting = rulesOf('src/index.css').filter((rule) => rule.declarations.some(({ prop }) => prop === '--screen-h'))
+  expect(setting.map(({ selector, declarations }) => [selector, declarations.map(({ prop, value }) => `${prop}: ${value}`)]))
+    .toEqual([[':where(:root)', ['--screen-h: 100vh']]])
 })

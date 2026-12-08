@@ -25,13 +25,13 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it('opens with slogan A, read row by row across the seam', async () => {
+it('opens with slogan A in one row, a part on each side of the seam', async () => {
   const h1 = await screen.findByRole('heading', { level: 1 })
   expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
   expect(h1.textContent.replace(/\s+/g, ' ').trim()).toBe('Създаваме пространства за мечтания живот')
   expect(h1.querySelector('em')).toHaveTextContent('мечтания')
   expect([...h1.querySelectorAll('[data-part]')].map((p) => p.textContent.replace(/\s+/g, ' ')))
-    .toEqual(['Създаваме', 'пространства', 'за мечтания', 'живот'])
+    .toEqual(['Създаваме пространства', 'за мечтания живот'])
 })
 
 it('links Golden Residence to its page, with its count', async () => {
@@ -46,7 +46,8 @@ it('links the Многофамилна half to its page with „Изберете
   const half = screen.getByRole('link', { name: MN_NAME })
   expect(half).toHaveAttribute('href', '/projects/mnogofamilna-sgrada')
   expect(half.querySelector('.half__cta').textContent.trim()).toBe('Изберете апартамент')
-  expect(half.querySelector('.half__count').textContent.replace(/\s+/g, ' ').trim()).toBe('свободни от 144 · по данни към 01.12.2025 16')
+  expect(half.querySelector('.half__count').textContent.replace(/\s+/g, ' ').trim()).toBe('16 свободни от 144 · ж.к. Връбница-1')
+  expect(half.querySelector('.half__place').textContent.replace(/\s+/g, ' ').trim()).toBe('По данни към 01.12.2025')
 
   fireEvent.click(half)
   await waitFor(() => expect(address()).toBe('/projects/mnogofamilna-sgrada'))
@@ -110,20 +111,20 @@ it('runs the opening, the company, the services, the works, the teaser, the inqu
   expect(document.querySelector('section.hero#proekti > h1:first-child')).not.toBeNull()
 })
 
-// The route module (spec §8.1): under the see-through header, with an
-// inquiry of its own. Its preloads (the availability API and both display
-// faces) go out with the prerendered document only (ruling C4.10,
-// home.prerender.test.jsx): a route `links` export would put them in the head
-// again on every client-side return to Home, where they only warn "preloaded
-// but not used". So a render in the browser adds none.
-// Production's head, and its share image (spec M3/M4 §11): the opening's
-// Golden Residence at dusk, framed as the hero frames it.
-it('keeps production’s head and shares its opening’s picture', () => {
+// Production's head, and its share image (spec M3/M4 §11): Golden Residence
+// at dusk.
+it('keeps production’s head and shares Golden Residence at dusk', () => {
   const head = homeModule.meta()
   expect(head).toContainEqual({ title: 'KSM Stroy - Строителна компания в София | Качествено строителство' })
   expect(head).toContainEqual({ property: 'og:image', content: 'https://www.ksmstroy.com/img/gr-dusk-og.jpg' })
 })
 
+// The route module (spec §8.1): a page with an inquiry of its own. Its
+// preloads (the availability API and both display faces) go out with the
+// prerendered document only (ruling C4.10, home.prerender.test.jsx): a route
+// `links` export would put them in the head again on every client-side return
+// to Home, where they only warn "preloaded but not used". So a render in the
+// browser adds none.
 it('is a page with an inquiry of its own, and adds no preload in the browser', () => {
   expect(homeModule.handle).toEqual({ inquiry: true })
   expect('links' in homeModule).toBe(false)

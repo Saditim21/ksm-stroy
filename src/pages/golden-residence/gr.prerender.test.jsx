@@ -45,12 +45,26 @@ it('prerenders one H1, the building’s name', () => {
   expect(textOf(doc.querySelector('#top h1'))).toBe('Golden Residence')
 })
 
+// The day opening's picture (client feedback, 2026-12): the page's first,
+// and fetched first.
+it('opens on the day render, fetched first', () => {
+  const img = parse(prerender()).querySelector('img')
+
+  expect(img.closest('#top')).not.toBeNull()
+  expect(img.getAttribute('src')).toBe('/img/gr-day-2222.webp')
+  expect(img.getAttribute('fetchpriority')).toBe('high')
+  expect(img.getAttribute('alt')).toBe('Golden Residence, визуализация')
+  expect(img.closest('picture').querySelector('source').getAttribute('sizes')).toBe('100vw')
+})
+
 // The free counts arrive at hydration (spec §9): `—` until then, never a
 // fake zero.
 it('prerenders the free counts as —', () => {
   const doc = parse(prerender())
 
-  expect(textOf(doc.querySelector('#top .fact--r'))).toMatch(/^— свободни в момента$/)
+  expect(textOf(doc.querySelector('#top .fact--free'))).toMatch(/^— свободни в момента$/)
+  expect(textOf(doc.querySelector('#top .grhero__words'))).toBe('')
+  expect(doc.querySelectorAll('#top .grhero__bar i')).toHaveLength(0)
   expect(textOf(doc.querySelector('#park-g .park__big'))).toMatch(/^— свободни от 113$/)
   expect(textOf(doc.querySelector('#park-g summary'))).toBe('Свободните гаражи (—)')
   expect([...doc.querySelectorAll('#explorer .fp__tabs button')].map(textOf)).toEqual(['Блок А — свободни', 'Блок Б — свободни'])

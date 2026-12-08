@@ -1,17 +1,17 @@
 /* The Golden Residence page (spec
    docs/superpowers/specs/2026-11-14-ksmstroy-diptych-design.md §5.5, §5.8,
    §6.14, §6.15, §6.17, §6.18, §8.2): the hero, the story, the framing of
-   the gallery's renders and the garages and parking places, ported from the
-   concept's css/diptych.css (:417-430 and :799-807 the hero, :432-451,
-   :808-814 and :906-914 the story, :693-715 and :845-848 the parking) with
-   the tokens of src/index.css, --screen-h for vh, and the spec's fixes: the
-   hero's entrance is CSS from the first paint and names no view transition
-   (ruling F8); without motion the story stays in one column with its
-   pictures inline (spec §5.8); a control's border is hair-ctl; hover effects
-   need a fine pointer; nothing takes the focus ring away, and no box that
-   holds a control clips it (spec §11). The parking legend's status counts
-   are src/components/ui/status.css's, the gallery's
-   src/components/gallery/spreads.css's, the explorer's styles
+   the gallery's renders and the garages and parking places. The hero is the
+   client feedback's (2026-12, its approved mockup); the rest is ported from
+   the concept's css/diptych.css (:432-451, :808-814 and :906-914 the story,
+   :693-715 and :845-848 the parking) with the tokens of src/index.css,
+   --screen-h for vh, and the spec's fixes: the hero's entrance is CSS from
+   the first paint and names no view transition (ruling F8); without motion
+   the story stays in one column with its pictures inline (spec §5.8); a
+   control's border is hair-ctl; hover effects need a fine pointer; nothing
+   takes the focus ring away, and no box that holds a control clips it (spec
+   §11). The parking legend's status counts are src/components/ui/status.css's,
+   the gallery's src/components/gallery/spreads.css's, the explorer's styles
    src/explorer/explorer.css's and its floor picker's floorPicker.css's.
 
    The page's own stylesheet (src/routes/golden-residence.jsx), after the
@@ -27,27 +27,32 @@
    moved or covered. Every entrance waits --arrive (src/styles/motion.css):
    .52s behind the doors, 0s otherwise. */
 
-/* ---------- the hero (spec §6.14; extract §4.17) ---------- */
-/* One screen, 640 px at least, as Home's opening is (spec §6.7, §14.9): the
-   hero move from Home lands on the same render, framed the same, at the same
-   height. The entrance's starts (spec §5.5): a normal arrival's, and the
-   hero move's, sooner, its picture already in place. */
+/* ---------- the hero (client feedback, 2026-12) ---------- */
+/* One screen, 640 px at least, less the header above it, as Home's opening
+   is: the hero move from Home lands on the same picture, framed the same, at
+   the same height. It grows only for a reader's text spacing. The entrance's
+   starts: a normal arrival's, and the hero move's, sooner, its picture
+   already in place. */
 .grhero {
-  --gr-title: .25s;
-  --gr-addr: .45s;
-  --gr-seam: .55s;
-  --gr-facts: .6s;
+  --gr-addr: .25s;
+  --gr-title: .3s;
+  --gr-facts: .5s;
+  --gr-mix: .6s;
   --gr-actions: .7s;
   position: relative;
-  height: calc(max(640px, var(--screen-h)) - var(--header-h));
+  display: flex;
+  align-items: center;
+  min-height: calc(max(640px, var(--screen-h)) - var(--header-h));
+  overflow-x: clip;
   background: var(--onyx);
+  container-type: inline-size;
 }
 [data-arrive="hero"] .grhero {
-  --gr-title: .05s;
-  --gr-addr: .2s;
-  --gr-seam: .3s;
-  --gr-facts: .32s;
-  --gr-actions: .42s;
+  --gr-addr: .05s;
+  --gr-title: .1s;
+  --gr-facts: .25s;
+  --gr-mix: .32s;
+  --gr-actions: .4s;
 }
 .grhero__media {
   position: absolute;
@@ -60,91 +65,164 @@
   width: 100%;
   height: 100%;
 }
+/* 17 % down keeps the whole roof under the header, on a wide, low window
+   too. */
 .grhero__media img {
   max-width: none;
   object-fit: cover;
-  object-position: 50% 62%;
+  object-position: 62% 17%;
 }
-/* The overlay that keeps the title and the facts legible (extract §1.2).
-   Home's hero move fades its half's overlay into this one (home.css). */
+/* The wash: the theme's ground at the left, under the text, clear from 60 %.
+   Home's hero move brings in the same one (home.css). */
 .grhero::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(14, 13, 11, .62) 0%, rgba(14, 13, 11, 0) 30%, rgba(14, 13, 11, 0) 50%, rgba(14, 13, 11, .9) 100%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--onyx) 97%, transparent) 0%, color-mix(in srgb, var(--onyx) 93%, transparent) 30%, color-mix(in srgb, var(--onyx) 55%, transparent) 46%, transparent 60%);
 }
+/* How far the text may run (--w): over the picture's darkest and brightest
+   pixels the small text and the title's brass hold 4.5:1 up to 34 % of the
+   hero, ivory up to 48 %, in both themes. */
 .grhero__in {
-  position: absolute;
-  right: 0;
-  bottom: clamp(36px, calc(var(--screen-h) * .07), 80px);
-  left: 0;
-  z-index: 2;
+  --w: calc(34cqw - var(--gut));
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 18px var(--gut);
 }
-.grhero__title {
-  font-family: var(--serif);
-  font-size: var(--fs-title);
+.grhero__addr {
+  max-width: var(--w);
+  margin-bottom: 16px;
+  color: var(--stone);
+  font-size: 15.5px;
   font-weight: 500;
-  line-height: .9;
-  letter-spacing: -.012em;
-  text-align: center;
+  line-height: 1.5;
+  letter-spacing: .02em;
+  text-wrap: balance;
 }
-.grhero__title em { color: var(--brass-l); }
-/* Each word rises in a mask of its own (src/styles/diptych.css: .line-mask,
-   its room for the descenders and the italic's overhang), side by side. */
-.grhero__title .line-mask {
-  display: inline-block;
-  vertical-align: top;
+/* The mockup's 104 px, less where „Residence“, 3.4 em, would pass --w. Each
+   word rises in a mask of its own (src/styles/diptych.css: .line-mask); as
+   grid rows the masks' margins don't collapse. */
+.grhero__title {
+  display: grid;
+  justify-items: start;
+  font-family: var(--serif);
+  font-size: min(104px, calc(var(--w) / 3.4));
+  font-weight: 500;
+  line-height: .95;
+  letter-spacing: -.01em;
+}
+/* The halo is the ground's: unseen at the site's spacing, it keeps the word
+   readable where a reader's wider spacing takes it past --w. */
+.grhero__title em {
+  color: var(--brass-l);
+  text-shadow: 0 0 .05em var(--onyx), 0 0 .08em var(--onyx), 0 0 .12em var(--onyx), 0 0 .12em var(--onyx), 0 0 .3em var(--onyx), 0 0 .3em var(--onyx);
 }
 .grhero__title .split-line { display: block; }
 .grhero__title .line-mask + .line-mask { --n: 1; }
-.grhero__addr {
-  margin: 18px auto 0;
-  color: var(--ivory-2);
-  font-size: 15px;
-  text-align: center;
-}
-/* Two facts either side of a seam: the 192 apartments against it, the free
-   ones after it. */
 .grhero__facts {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  margin-top: clamp(28px, calc(var(--screen-h) * .05), 52px);
-}
-.grhero__facts .seam {
-  top: -6px;
-  bottom: -6px;
+  display: flex;
+  gap: clamp(20px, 3cqw, 44px);
+  max-width: var(--w);
+  margin-top: 26px;
 }
 .fact {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 0 clamp(22px, 2.4vw, 40px);
-  color: var(--ivory-2);
-  font-size: 15px;
+  color: var(--stone);
+  font-size: 15.5px;
+  line-height: 1.5;
 }
-.fact--l { justify-content: flex-end; }
-.fact--r { --n: 1; }
+/* One line tall, its digits in the middle: the written count and the live
+   one (RollingNumber, 1 em tall) stay level when a reader spaces lines. */
 .fact .num {
+  display: flex;
+  align-items: center;
+  min-height: 1lh;
   color: var(--ivory);
-  font-size: clamp(40px, 3.6vw, 60px);
-  font-weight: 600;
-  line-height: .9;
+  font-size: 58px;
+  font-weight: 500;
+  line-height: 1;
 }
-/* The live count (RollingNumber) stands its digits, and its `—`, in a window
-   1 em tall: it gives back what the role's line-height leaves out (.9), so
-   its line is as tall as the written number's beside it. The block and
-   parking counts do the same. */
-.fact--r .num { margin-block: -.05em; }
+.fact--free { --n: 1; }
+.fact--free .num { color: var(--status-free-ink); }
+
+/* The apartments by status: a bar, and the same in words, which carry it.
+   Three statuses take one line or two, four always two, so the words keep
+   two lines' room, before the data too. */
+.grhero__mix { margin-top: 20px; }
+.grhero__bar {
+  display: flex;
+  width: min(480px, calc(37cqw - var(--gut)));
+  height: 8px;
+  overflow: hidden;
+  background: var(--umber-2);
+  border-radius: 4px;
+}
+.grhero__bar i {
+  flex: 1 1 0;
+  min-width: 3px;
+  background: var(--c);
+}
+.grhero__words {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  column-gap: 18px;
+  row-gap: 2px;
+  max-width: var(--w);
+  min-height: 50px;
+  margin-top: 10px;
+  color: var(--stone);
+  font-size: 15.5px;
+  line-height: 24px;
+}
+.grhero__words span { white-space: nowrap; }
+.grhero__words span::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  background: var(--c);
+  border-radius: 50%;
+}
+.grhero .s-free { --c: var(--status-free); }
+.grhero .s-reserved { --c: var(--status-reserved); }
+.grhero .s-sold { --c: var(--status-sold); }
+.grhero .s-blocked { --c: var(--status-blocked); }
+
+/* Side by side while the second one's words end on the washed part, 27 px
+   inside its box; else one under the other. */
 .grhero__actions {
   display: flex;
-  justify-content: center;
-  gap: 14px;
-  margin-top: clamp(26px, calc(var(--screen-h) * .044), 44px);
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  max-width: calc(49.5cqw - var(--gut));
+  margin-top: 16px;
 }
 .grhero__actions > :nth-child(2) { --n: 1; }
+.grhero__actions .btn {
+  min-height: 58px;
+  padding-inline: 26px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+.grhero__actions .btn:not(.btn--solid) {
+  --b: var(--ivory);
+  border-width: 1.5px;
+}
+/* A low window where the actions stack: the hero's one screen, 564 px at
+   least, still holds it all. The title takes the height the rest leaves. */
+@media (min-width: 901px) and (max-width: 1240px) and (max-height: 780px) {
+  .grhero__addr { margin-bottom: 8px; }
+  .grhero__title { font-size: min(104px, calc(var(--w) / 3.4), calc((max(640px, var(--screen-h)) - var(--header-h) - 436px) / 1.9)); }
+  .grhero__facts { margin-top: 16px; }
+  .fact .num { font-size: 44px; }
+  .grhero__mix { margin-top: 14px; }
+  .grhero__actions { margin-top: 16px; }
+  .grhero__actions .btn { min-height: 52px; }
+}
 
 /* ---------- the story (spec §6.15; extract §4.18) ---------- */
 /* One column, each block with its picture inline above it, wherever the
@@ -444,41 +522,48 @@
 
 /* ---------- phones: the halves stack (spec §4) ---------- */
 @media (max-width: 900px) {
-  /* The hero: the render framed to the tall tower, the facts stacked around
-     a 56 px brass tick, the actions in a column. Clipped across: the
-     title's word masks reach .14 em past their words (src/styles/
-     diptych.css: .line-mask), half a pixel past a 320 px screen, which
-     widened the page, and the fixed header with it, to 321 px. */
-  .grhero { overflow-x: clip; }
-  .grhero__media img { object-position: 68% 62%; }
-  .grhero__title { font-size: clamp(48px, 13.5vw, 80px); }
+  /* The hero: the picture, then the text on the page's ground. The picture
+     gives way on a short screen, so the title, the counts and the first
+     action are on the first one (390 × 664). */
+  .grhero {
+    display: block;
+    min-height: 0;
+  }
+  .grhero::after { display: none; }
+  .grhero__media {
+    position: relative;
+    inset: auto;
+    height: clamp(max(180px, 26cqw), calc(var(--screen-h) - var(--header-h) - 510px), 78cqw);
+  }
+  .grhero__media img { object-position: 62% 10%; }
+  .grhero__in {
+    --w: 100%;
+    padding: 18px var(--gut) 32px;
+  }
+  /* The address, and the two counts side by side, on one line from 375 px. */
+  .grhero__addr,
+  .fact { font-size: clamp(14px, 3.9cqw, 15.5px); }
   .grhero__addr {
-    padding: 0 var(--gut);
-    font-size: 14px;
+    margin-bottom: 8px;
+    letter-spacing: 0;
   }
+  .grhero__title { font-size: clamp(52px, 16cqw, 96px); }
   .grhero__facts {
-    grid-template-columns: 1fr;
-    gap: 10px;
+    column-gap: clamp(16px, 5cqw, 44px);
+    margin-top: 14px;
   }
-  .grhero__facts .seam {
-    top: calc(50% - .5px);
-    bottom: auto;
-    width: 56px;
-    height: 1px;
-    margin-left: -28px;
-    transform-origin: 50% 50%;
-  }
-  .fact,
-  .fact--l {
-    justify-content: center;
-    padding: 0 var(--gut);
-  }
-  .fact--l { padding-bottom: 8px; }
-  .fact--r { padding-top: 8px; }
-  .fact .num { font-size: 40px; }
+  .fact .num { font-size: 46px; }
+  .grhero__mix { margin-top: 14px; }
+  .grhero__bar { width: min(100%, 480px); }
   .grhero__actions {
     flex-direction: column;
-    padding: 0 var(--gut);
+    max-width: 480px;
+    margin-top: 14px;
+  }
+  .grhero__actions .btn {
+    gap: 8px;
+    padding-inline: 6px;
+    font-size: clamp(15px, 4.2cqw, 17px);
   }
 
   /* The story: full-bleed 4:3 pictures over a brass line, inline. */
@@ -525,17 +610,21 @@
 
 /* ---------- the hero's entrance (spec §5.5) ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  /* The render settles from 1.12 (never faded: it is the page's LCP), but
-     not after the hero move, which brings it in place from Home. The title's
-     two words rise from their masks, 0.1 s apart; a mask clips only while
-     its word rises, so nothing cuts a glyph once it lands (spec §3.3). Then
-     the address comes up 14 px, the facts' seam draws down, the facts and
-     the actions come up 16 px, 0.08 s apart. */
+  /* The picture settles from 1.12 (never faded: it is the page's LCP), but
+     not after the hero move, which brings it in place from Home. The address
+     comes up 14 px, the title's two words rise from their masks, 0.1 s
+     apart; a mask clips only while its word rises, so nothing cuts a glyph
+     once it lands (spec §3.3). Then the counts, the status bar with its words
+     and the actions come up 16 px. */
   :root.js .grhero__media img {
     animation: gr-settle 1.4s var(--e-out) both;
     animation-delay: var(--arrive);
   }
   :root.js [data-arrive="hero"] .grhero__media img { animation: none; }
+  :root.js .grhero__addr {
+    animation: gr-up-short .9s var(--e-out) both;
+    animation-delay: calc(var(--arrive) + var(--gr-addr));
+  }
   :root.js .grhero__title .line-mask {
     animation: gr-mask .9s linear backwards;
     animation-delay: calc(var(--arrive) + var(--gr-title) + var(--n, 0) * .1s);
@@ -544,25 +633,17 @@
     animation: gr-rise .9s var(--e-out) both;
     animation-delay: calc(var(--arrive) + var(--gr-title) + var(--n, 0) * .1s);
   }
-  :root.js .grhero__addr {
-    animation: gr-up-short .9s var(--e-out) both;
-    animation-delay: calc(var(--arrive) + var(--gr-addr));
-  }
-  :root.js .grhero__facts .seam {
-    animation: gr-draw .9s var(--e-out) both;
-    animation-delay: calc(var(--arrive) + var(--gr-seam));
-  }
   :root.js .fact {
     animation: gr-up .9s var(--e-out) both;
     animation-delay: calc(var(--arrive) + var(--gr-facts) + var(--n, 0) * .08s);
   }
+  :root.js .grhero__mix {
+    animation: gr-up .9s var(--e-out) both;
+    animation-delay: calc(var(--arrive) + var(--gr-mix));
+  }
   :root.js .grhero__actions > * {
     animation: gr-up .9s var(--e-out) both;
     animation-delay: calc(var(--arrive) + var(--gr-actions) + var(--n, 0) * .08s);
-  }
-  /* On a phone the facts' seam is a tick across, drawn from its middle. */
-  @media (max-width: 900px) {
-    :root.js .grhero__facts .seam { animation-name: gr-draw-across; }
   }
 }
 
@@ -573,5 +654,3 @@
 @keyframes gr-mask { from, to { clip-path: inset(0 0 .12em 0); } }
 @keyframes gr-up-short { from { opacity: 0; transform: translateY(14px); } }
 @keyframes gr-up { from { opacity: 0; transform: translateY(16px); } }
-@keyframes gr-draw { from { transform: scaleY(0); } }
-@keyframes gr-draw-across { from { transform: scaleX(0); } }

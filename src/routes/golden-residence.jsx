@@ -24,9 +24,8 @@ import '../pages/golden-residence/gr.css'
 // plan stage and the unit panel over the page
 // (src/explorer/ExplorerContext.jsx).
 
-// How the site's shell frames this page (src/shell/handle.js): under the
-// see-through header, a page of the project, with the inquiry the header's
-// „Запитване“ goes to.
+// How the site's shell frames this page (src/shell/handle.js): a page of the
+// project, with the inquiry the header's „Запитване“ goes to.
 export const handle = { project: 'golden-residence', inquiry: true }
 
 // The availability API, for the free counts, and both display faces, which
@@ -35,8 +34,8 @@ export const handle = { project: 'golden-residence', inquiry: true }
 // src/utils/documentPreloads.js).
 const PRELOADS = [availabilityPreload, ...DISPLAY_FONT_PRELOADS]
 
-// The page's head (root.jsx <Meta/>), as M1 set it. Its share image is its
-// hero, the building at dusk (spec M3/M4 §11; gr-dusk's og).
+// The page's head (root.jsx <Meta/>), as M1 set it. Its share image is the
+// building at dusk (spec M3/M4 §11; gr-dusk's og).
 export const meta = () => pageMeta({
   title: 'Golden Residence - KSM Stroy',
   description: 'Golden Residence в жк Левски Г, ул. Ген. Климент Бояджиев, гр. София: блок А и блок Б, по 96 апартамента на 8 етажа.',

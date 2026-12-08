@@ -238,6 +238,44 @@
     ]
   },
   {
+    "id": "gr-day",
+    "group": "gr-day",
+    "src": "C:/ksm-stroy/golden-residence/public/images/gallery/cornerView-2222.webp",
+    "widths": [
+      800,
+      1200,
+      1600,
+      2222
+    ],
+    "quality": {
+      "avif": 42
+    }
+  },
+  {
+    "id": "mn-day",
+    "group": "mn-day",
+    "src": "src/assets/продажби/project 1/2_page-0001.jpg",
+    "crop": {
+      "left": 0,
+      "top": 57,
+      "width": 2481,
+      "height": 1485
+    },
+    "widths": [
+      640,
+      1024,
+      1600,
+      2048,
+      2481
+    ],
+    "og": {
+      "left": 40,
+      "top": 112,
+      "width": 2400,
+      "height": 1260
+    }
+  },
+  {
     "id": "mn-front",
     "group": "mnogofamilna",
     "src": "src/assets/продажби/project 1/photos/photo-1.png",

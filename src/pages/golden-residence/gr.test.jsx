@@ -49,11 +49,13 @@ describe('the hero (spec §6.14)', () => {
     const [all, free] = hero.querySelectorAll('.fact')
     expect(text(all)).toBe('192 апартамента в 2 блока')
     await waitFor(() => expect(text(free)).toMatch(/^\d+ свободни в момента$/))
+    // The status bar's words, the same free count first.
+    expect(text(hero.querySelector('.grhero__words'))).toMatch(new RegExp(`^${parseInt(text(free), 10)} свободни \\d+ `))
   })
 
   it('leads to the explorer and to the inquiry', () => {
     const hero = within(section('top'))
-    expect(hero.getByRole('link', { name: 'Изберете апартамент' })).toHaveAttribute('href', '#explorer')
+    expect(hero.getByRole('link', { name: 'Вижте свободните апартаменти' })).toHaveAttribute('href', '#explorer')
     expect(hero.getByRole('link', { name: 'Запитване' })).toHaveAttribute('href', '#zapitvane')
   })
 })
@@ -277,10 +279,10 @@ it('has no grid of squares, and still names both blocks', () => {
   expect(mainText()).toMatch(BLOCK_B)
 })
 
-// The route module (spec §8.2): under the see-through header, a page of the
-// project, with an inquiry of its own. Its preloads (the availability API and
-// both display faces) go out with the prerendered document only (ruling
-// C5.4, gr.prerender.test.jsx), so a render in the browser adds none.
+// The route module (spec §8.2): a page of the project, with an inquiry of its
+// own. Its preloads (the availability API and both display faces) go out with
+// the prerendered document only (ruling C5.4, gr.prerender.test.jsx), so a
+// render in the browser adds none.
 it('is a page of Golden Residence with an inquiry of its own, and adds no preload in the browser', () => {
   expect(grModule.handle).toEqual({ project: 'golden-residence', inquiry: true })
   expect('links' in grModule).toBe(false)
@@ -295,6 +297,6 @@ it('keeps the head M1 gave the page', () => {
     name: 'description',
     content: 'Golden Residence в жк Левски Г, ул. Ген. Климент Бояджиев, гр. София: блок А и блок Б, по 96 апартамента на 8 етажа.',
   })
-  // Spec M3/M4 §11: its hero, the building at dusk, is its share image.
+  // Spec M3/M4 §11: the building at dusk is its share image.
   expect(head).toContainEqual({ property: 'og:image', content: 'https://www.ksmstroy.com/img/gr-dusk-og.jpg' })
 })

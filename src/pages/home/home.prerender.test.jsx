@@ -48,7 +48,8 @@ it('prerenders the slogan, the dated Многофамилна count and the intr
   expect(textOf(doc.querySelector('h1'))).toBe('Създаваме пространства за мечтания живот')
   expect(doc.querySelectorAll('h1')).toHaveLength(1)
   expect(html).toContain('class="intro-doors"')
-  expect(textOf(doc.querySelector('.half--mn .half__count'))).toBe('свободни от 144 · по данни към 01.12.2025 16')
+  expect(textOf(doc.querySelector('.half--mn .half__count'))).toBe('16 свободни от 144 · ж.к. Връбница-1')
+  expect(textOf(doc.querySelector('.half--mn .half__place'))).toBe('По данни към 01.12.2025')
   expect(doc.querySelector('.half--mn').getAttribute('aria-label'))
     .toBe('Многофамилна сграда, ж.к. Връбница-1: 16 свободни апартамента от 144 по данни към 01.12.2025. Изберете апартамент.')
   expect(doc.querySelector('.half--mn').getAttribute('href')).toBe('/projects/mnogofamilna-sgrada')
@@ -61,7 +62,7 @@ it('prerenders the Golden Residence count as —, and names the half without it'
   const doc = parse(prerender())
   const half = doc.querySelector('section.hero a.half--gr')
 
-  expect(textOf(half.querySelector('.half__count'))).toMatch(/^— /)
+  expect(textOf(half.querySelector('.half__count'))).toBe('— свободни от 192 · жк Левски Г')
   expect(half.getAttribute('aria-label')).toBe('Golden Residence, жк Левски Г. Изберете апартамент.')
   const rails = [...doc.querySelectorAll('#etazhi .fx__cnt')]
   expect(rails).toHaveLength(16)
@@ -80,6 +81,12 @@ it('fetches the Golden Residence half’s picture first and the Многофам
 
   expect(['loading', 'fetchpriority'].map((name) => img('gr').getAttribute(name))).toEqual(['eager', 'high'])
   expect(['loading', 'fetchpriority'].map((name) => img('mn').getAttribute(name))).toEqual(['eager', 'low'])
+  // The day renders (client feedback, 2026-12). Golden Residence's has the
+  // sizes it has on its own page, so the hero move lands on a loaded file.
+  expect(img('gr')).toBe(doc.querySelector('main img'))
+  expect(img('gr').getAttribute('src')).toBe('/img/gr-day-2222.webp')
+  expect(img('gr').closest('picture').querySelector('source').getAttribute('sizes')).toBe('100vw')
+  expect(img('mn').getAttribute('src')).toBe('/img/mn-day-2481.webp')
 })
 
 it('prerenders every section, the first work in the panel and the inquiry’s form ready to fill', () => {

@@ -20,7 +20,8 @@ import { inquiryTarget, useRouteHandle } from './handle'
 // 36px (src/index.css): its styles and the deep link's landing hold remain.
 //
 // - It is solid on every page, from the first paint: onyx (paper in the light
-//   theme) at 86 % with a blur and a hairline. Every page starts below it.
+//   theme) at 96 % with a blur and a hairline: less let a photograph
+//   scrolling under it grey the paper. Every page starts below it.
 // - Once the page has scrolled 40 px (data-scrolled) it moves up by the EU
 //   row, which slides away; the bar stays. It never hides.
 // - It is a view-transition group of its own: the doors leave it out, and it

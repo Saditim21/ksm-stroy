@@ -61,19 +61,19 @@
 // Then the focus ring (spec §11), in its ground's text colour: at 1440×900,
 // Tab from the top of each page in FOCUS_RING reaches each of its stops in
 // turn, and each shows a solid 2 px ring of its colour. On /, the header's
-// „Запитване“ and the Golden Residence half, whose
-// ring rides on an inset overlay (its ::after), all ivory on the dark site;
+// „Запитване“ and the Golden Residence half, whose ring rides on an overlay
+// over its photograph (its ::after), both ivory, the theme's text colour;
 // on /contact, „Изпратете запитване“ twice: the answer's link to the form, on
 // umber, then the form's own action, both ivory. jsdom cannot compute a
 // ring's colour; Chrome can.
 //
-// And the phone opening (spec §6.7): on / at real phone screens under the EU
-// row (PHONE_HERO), once its entrance has settled, the H1 sits on two lines,
-// broken after „пространства“ (spec §3.2: two lines down to 320 px), and it
-// never overlaps the Golden Residence info. Then the same page with a
-// reader's text spacing (WCAG 1.4.12, spec §11: it holds at 320–360 px,
-// TEXT_SPACING): the H1, however many lines it takes, still clear of the
-// Golden Residence info; each half's info whole on its side of the seam; the
+// And the phone opening (spec §6.7; client feedback 2026-12): on / at real
+// phone screens (PHONE_HERO), once its entrance has settled, the H1 sits on
+// two lines, broken after „пространства“ (spec §3.2: two lines down to
+// 320 px), and it never overlaps the Golden Residence half. Then the same
+// page with a reader's text spacing (WCAG 1.4.12, spec §11: it holds at
+// 320–360 px, TEXT_SPACING): the H1, however many lines it takes, still clear
+// of the Golden Residence half; each half whole on its side of the seam; the
 // page no wider than the screen (anything wider, anywhere on the page, would
 // widen the layout viewport, and the fixed header with it, past the screen's
 // edge); the header's „Меню“ within the screen; and the live count's
@@ -150,6 +150,11 @@
 // the 15 px a desktop page keeps for its scrollbar, as it is and then with
 // TEXT_SPACING: its parts on one line, none over the next, all within the
 // bar's padding.
+// Then the two openings (client feedback 2026-12; OPENINGS), with the live
+// counts in: side by side, all of each on the first screen; on a phone,
+// Home's slogan and its whole Golden Residence half, and the Golden Residence
+// page's words down to „Вижте свободните апартаменти“; and at 320×568 with
+// TEXT_SPACING no text past the screen's edge, where an opening would cut it.
 // No step may log a console error or warning, or a page error.
 //
 // Visits wait for hydration and then until 4.5 s after the load event, so
@@ -263,14 +268,14 @@ const SCROLL_LOCK = { path: '/about', y: 1500 }
 // is the focused element whose text is `text`, or, with `prefix`, starts with
 // it (the Golden Residence half's text carries a live count). With `pseudo`,
 // the ring is read from that pseudo-element: the hero halves draw theirs on an
-// inset overlay (spec §11). `ring: 'ivory'` is the --ivory the element sees
+// overlay, over the photograph (spec §11). `ring: 'ivory'` is the --ivory the element sees
 // (the theme's, or a dark island's), read in the page.
 const FOCUS_RING = [
   {
     path: '/',
     stops: [
-      { text: 'Запитване', ring: 'ivory', ground: 'the see-through header: ivory' },
-      { text: 'Golden Residence', prefix: true, pseudo: '::after', ring: 'ivory', ground: 'the Golden Residence half, on its overlay: ivory' },
+      { text: 'Запитване', ring: 'ivory', ground: 'the header: ivory' },
+      { text: 'Golden Residence', prefix: true, pseudo: '::after', ring: 'ivory', ground: 'the Golden Residence half, on a band of the ground: ivory' },
     ],
   },
   {
@@ -285,7 +290,7 @@ const MAX_TABS = 60
 
 // The phone opening check (spec §6.7): real phone screens under the header,
 // where the H1 must take two lines, broken after „пространства“ (spec §3.2),
-// and stay clear of the Golden Residence info.
+// and stay clear of the Golden Residence half.
 const PHONE_HERO = {
   path: '/',
   sizes: [
@@ -357,6 +362,17 @@ const HEADER_WIDTHS = [320, 390, 900, 901, 1149, 1150, 1279, 1280, 1440]
 // The tallest of the header's parts, but the logo, is 46 px; two lines of
 // text make 60 or more.
 const HEADER_PART_PX = 50
+// The two openings: the whole of each, and what a phone's first screen holds,
+// down to this part's foot. And the sizes: side by side, with a low laptop's
+// and the narrowest; phones, one under Safari's bars.
+const OPENINGS = {
+  home: { path: '/', whole: '.hero', onPhone: '.half--gr' },
+  gr: { path: EXPLORER.path, whole: '.grhero', onPhone: '.grhero__actions .btn--solid' },
+}
+const OPENING_SIZES = {
+  sideBySide: [[1440, 900], [1366, 641], [901, 700]],
+  phones: [[390, 844], [390, 664]],
+}
 // Продажби's board (M3/M4 §7.1): the Golden Residence square the mouse
 // points at, its floor's words in the caption, and the page whose unit panel
 // a click opens, the apartment's label its name.
@@ -905,10 +921,10 @@ async function focusRingOn(browser, userAgents, { path: pathname, stops }) {
   return problems
 }
 
-// In the page: the boxes of the H1 and of the Golden Residence info, and the
-// line each part of the slogan sits on (0 for the first), once the fonts have
-// loaded and the opening's entrance has settled. Parts whose tops lie within
-// half the H1's font size of each other share a line.
+// In the page: the boxes of the H1 and of the Golden Residence half, and the
+// lines each of the slogan's two parts takes (0 for the first), once the
+// fonts have loaded and the opening's entrance has settled. Words whose
+// middles lie within half the H1's font size of each other share a line.
 async function openingBoxes() {
   await document.fonts.ready
   await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})))
@@ -920,16 +936,21 @@ async function openingBoxes() {
   }
   const title = document.querySelector('h1')
   const near = title ? parseFloat(getComputedStyle(title).fontSize) / 2 : 0
-  const tops = []
+  const middles = []
   const lines = [...(title?.querySelectorAll('[data-part]') ?? [])].map((part) => {
-    const { top } = part.getBoundingClientRect()
-    const line = tops.findIndex((other) => Math.abs(other - top) < near)
-    return line >= 0 ? line : tops.push(top) - 1
+    const words = document.createRange()
+    words.selectNodeContents(part)
+    const taken = [...words.getClientRects()].filter(({ width }) => width > 0).map(({ top, bottom }) => {
+      const middle = (top + bottom) / 2
+      const line = middles.findIndex((other) => Math.abs(other - middle) < near)
+      return line >= 0 ? line : middles.push(middle) - 1
+    })
+    return [...new Set(taken)].join('+')
   })
-  return { title: box('h1'), info: box('.half--gr .half__info'), lines }
+  return { title: box('h1'), half: box('.half--gr'), lines }
 }
 
-// In the page, under TEXT_SPACING: the boxes of the H1, the two infos, the
+// In the page, under TEXT_SPACING: the boxes of the H1, the two halves, the
 // seam, the opening and the header's „Меню“; and the screen's width and the
 // layout viewport's, which grows past the screen when anything on the page
 // is wider.
@@ -948,9 +969,9 @@ function spacedOpening() {
   }))
   return {
     title: box('h1'),
-    gr: box('.half--gr .half__info'),
+    gr: box('.half--gr'),
     seam: box('.hero__seam'),
-    mn: box('.half--mn .half__info'),
+    mn: box('.half--mn'),
     hero: box('.hero'),
     menu: box('.hdr__menu'),
     screen: document.documentElement.clientWidth,
@@ -960,12 +981,12 @@ function spacedOpening() {
 }
 
 // What a phone opening measured under TEXT_SPACING (spacedOpening) gets
-// wrong: a part over the next, an info across the seam or past the opening's
+// wrong: a part over the next, a half across the seam or past the opening's
 // foot, a page wider than the screen, a header control past the screen's
 // edge, a live count's digits taller than their window.
 function spacingProblems(size, { title, gr, seam, mn, hero, menu, screen, layout, digits }) {
   const at = `${size} with text spacing`
-  const missing = Object.entries({ H1: title, 'Golden Residence info': gr, seam, 'Многофамилна info': mn, opening: hero, '„Меню“': menu })
+  const missing = Object.entries({ H1: title, 'Golden Residence half': gr, seam, 'Многофамилна half': mn, opening: hero, '„Меню“': menu })
     .filter(([, found]) => !found)
     .map(([name]) => name)
   if (missing.length > 0) return [`${at}: no ${missing.join(', ')} in the page`]
@@ -973,16 +994,16 @@ function spacingProblems(size, { title, gr, seam, mn, hero, menu, screen, layout
   const line = (seam.top + seam.bottom) / 2
   const problems = []
   if (title.bottom > gr.top && gr.bottom > title.top) {
-    problems.push(`${at}: the H1 (${span(title)}) overlaps the Golden Residence info (${span(gr)})`)
+    problems.push(`${at}: the H1 (${span(title)}) overlaps the Golden Residence half (${span(gr)})`)
   }
   if (gr.bottom > line + SEAM_TOLERANCE_PX) {
-    problems.push(`${at}: the Golden Residence info (${span(gr)}) runs below the seam at ${Math.round(line)}, into the other half`)
+    problems.push(`${at}: the Golden Residence half (${span(gr)}) runs below the seam at ${Math.round(line)}, into the other one`)
   }
   if (mn.top < line - SEAM_TOLERANCE_PX) {
-    problems.push(`${at}: the Многофамилна info (${span(mn)}) starts above the seam at ${Math.round(line)}, where its half is not`)
+    problems.push(`${at}: the Многофамилна half (${span(mn)}) starts above the seam at ${Math.round(line)}, in the other one`)
   }
   if (mn.bottom > hero.bottom + SEAM_TOLERANCE_PX) {
-    problems.push(`${at}: the Многофамилна info (${span(mn)}) runs past the opening's foot at ${Math.round(hero.bottom)}`)
+    problems.push(`${at}: the Многофамилна half (${span(mn)}) runs past the opening's foot at ${Math.round(hero.bottom)}`)
   }
   if (layout > screen) {
     problems.push(`${at}: the page is ${layout} px wide on a ${screen} px screen; something on it is wider than the screen, and the fixed header widens with it`)
@@ -996,9 +1017,9 @@ function spacingProblems(size, { title, gr, seam, mn, hero, menu, screen, layout
 }
 
 // The phone opening (PHONE_HERO): at each real phone screen, in a fresh
-// profile, the slogan's four parts must sit two to a line, „Създаваме
+// profile, the slogan's two parts must take a line each, „Създаваме
 // пространства“ over „за мечтания живот“, and the H1's box and the Golden
-// Residence info's box must not overlap. Then, with TEXT_SPACING on, the
+// Residence half's must not overlap. Then, with TEXT_SPACING on, the
 // opening and the header must hold (spacingProblems).
 async function phoneHero(browser, userAgents) {
   const problems = []
@@ -1013,16 +1034,16 @@ async function phoneHero(browser, userAgents) {
         const main = document.getElementById('main')
         return Boolean(main) && Object.keys(main).some((key) => key.startsWith('__reactFiber$'))
       }, { timeout: HYDRATION_TIMEOUT_MS })
-      const { title, info, lines } = await page.evaluate(openingBoxes)
+      const { title, half, lines } = await page.evaluate(openingBoxes)
       const size = `${width}×${height}`
-      if (!title || !info) {
-        problems.push(`${size}: no ${title ? 'Golden Residence info' : 'H1'} in the opening`)
+      if (!title || !half) {
+        problems.push(`${size}: no ${title ? 'Golden Residence half' : 'H1'} in the opening`)
       } else {
-        if (lines.join(' ') !== '0 0 1 1') {
-          problems.push(`${size}: the H1 takes ${new Set(lines).size} lines, not two broken after „пространства“ (its parts sit on lines ${lines.map((line) => line + 1).join(', ')})`)
+        if (lines.join(' ') !== '0 1') {
+          problems.push(`${size}: the H1 is not on two lines broken after „пространства“ (its parts take the lines ${lines.join(' and ')}, 0 the first)`)
         }
-        if (title.bottom > info.top && info.bottom > title.top && title.right > info.left && info.right > title.left) {
-          problems.push(`${size}: the H1 (${Math.round(title.top)}–${Math.round(title.bottom)}) overlaps the Golden Residence info (${Math.round(info.top)}–${Math.round(info.bottom)})`)
+        if (title.bottom > half.top && half.bottom > title.top) {
+          problems.push(`${size}: the H1 (${Math.round(title.top)}–${Math.round(title.bottom)}) overlaps the Golden Residence half (${Math.round(half.top)}–${Math.round(half.bottom)})`)
         }
       }
       await page.addStyleTag({ content: TEXT_SPACING })
@@ -1759,6 +1780,26 @@ async function headerLine(page, problems) {
   }
 }
 
+// An opening on the first screen (OPENINGS, OPENING_SIZES), its live counts in
+// and its entrance over; then, on a phone, with text spacing at 320 px.
+async function openingFits(page, problems, { whole, onPhone }) {
+  const phone = page.viewport().isMobile
+  const part = phone ? onPhone : whole
+  await page.waitForFunction(() => /\d/.test(document.querySelector('.half--gr b, .grhero__words')?.textContent ?? ''), { timeout: 10000 })
+  await page.evaluate((selector) => Promise.all(document.querySelector(selector).getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => {}))), whole)
+  for (const [width, height] of phone ? OPENING_SIZES.phones : OPENING_SIZES.sideBySide) {
+    await page.setViewport({ ...page.viewport(), width, height })
+    await delay(300)
+    const { bottom, screen } = await page.evaluate((selector) => ({ bottom: document.querySelector(selector).getBoundingClientRect().bottom, screen: innerHeight }), part)
+    if (bottom > screen + 0.5) problems.push(`at ${width}×${height}, ${part} ends at ${Math.round(bottom)} px, below the first screen`)
+  }
+  if (!phone) return
+  await page.setViewport(NARROW.viewport)
+  await page.addStyleTag({ content: TEXT_SPACING })
+  await delay(300)
+  for (const text of await page.evaluate(textPastScreen, whole)) problems.push(`with text spacing, ${text} runs past the screen's edge`)
+}
+
 const EXPLORER_STEPS = [
   { name: 'desktop mouse', size: VIEWPORTS[0], explorer: EXPLORER, path: EXPLORER.path, run: pickerMouse },
   { name: 'keyboard', size: VIEWPORTS[0], explorer: EXPLORER, path: EXPLORER.path, run: pickerKeyboard },
@@ -1786,6 +1827,10 @@ const EXPLORER_STEPS = [
   { name: 'works book, keyboard', size: VIEWPORTS[0], explorer: null, path: BOOK.path, run: bookKeyboard },
   { name: 'works book, double click', size: VIEWPORTS[0], explorer: null, path: BOOK.path, run: bookDoubleClick },
   { name: 'header, with and without text spacing', size: VIEWPORTS[0], explorer: null, path: '/', run: headerLine },
+  ...Object.values(OPENINGS).flatMap((opening) => [
+    { name: 'opening on the first screen', size: VIEWPORTS[0], explorer: opening, path: opening.path, run: openingFits },
+    { name: 'opening on the first screen, with text spacing too', size: IPHONE, explorer: opening, path: opening.path, run: openingFits },
+  ]),
 ]
 
 // One step of the explorer's, in a fresh profile: its problems.
@@ -1887,7 +1932,7 @@ async function main() {
     }
 
     if (RUN_PHONE_HERO) {
-      const label = `phone opening: ${PHONE_HERO.path} at ${PHONE_HERO.sizes.map(({ width, height }) => `${width}×${height}`).join(', ')}, the H1 on two lines, clear of the Golden Residence info; with text spacing, every part clear and whole, the page and the header within the screen`
+      const label = `phone opening: ${PHONE_HERO.path} at ${PHONE_HERO.sizes.map(({ width, height }) => `${width}×${height}`).join(', ')}, the H1 on two lines, clear of the Golden Residence half; with text spacing, every part clear and whole, the page and the header within the screen`
       const problems = await phoneHero(browser, userAgents)
       for (const problem of problems) failures.push(`${label}: ${problem}`)
       console.log(`  ${label}: ${problems.length === 0 ? 'ok' : `FAIL (${problems.length})`}`)
