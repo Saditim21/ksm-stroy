@@ -22,8 +22,9 @@
 //   has none (Многофамилна's attic, „етаж 10, тавански“; PlanStage.jsx,
 //   UnitPanel.jsx);
 // - `own`, the plans of the apartments production has a plan of their own
-//   for, an image by the unit's label (Многофамилна's; the unit panel's
-//   switch, UnitPanel.jsx), or undefined;
+//   for, by the unit's label (Многофамилна's; what the unit panel opens on,
+//   UnitPanel.jsx), or undefined. Each is a plan too, of a drawing alone: no
+//   `shapes`;
 // - `className`, the class the plan's own look hangs on (Многофамилна's line
 //   art, plan--line, explorer.css), or undefined.
 //

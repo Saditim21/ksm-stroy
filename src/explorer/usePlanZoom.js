@@ -8,7 +8,7 @@ import { usePlanSize } from './planModes'
 // - `fit` is the box it opens on, { x, y, w, h } in the plan's units: the
 //   least it zooms out to, and as far as it pans. `pxPerUnit` is the drawing's
 //   pixels to a unit (plans.js): the most it zooms in is 2 CSS px to one of
-//   them.
+//   them. A plan that opens barely short of that has no zoom at all.
 // - zoomIn() and zoomOut() step × 1.5 around the middle; fitAll() goes back
 //   to the fit. Where `readable` is given, in CSS px to a drawing pixel, a
 //   step in reaches it at once.
@@ -31,7 +31,8 @@ import { usePlanSize } from './planModes'
 //
 // PlanSvg takes `box` as its `viewBox`, and `svgRef` and `handlers` as they
 // are. `scale` is in CSS px to a drawing pixel. `fitted` and `closest` say
-// which steps would do nothing: where a plan can't zoom, both are true.
+// which steps would do nothing, and `canZoom` whether any would do something:
+// by the fit alone, so it stays put while the plan zooms.
 const MAX_SCALE = 2
 const STEP = 1.5
 // For every 100 px the wheel turns, and the most for one event with Ctrl.
@@ -60,7 +61,7 @@ function inScroller(svg) {
 export default function usePlanZoom({ fit, pxPerUnit = 1, readable = null, resetKey }) {
   const [svg, svgRef] = useState(null)
   // Until it has been measured, a unit counts as a pixel.
-  const size = usePlanSize(svg) ?? fit
+  const size = usePlanSize(svg, resetKey) ?? fit
   const fitPx = Math.min(size.w / fit.w, size.h / fit.h)
   const [view, setView] = useState(FITTED)
   const [openedFor, setOpenedFor] = useState(resetKey)
@@ -69,8 +70,10 @@ export default function usePlanZoom({ fit, pxPerUnit = 1, readable = null, reset
     setView(FITTED)
   }
 
+  const most = (MAX_SCALE * pxPerUnit) / fitPx
+  const canZoom = most >= NEAR_FIT
   // The fit, but for the rounding: the slowest pinch grows by less than .001.
-  const limit = (level) => (level < 1 + 1e-6 ? 1 : Math.min(level, Math.max(1, (MAX_SCALE * pxPerUnit) / fitPx)))
+  const limit = (level) => (!canZoom || level < 1 + 1e-6 ? 1 : Math.min(level, most))
   // A view within its limits: never past the fit's box, which stays in the
   // middle where the view is wider or taller than it.
   const hold = ({ level: asked, x, y }) => {
@@ -108,8 +111,10 @@ export default function usePlanZoom({ fit, pxPerUnit = 1, readable = null, reset
 
   // What React can't do for the plan: its wheel and touchmove listeners are
   // passive, which can't stop a scroll, and the plan's onFocus is PlanSvg's.
+  // An svg another has just replaced is out of the page, and held by nothing.
   useEffect(() => {
-    if (!svg) return undefined
+    const holder = svg?.parentElement
+    if (!holder) return undefined
     const onWheel = (event) => {
       const { ctrlKey, deltaY } = event
       if (!ctrlKey && inScroller(svg)) return
@@ -135,7 +140,6 @@ export default function usePlanZoom({ fit, pxPerUnit = 1, readable = null, reset
     svg.addEventListener('touchmove', onTouchMove, { passive: false })
     // Heard on what holds the plan: Chrome lets an svg that listens for the
     // focus take it, by a press on its bare paper, and Tab stop at it.
-    const holder = svg.parentElement
     holder.addEventListener('focusin', onFocusIn)
     return () => {
       svg.removeEventListener('wheel', onWheel)
@@ -197,6 +201,7 @@ export default function usePlanZoom({ fit, pxPerUnit = 1, readable = null, reset
   return {
     box: zoomed ? { x: fit.x + fit.w * shown.x - w / 2, y: fit.y + fit.h * shown.y - h / 2, w, h } : fit,
     scale: (fitPx * shown.level) / pxPerUnit,
+    canZoom,
     fitted: !zoomed,
     closest,
     zoomIn: () => zoomTo((level) => Math.max(level * STEP, ((readable ?? 0) * pxPerUnit) / fitPx)),

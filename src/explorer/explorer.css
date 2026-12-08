@@ -1178,14 +1178,16 @@
 }
 .up__zoom { flex: none; }
 .up__zoom button { height: 44px; }
-/* Where the two do not fit side by side, the zoom goes over the caption, by
-   the plan. */
-@media (max-width: 1240px) {
+/* Where the caption would take three lines beside it, the zoom goes over the
+   caption, by the plan. The bar is as tall without the zoom, here as there:
+   the plan has what the bar leaves, and its size says whether there is one. */
+@media (max-width: 1279px) {
   .up__bar {
     flex-direction: column-reverse;
     justify-content: center;
     align-items: flex-start;
     gap: 6px;
+    min-height: 106px;
     padding-block: 6px;
   }
 }
@@ -1643,7 +1645,7 @@
     padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
     overflow: hidden auto;
     overscroll-behavior: contain;
-    scroll-padding: 62px 0 96px;
+    scroll-padding: 62px 0 calc(96px + env(safe-area-inset-bottom));
     border: 0;
   }
   .up__box::after {
@@ -1663,7 +1665,9 @@
      view over the inquiry, which says there is more below (--over: what a
      project puts over the plan); on a tablet it has .7 of the screen. No
      taller than it opens. With `auto` the ratio is that of what is within the
-     padding; a content-box sheet comes out too short in Safari. */
+     padding; a content-box sheet comes out too short in Safari. It takes the
+     next apartment's shape at once, which the plan is framed by: not over the
+     1 ms that index.css gives every change where there is no motion. */
   .up__sheet {
     flex: none;
     width: 100%;
@@ -1671,10 +1675,12 @@
     max-height: min(calc(var(--tallest) + 24px), calc(var(--screen-h) * .7 + 24px), calc(var(--screen-h) - 230px - var(--over, 0px)));
     padding: 12px;
     aspect-ratio: auto var(--unit);
+    transition: none;
   }
   .up__bar {
     align-items: stretch;
     gap: 0;
+    min-height: 56px;
     padding: 0;
     border-bottom: 1px solid var(--hair);
   }

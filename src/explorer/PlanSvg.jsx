@@ -37,7 +37,8 @@ import './explorer.css'
 // - crop, the apartment view's: `viewBox` frames one unit, `focus` (a
 //   suffix), over the drawing. It has its outline, with no tint and nothing to
 //   click, and a veil over everything else, the sheet's edge too. Hidden from
-//   assistive technology.
+//   assistive technology, but for an apartment's own plan, a drawing with no
+//   outlines: a picture named `label`.
 // The drawing is the plan's own (plan.drawing), where its project has one. It
 // fades in once it has loaded (explorer.css), under the plan's own class where
 // it has one (plan.className). What holds the plan is its paper, light in both
@@ -120,9 +121,9 @@ export default function PlanSvg({ plan, units, mode = 'mini', viewBox, hot = nul
       className={['plan', `plan--${mode}`, plan.className].filter(Boolean).join(' ')}
       viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
       preserveAspectRatio="xMidYMid meet"
-      role={interactive ? 'group' : undefined}
-      aria-label={interactive ? label : undefined}
-      aria-hidden={interactive ? undefined : 'true'}
+      role={interactive ? 'group' : label && 'img'}
+      aria-label={label}
+      aria-hidden={interactive || label ? undefined : 'true'}
       focusable="false"
       onClick={onUnit ? openUnit : undefined}
       onKeyDown={interactive ? onKeyDown : undefined}

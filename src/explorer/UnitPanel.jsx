@@ -1,10 +1,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Button from '../components/ui/Button'
-import ResponsivePicture from '../components/ui/ResponsivePicture'
 import Seam from '../components/ui/Seam'
 import StatusChip from '../components/ui/StatusChip'
-import { statusKeyOf } from '../components/ui/status'
+import { statusKeyOf, statusWord } from '../components/ui/status'
 import { PRIMARY_PHONE } from '../config/site'
 import useScrollLock from '../hooks/useScrollLock'
 import useMotionNow from '../motion/useMotionNow'
@@ -29,16 +28,16 @@ import usePlanZoom from './usePlanZoom'
 //   „+“, „−“ and „Целият апартамент“ (usePlanZoom.js) where there is something
 //   to zoom. A floor with no drawing (Многофамилна's attic) has its line alone.
 // - Where production has a plan of the apartment itself (plan.own,
-//   Многофамилна's), a switch over the plan, „План на етажа / План на
-//   апартамента“, shows that one whole on a light plate
-//   (projects/mn.plans.css). A step to an apartment with none goes back to the
-//   floor's.
+//   Многофамилна's), it opens on that one, drawn whole and zoomed alike. A
+//   switch over it, „План на етажа / План на апартамента“, turns to the
+//   floor's (projects/mn.plans.css), for this apartment: each step starts over.
 // - The facts: „А *502*“ („А-*101*“ on Многофамилна) and its status; its block,
 //   floor (with the project's word after it, plans.js's floorWord), type and
 //   exposure; its areas and its price, those the sheet gives; the date of
 //   numbers that are not live; and the inquiry and KSM's phone, or why a sold
-//   or a blocked apartment has neither. Then the previous and the next on the
-//   floor, round from either end.
+//   or a blocked apartment has neither, a sold one's with how many are free on
+//   its floor. Then the previous and the next on the floor, round from either
+//   end.
 //
 // `unitId` is a label („А 501“), looked up through normalizeUnitId; the parent
 // (ExplorerDialogs.jsx) shows the view only for a unit the model has.
@@ -61,10 +60,11 @@ const NBSP = String.fromCharCode(0xa0)
 const bound = (words) => words.replaceAll(' ', NBSP)
 
 // Why a status has nothing to offer; any other has the inquiry and the phone.
-// A no-break space after each one-letter word (spec §3.3).
+// `free` is how many on the floor are. A no-break space after each one-letter
+// word and each number (spec §3.3).
 const NOTES = {
-  sold: 'Този апартамент е продаден. Свободните на етажа са оцветени в зелено.',
-  blocked: 'Този апартамент не се предлага в момента.',
+  sold: (free) => `Този апартамент е${NBSP}продаден. На етажа ${free ? `има ${free}${NBSP}${statusWord('available', free)}` : 'няма свободни'}.`,
+  blocked: () => 'Този апартамент не се предлага в момента.',
 }
 
 // „А 501“ and „А-101“ as the title sets them: the block's letter with the
@@ -95,65 +95,72 @@ function Fact({ term, children }) {
   )
 }
 
-// The apartment on its floor's sheet, or its own plan, and the bar under it.
+// The apartment's own plan, or its part of its floor's sheet, and the bar
+// under it.
 function Plan({ plan, unit, units }) {
   const motionNow = useMotionNow()
-  const [sheet, setSheet] = useState(null)
-  const size = usePlanSize(sheet) ?? PANEL_PLAN_1440
-  const { pxPerUnit, digitPx } = plan
+  const own = plan.own?.[unit.label] ?? null
+  // Whether the visitor turned to the floor's, for this apartment.
+  const [turned, setTurned] = useState(false)
+  const [openedFor, setOpenedFor] = useState(unit.id)
+  if (openedFor !== unit.id) {
+    setOpenedFor(unit.id)
+    setTurned(false)
+  }
+  const showOwn = Boolean(own) && !turned
+  const shown = showOwn ? own : plan
+  const { drawing, pxPerUnit, digitPx } = shown
   // How close it opens, in px to a unit: as close as the zoom goes, for the
   // areas printed in the rooms. Многофамилна's line art has none that read.
-  const max = plan.areas ? 2 * pxPerUnit : 2
-  // An apartment the sheet has no outline for: the whole sheet.
-  const shape = planShapes(plan).find(({ suffix }) => suffix === unit.suffix)
-  const { w, h } = shape?.bbox ?? { w: plan.imageWidth, h: plan.imageHeight }
+  const max = shown.areas ? 2 * pxPerUnit : 2
+  // All of a drawing that has no outline of the apartment, as its own plan.
+  const { bbox } = planShapes(shown).find(({ suffix }) => suffix === unit.suffix)
+    ?? { bbox: { x: 0, y: 0, w: shown.imageWidth, h: shown.imageHeight } }
+  // Each plan opens whole, by the size the sheet has with it.
+  const opened = `${unit.id} ${drawing}`
+  const [sheet, setSheet] = useState(null)
   const zoom = usePlanZoom({
-    fit: shape ? frameUnit(shape.bbox, size, { max }).box : { x: 0, y: 0, w, h },
+    fit: frameUnit(bbox, usePlanSize(sheet, opened) ?? PANEL_PLAN_1440, { max }).box,
     pxPerUnit,
     readable: digitPx ? 12 / digitPx : null,
-    resetKey: unit.id,
+    resetKey: opened,
   })
-  const own = plan.own?.[unit.label] ?? null
-  const [view, setView] = useState('floor')
-  if (!own && view !== 'floor') setView('floor')
-  const showOwn = Boolean(own) && view === 'own'
 
-  // A switch between the two: the plan it turns to fades in (the concept's
-  // mnogofamilna.js:881).
-  const shownView = useRef(view)
+  // Another drawing fades in (the concept's mnogofamilna.js:881).
+  const drawn = useRef(drawing)
   useLayoutEffect(() => {
-    if (shownView.current === view) return
-    shownView.current = view
-    const target = sheet.querySelector(view === 'own' ? '.up__own' : 'svg.plan')
-    motionNow()?.gsap.fromTo(target, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: 'power2.out', clearProps: 'opacity' })
-  }, [view, sheet, motionNow])
+    if (drawn.current === drawing) return
+    drawn.current = drawing
+    motionNow()?.gsap.fromTo(sheet.querySelector('svg.plan'), { opacity: 0 }, { opacity: 1, duration: 0.35, ease: 'power2.out', clearProps: 'opacity' })
+  }, [drawing, sheet, motionNow])
 
   return (
     <>
       {own ? (
         <div className="seg up__views" role="group" aria-label="План">
-          <button type="button" aria-pressed={!showOwn} onClick={() => setView('floor')}>
+          <button type="button" aria-pressed={!showOwn} onClick={() => setTurned(true)}>
             План на етажа
           </button>
-          <button type="button" aria-pressed={showOwn} onClick={() => setView('own')}>
+          <button type="button" aria-pressed={showOwn} onClick={() => setTurned(false)}>
             План на апартамента
           </button>
         </div>
       ) : null}
       {/* A phone's plan is the apartment's shape, and no taller than it opens
-          (explorer.css). */}
-      <div ref={setSheet} className="up__sheet" style={{ '--unit': `${w} / ${h}`, '--tallest': `${max * h}px` }}>
-        <PlanSvg plan={plan} units={units} mode="crop" focus={unit.suffix} viewBox={zoom.box} svgRef={zoom.svgRef} handlers={zoom.handlers} />
-        {showOwn ? (
-          <div className="up__own">
-            <ResponsivePicture
-              image={{ ...own, color: 'transparent' }}
-              alt={`План на апартамент ${unit.label}: стаите и площите им`}
-              sizes="(max-width: 900px) 100vw, (max-width: 1352px) 60vw, 780px"
-              eager
-            />
-          </div>
-        ) : null}
+          (explorer.css). Another drawing is another svg: in the same one the
+          last would show, stretched, until it loads. */}
+      <div ref={setSheet} className={showOwn ? 'up__sheet up__own' : 'up__sheet'} style={{ '--unit': `${bbox.w} / ${bbox.h}`, '--tallest': `${max * bbox.h}px` }}>
+        <PlanSvg
+          key={drawing}
+          plan={shown}
+          units={units}
+          mode="crop"
+          focus={unit.suffix}
+          label={showOwn ? `План на апартамент ${unit.label}: стаите и площите им` : undefined}
+          viewBox={zoom.box}
+          svgRef={zoom.svgRef}
+          handlers={zoom.handlers}
+        />
       </div>
       <div className="up__bar">
         <p className="up__cap">
@@ -163,7 +170,7 @@ function Plan({ plan, unit, units }) {
             </>
           )}
         </p>
-        {showOwn || (zoom.fitted && zoom.closest) ? null : <PlanZoom className="up__zoom" zoom={zoom} whole="Целият апартамент" />}
+        {zoom.canZoom ? <PlanZoom className="up__zoom" zoom={zoom} whole="Целият апартамент" /> : null}
       </div>
     </>
   )
@@ -206,13 +213,13 @@ function Panel({ plans, dated = null, model, unit, onClose, onStep, onInquire })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // A step's arrival: the next one's facts fade in. On a phone the view
-  // scrolls as one, and its top has the plan.
+  // A step's arrival: the next one's facts fade in, from their top. On a phone
+  // the view scrolls as one, and its top has the plan.
   const shownId = useRef(unit.id)
   useLayoutEffect(() => {
     if (shownId.current === unit.id) return
     shownId.current = unit.id
-    boxRef.current.scrollTop = 0
+    for (const { current } of [boxRef, rightRef]) current.scrollTop = 0
     motionNow()?.gsap.fromTo(moving(rightRef.current), { opacity: 0 }, { opacity: 1, duration: 0.25, clearProps: 'opacity' })
   }, [unit, motionNow])
 
@@ -278,7 +285,7 @@ function Panel({ plans, dated = null, model, unit, onClose, onStep, onInquire })
   const units = model.floors.get(floorKey(unit.block, unit.floor))?.units ?? [unit]
   const [previous, next] = [stepUnit(model, unit, -1), stepUnit(model, unit, 1)]
   const [letter, number] = splitLabel(unit.label)
-  const note = NOTES[statusKeyOf(unit.status)]
+  const note = NOTES[statusKeyOf(unit.status)]?.(units.filter(({ status }) => status === 'available').length)
   // „Блок А · Етаж 5 · Тристаен“; the exposure follows in a span of its own.
   const word = plan.floorWord?.(unit)
   const sub = [`Блок${NBSP}${unit.block}`, `Етаж${NBSP}${unit.floor}${word ? `, ${word}` : ''}`, typeName(unit.type)].filter(Boolean).join(' · ')

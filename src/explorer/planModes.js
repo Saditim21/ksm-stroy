@@ -10,8 +10,9 @@ export const PLAN_MODES = {
 }
 
 /** The size `svg` is drawn at, { w, h } in CSS px, as it changes: null until
- * it has been measured, and the last one measured once there is no svg. */
-export function usePlanSize(svg) {
+ * it has been measured, and the last one measured once there is no svg. A new
+ * `key` measures it again before the paint, which an observer comes after. */
+export function usePlanSize(svg, key) {
   const [size, setSize] = useState(null)
   useLayoutEffect(() => {
     if (!svg) return undefined
@@ -23,6 +24,6 @@ export function usePlanSize(svg) {
     const observer = new ResizeObserver(measure)
     observer.observe(svg)
     return () => observer.disconnect()
-  }, [svg])
+  }, [svg, key])
   return size
 }

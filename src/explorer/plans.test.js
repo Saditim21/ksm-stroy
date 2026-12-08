@@ -60,8 +60,20 @@ describe('Многофамилна’s plans, data and a chunk', () => {
       expect(plan.className).toBe('plan--mn')
       expect(plan.unitNumber({ floor, suffix: '03' })).toBe(`${floor - 1}03`)
     }
-    expect(Object.keys(loaded['А-8'].own)).toContain('А-808')
     expect(await plans.loadPlans(MN_PROJECT)).toBe(loaded)
+  })
+
+  // What the apartment view draws as it draws a floor's: each on its file's
+  // own pixels, with the rows a digit printed on it fills there.
+  it('give 17 apartments a plan of their own, a drawing with its digits and no outlines', async () => {
+    const { own } = (await plans.loadPlans(MN_PROJECT))['А-9']
+    expect(Object.keys(own)).toHaveLength(17)
+    expect(own['А-808']).toEqual({ drawing: '/img/mn-apt-a808-1000.webp', imageWidth: 1000, imageHeight: 1120, pxPerUnit: 1, digitPx: 17, areas: true, shapes: [] })
+    expect(own['Б-407']).toMatchObject({ drawing: '/img/mn-apt-b407-1000.webp', imageHeight: 798, digitPx: 12 })
+    for (const [label, { digitPx }] of Object.entries(own)) {
+      expect(digitPx, label).toBeGreaterThanOrEqual(11)
+      expect(digitPx, label).toBeLessThanOrEqual(18)
+    }
   })
 
   it('give block Б’s floors 2–9 the line art without areas, and its line', async () => {
@@ -72,7 +84,7 @@ describe('Многофамилна’s plans, data and a chunk', () => {
       expect(plan.pxPerUnit).toBe(2)
       expect(plan.pxPerUnit).toBe(2400 / plan.imageWidth)
       expect(plan.areas).toBe(false)
-      expect(plan.note).toBe('Планът на блок Б с площите на стаите предстои.')
+      expect(plan.note).toBe('Планът на блок Б с площите на стаите предстои.')
       expect(plan.className).toBe('plan--mn plan--line')
       expect(plan.shapes).toHaveLength(8)
     }
@@ -85,7 +97,7 @@ describe('Многофамилна’s plans, data and a chunk', () => {
         expect(plan.drawing).toBeNull()
         expect(plan.shapes).toEqual([])
         expect(plan.areas).toBe(false)
-        expect(plan.note).toBe('Планът на таванския етаж с площите на стаите предстои.')
+        expect(plan.note).toBe('Планът на таванския етаж с площите на стаите предстои.')
         expect(plan.floorWord({ floor: 10 })).toBe('тавански')
       }
     }

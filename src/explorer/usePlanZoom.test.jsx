@@ -25,7 +25,7 @@ function Plan({ floor = 'А-5', fit = sheetOf(PLANS[floor]), pxPerUnit = 1, read
       <button type="button" aria-disabled={zoom.closest} onClick={zoom.zoomIn}>+</button>
       <button type="button" aria-disabled={zoom.fitted} onClick={zoom.zoomOut}>−</button>
       <button type="button" aria-disabled={zoom.fitted} onClick={zoom.fitAll}>Целият план</button>
-      <output>{zoom.scale}</output>
+      <output data-can-zoom={zoom.canZoom}>{zoom.scale}</output>
     </>
   )
 }
@@ -58,6 +58,7 @@ function renderPlan(props) {
 }
 const press = (name) => fireEvent.click(screen.getByRole('button', { name }))
 const scale = () => Number(screen.getByRole('status').textContent)
+const canZoom = () => screen.getByRole('status').dataset.canZoom === 'true'
 const hit = (svg, suffix) => svg.querySelector(`.u-hit[data-suffix="${suffix}"]`)
 
 function boxOf(svg) {
@@ -143,6 +144,30 @@ describe('the steps', () => {
     // Where the fit is larger than the closest, nothing zooms.
     update({ fit: { x: 100, y: 100, w: 300, h: 300 } })
     expect(off()).toEqual(['+', '−', 'Целият план'])
+  })
+
+  // Such a zoom would not show, and a wheel or a pinch alone brought it on,
+  // the buttons coming and going with it (the apartment view's fix round 1).
+  it('has none at all where the closest is within 1.1 times the fit, and says so by the fit alone', () => {
+    const near = { x: 0, y: 0, w: 430, h: 430 }
+    const { svg, update } = renderPlan({ fit: near })
+    expect(2 / scale()).toBeCloseTo(1.075)
+    expect(canZoom()).toBe(false)
+    press('+')
+    fireEvent.wheel(svg, { deltaY: -300, clientX: 600, clientY: 450 })
+    fireEvent.pointerDown(svg, at([500, 450], FINGER))
+    fireEvent.pointerDown(svg, at([700, 450], SECOND))
+    fireEvent.pointerMove(svg, at([900, 450], SECOND))
+    expect(boxOf(svg)).toEqual(near)
+    expect(canZoom()).toBe(false)
+
+    // 1.125 times: one step, there and back.
+    update({ fit: { x: 0, y: 0, w: 450, h: 450 } })
+    for (const [name, expected] of [['Целият план', 800 / 450], ['+', 2], ['−', 800 / 450]]) {
+      press(name)
+      expect(scale()).toBeCloseTo(expected)
+      expect(canZoom()).toBe(true)
+    }
   })
 
   // Многофамилна's line art has 2 of its pixels to a unit of the grid.
@@ -478,6 +503,15 @@ it('keeps the level and the centre as the plan changes size, and its badges thei
   expectPoint(under(svg, centre()), point)
   // Full size up to 1.5 times the scale a sheet opens at in 960 × 800 px.
   expect(Number(/scale\((\S+)\)/.exec(svg.querySelector('.u-badge').getAttribute('transform'))[1])).toBeCloseTo(((600 / 800) * 2.25) / 1.5 / scale())
+})
+
+// An observer hears of a new size only after the next paint.
+it('measures the plan again at once for a new block', () => {
+  const { update } = renderPlan()
+  area = { left: 0, top: 0, width: 700, height: 600 }
+  update({ floor: 'Б-5' })
+  const { imageWidth, imageHeight } = PLANS['Б-5']
+  expect(scale()).toBeCloseTo(Math.min(700 / imageWidth, 600 / imageHeight))
 })
 
 // Chrome lets an svg that listens for the focus take it: a press on the

@@ -42,6 +42,18 @@ function eachStatus() {
   return data
 }
 
+// Floor 3 of block А with А 301 sold, `free` free ones, and one reserved.
+function withFree(free) {
+  const data = snapshotData()
+  const unit = (n) => `А 3${String(n).padStart(2, '0')}`
+  data['golden-residence']['block-a'] = [
+    row('А 301', 'Продадени'),
+    ...Array.from({ length: free }, (_, i) => row(unit(i + 2), 'Свободен')),
+    row(unit(free + 2), 'Резервиран'),
+  ]
+  return buildModel(data, GR_PROJECT)
+}
+
 const SHEETS = buildModel(snapshotData(), GR_PROJECT)
 const MODEL = buildModel(eachStatus(), GR_PROJECT)
 const MN_MODEL = buildModel(MN_SNAPSHOT_DATA, MN_PROJECT)
@@ -146,6 +158,53 @@ describe('the plan', () => {
     expect(scaleIn(dialog)).toBe(opening)
   })
 
+  // А 506 opens within a tenth of its closest there. A turn of the wheel used
+  // to bring the buttons up, and „−“ to take them away from under the focus.
+  it('brings up no zoom by a wheel where it offers none, and keeps the one it offers', () => {
+    drawnIn(776, 812)
+    const { dialog, show } = renderSheets('А 506')
+    const opening = planOf(dialog).getAttribute('viewBox')
+    const turn = (deltaY) => fireEvent.wheel(planOf(dialog), { deltaY, clientX: 388, clientY: 406 })
+    turn(-100)
+    expect(dialog.querySelector('.up__zoom')).toBeNull()
+    expect(planOf(dialog)).toHaveAttribute('viewBox', opening)
+
+    show('А 510')
+    const out = within(dialog).getByRole('button', { name: 'Намалете плана' })
+    turn(-100)
+    act(() => out.focus())
+    fireEvent.click(out)
+    expect(out).toHaveAttribute('aria-disabled', 'true')
+    expect(document.activeElement).toBe(out)
+  })
+
+  // A phone's plan has the apartment's shape (explorer.css), so its size
+  // changes with a step and with the switch. An observer hears of that only
+  // after a paint, which showed the next one at .66 to .85 of its size.
+  it('frames the next plan by its new size at once, the apartment 12 px from both sides', () => {
+    const shapeOf = (node) => (node.closest('.up__sheet')?.style.getPropertyValue('--unit') ?? '1 / 1').split(' / ').map(Number)
+    const heightOf = ([w, h]) => (366 * h) / w + 24
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function measure() {
+      return { left: 0, top: 0, width: 390, height: heightOf(shapeOf(this)) }
+    })
+    const expectWide = (dialog, name) => {
+      const [, , w, h] = planOf(dialog).getAttribute('viewBox').split(' ').map(Number)
+      const shape = shapeOf(planOf(dialog))
+      expect(shape[0] * Math.min(390 / w, heightOf(shape) / h), name).toBeCloseTo(366)
+    }
+    const { dialog, show, unmount } = renderSheets('А 502')
+    for (const unitId of ['А 502', 'А 503', 'А 506', 'А 510']) {
+      show(unitId)
+      expectWide(dialog, unitId)
+    }
+    unmount()
+
+    const { dialog: own } = renderMn('Б-407')
+    expectWide(own, 'its own plan')
+    fireEvent.click(within(own).getByRole('button', { name: 'План на етажа' }))
+    expectWide(own, 'its floor’s')
+  })
+
   it('opens the next apartment whole', () => {
     const scaleIn = drawnIn(366, 420)
     const { dialog, show } = renderSheets('А 511')
@@ -167,7 +226,10 @@ describe('the plan', () => {
   it('shows the whole sheet, unveiled, for an apartment it has no outline for', () => {
     const plan = { ...PLANS['А-5'], shapes: PLANS['А-5'].shapes.filter(({ unitSuffix }) => unitSuffix !== '02') }
     const { dialog } = renderSheets('А 502', { plans: { ...PLANS, 'А-5': plan } })
-    expect(planOf(dialog)).toHaveAttribute('viewBox', '0 0 1452 1366')
+    // All of it in the frame, 12 px clear of the view's sides.
+    const [x, y, w, h] = planOf(dialog).getAttribute('viewBox').split(' ').map(Number)
+    expect(Math.min(-x, -y, x + w - 1452, y + h - 1366)).toBeGreaterThan(0)
+    expect(Math.min(776 / w, 812 / h)).toBeCloseTo((776 - 24) / 1452)
     expect(planOf(dialog).querySelector('.u-veil, .u')).toBeNull()
     expect(facts(dialog)).toHaveLength(3)
   })
@@ -216,13 +278,14 @@ describe('the facts', () => {
     expect([previous, next].map(text)).toEqual(['А 304', 'А 301'])
   })
 
-  // On a phone the view scrolls as one, and the two buttons are at its end.
+  // On a phone the view scrolls as one, and in a short window the facts do:
+  // the two buttons are at the end of either.
   it('goes back to its top for the next apartment', () => {
     const { dialog, show } = renderPanel('А 301')
-    const box = dialog.querySelector('.up__box')
-    box.scrollTop = 400
+    const scrollers = ['.up__box', '.up__r'].map((selector) => dialog.querySelector(selector))
+    for (const each of scrollers) each.scrollTop = 400
     show('А 302')
-    expect(box.scrollTop).toBe(0)
+    expect(scrollers.map(({ scrollTop }) => scrollTop)).toEqual([0, 0])
   })
 })
 
@@ -259,11 +322,14 @@ describe('what it offers', () => {
     }
   })
 
-  it('says a sold one is sold, and offers neither', () => {
-    const { dialog } = renderPanel('А 301')
-    expect(text(dialog.querySelector('.up__note'))).toBe('Този апартамент е продаден. Свободните на етажа са оцветени в зелено.')
-    expect(dialog.textContent).toContain('апартамент е продаден')
-    expect(dialog.textContent).toContain('оцветени в зелено')
+  // Counted from the floor's units: a reserved one is not free.
+  it.each([
+    [0, 'Този апартамент е продаден. На етажа няма свободни.'],
+    [1, 'Този апартамент е продаден. На етажа има 1 свободен.'],
+    [4, 'Този апартамент е продаден. На етажа има 4 свободни.'],
+  ])('says a sold one is sold and how many are free on its floor, %i, and offers neither', (free, note) => {
+    const { dialog } = renderPanel('А 301', { model: withFree(free) })
+    expect(dialog.querySelector('.up__note').textContent).toBe(note)
     expect(inquiry(dialog)).toBeNull()
     expect(call(dialog)).toBeNull()
   })
@@ -411,56 +477,91 @@ describe('with motion', () => {
 
 // Многофамилна's plans each carry a line (mn.js), the caption here. An
 // apartment production has a plan of its own for (spec M3 §6.4; its
-// src/constants/apartmentImages.js, less А-858 and А-864) offers it beside the
-// floor's: „План на етажа / План на апартамента“.
+// src/constants/apartmentImages.js, less А-858 and А-864) opens on it, in both
+// blocks (client feedback §5.6.4), its floor's one press away: „План на етажа /
+// План на апартамента“.
 describe('Многофамилна', () => {
   const TYPICAL = 'Разпределение на типов етаж (етажи 2–9) по архитектурния проект'
 
-  it('switches А-808 between the floor’s plan and its own, the caption with it, and no zoom by its own', () => {
-    drawnIn(366, 420)
-    const { dialog } = renderMn('А-808')
-    const views = within(dialog).getByRole('group', { name: 'План' })
-    const floorView = within(views).getByRole('button', { name: 'План на етажа' })
-    const ownView = within(views).getByRole('button', { name: 'План на апартамента' })
+  const drawingIn = (dialog) => planOf(dialog).querySelector('image.drawing').getAttribute('href')
+  const FLOOR = 'План на етажа'
+  const OWN = 'План на апартамента'
+  const turnTo = (dialog, name) => fireEvent.click(within(dialog).getByRole('button', { name }))
+  // Which of the two is pressed, or null where there is no switch.
+  const pressed = (dialog) => {
+    const views = within(dialog).queryByRole('group', { name: 'План' })
+    return views && text(within(views).getByRole('button', { pressed: true }))
+  }
 
-    expect(floorView).toHaveAttribute('aria-pressed', 'true')
-    expect(ownView).toHaveAttribute('aria-pressed', 'false')
-    expect(text(dialog.querySelector('.up__cap'))).toBe(TYPICAL)
-    expect(dialog.querySelector('.up__own')).toBeNull()
-    expect(dialog.querySelector('.up__zoom')).not.toBeNull()
+  it.each([
+    ['А-808', 'a808', '/img/mn-plan-drawing-1748.webp', TYPICAL],
+    ['Б-407', 'b407', '/img/mn-plan-line-2400.webp', 'Планът на блок Б с площите на стаите предстои.'],
+  ])('opens %s on its own plan, and its floor’s in one press, the caption with it', (unitId, file, floors, line) => {
+    const { dialog } = renderMn(unitId)
+    expect(pressed(dialog)).toBe(OWN)
+    expect(text(dialog.querySelector('.up__cap'))).toBe(`План на апартамент ${unitId}.`)
+    expect(drawingIn(dialog)).toBe(`/img/mn-apt-${file}-1000.webp`)
+    // The drawing alone, a picture with a name.
+    expect(within(dialog).getByRole('img', { name: `План на апартамент ${unitId}: стаите и площите им` })).toBe(planOf(dialog))
+    expect(dialog.querySelectorAll('svg.plan')).toHaveLength(1)
+    expect(planOf(dialog).querySelector('path')).toBeNull()
 
-    fireEvent.click(ownView)
-    expect(ownView).toHaveAttribute('aria-pressed', 'true')
-    expect(floorView).toHaveAttribute('aria-pressed', 'false')
-    expect(text(dialog.querySelector('.up__cap'))).toBe('План на апартамент А-808.')
-    expect(dialog.querySelector('.up__zoom')).toBeNull()
-    const own = dialog.querySelector('.up__own img')
-    expect(own).toHaveAttribute('alt', 'План на апартамент А-808: стаите и площите им')
-    expect(own.getAttribute('src')).toMatch(/^\/img\/mn-apt-a808-\d+\.webp$/)
-
-    fireEvent.click(floorView)
-    expect(text(dialog.querySelector('.up__cap'))).toBe(TYPICAL)
-    expect(dialog.querySelector('.up__own')).toBeNull()
+    turnTo(dialog, FLOOR)
+    expect(pressed(dialog)).toBe(FLOOR)
+    expect(text(dialog.querySelector('.up__cap'))).toBe(line)
+    expect(drawingIn(dialog)).toBe(floors)
+    expect(planOf(dialog)).toHaveAttribute('aria-hidden', 'true')
+    expect(planOf(dialog).querySelector('.u-veil')).not.toBeNull()
+    turnTo(dialog, OWN)
+    expect(drawingIn(dialog)).toBe(`/img/mn-apt-${file}-1000.webp`)
   })
 
-  // Its plate is light in both themes there, and at 1440 × 900 its picture is
-  // up to 780 px wide: the 600 px file would blur the areas printed on it.
-  it('lays an apartment’s own plan on the paper, in the file its size needs', () => {
+  it('keeps to the plan the visitor turned to, and starts over with each step', () => {
+    const { dialog, show } = renderMn('А-808')
+    turnTo(dialog, FLOOR)
+    show('А-808')
+    expect(pressed(dialog)).toBe(FLOOR)
+    for (const [unitId, opensOn] of [['А-801', null], ['А-808', OWN]]) {
+      show(unitId)
+      expect(pressed(dialog), unitId).toBe(opensOn)
+    }
+    expect(drawingIn(dialog)).toBe('/img/mn-apt-a808-1000.webp')
+  })
+
+  // On a phone the digits printed on it open at 4 to 7 px.
+  it('zooms an apartment’s own plan, its printed digits to 12 px in one „+“, and back to the whole of it', () => {
+    const scaleIn = drawnIn(390, 376)
+    for (const [unitId, { digitPx }] of Object.entries(MN_PLANS['А-9'].own)) {
+      const { dialog, unmount } = renderMn(unitId)
+      const digits = () => Number((scaleIn(dialog) * digitPx).toFixed(6))
+      const opening = digits()
+      expect(opening, unitId).toBeLessThan(7)
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Увеличете плана' }))
+      expect(digits(), unitId).toBeGreaterThanOrEqual(12)
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Целият апартамент' }))
+      expect(digits(), unitId).toBe(opening)
+      unmount()
+    }
+  })
+
+  // Its drawing has white corners, which would show on the sheets' tone.
+  it('lays an apartment’s own plan on a ground of its own, on the paper', () => {
     const { dialog } = renderMn('А-808')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'План на апартамента' }))
-    const own = dialog.querySelector('.up__own')
-    expect(own.closest('.paper')).toBe(dialog.querySelector('.up__l'))
-    for (const source of own.querySelectorAll('source')) expect(source).toHaveAttribute('sizes', '(max-width: 900px) 100vw, (max-width: 1352px) 60vw, 780px')
+    expect(dialog.querySelector('.up__sheet')).toHaveClass('up__own')
+    expect(planOf(dialog).closest('.paper')).toBe(dialog.querySelector('.up__l'))
+    turnTo(dialog, FLOOR)
+    expect(dialog.querySelector('.up__own')).toBeNull()
   })
 
   it('fades in the plan it switches to over 0.35 s', () => {
     const recorder = recordingMotion()
     motion = recorder.motion
     const { dialog } = renderMn('А-808')
-    for (const [name, target] of [['План на апартамента', '.up__own'], ['План на етажа', 'svg.plan']]) {
+    expect(recorder.tweens).toHaveLength(0)
+    for (const name of [FLOOR, OWN]) {
       recorder.reset()
-      fireEvent.click(within(dialog).getByRole('button', { name }))
-      expect(recorder.tweens[0].targets, name).toBe(dialog.querySelector(target))
+      turnTo(dialog, name)
+      expect(recorder.tweens[0].targets, name).toBe(planOf(dialog))
       expect(recorder.tweens[0].vars, name).toEqual({ opacity: 1, duration: 0.35, ease: 'power2.out', clearProps: 'opacity' })
     }
   })
@@ -481,9 +582,7 @@ describe('Многофамилна', () => {
 
   // Ruling PF14: Б-202 and Б-206 show Б-102's and Б-106's plans.
   it('shows Б-202 the plan of Б-102', () => {
-    const { dialog } = renderMn('Б-202')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'План на апартамента' }))
-    expect(dialog.querySelector('.up__own img').getAttribute('src')).toMatch(/^\/img\/mn-apt-b102-\d+\.webp$/)
+    expect(drawingIn(renderMn('Б-202').dialog)).toBe('/img/mn-apt-b102-1000.webp')
   })
 
   it('draws block А’s apartments on the typical floor’s drawing, and block Б’s on the line art, under its line', () => {
@@ -503,7 +602,7 @@ describe('Многофамилна', () => {
   // areas smaller. The line art has none that read.
   it('opens block А’s apartments as close as the drawing’s pixels allow, and block Б’s at 2 px to a unit', () => {
     const scaleIn = drawnIn(776, 738)
-    const { dialog, unmount } = renderMn('А-808')
+    const { dialog, unmount } = renderMn('А-801')
     expect(scaleIn(dialog)).toBeCloseTo(2 * MN_PLANS['А-9'].pxPerUnit)
     expect(dialog.querySelector('.up__zoom')).toBeNull()
     unmount()

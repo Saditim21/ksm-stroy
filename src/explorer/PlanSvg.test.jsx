@@ -244,6 +244,16 @@ describe('crop and mini', () => {
     expect(group(svg, '02').querySelector('.u-shape')).toHaveAttribute('d', d)
   })
 
+  // An apartment's own plan (Многофамилна's) is a drawing alone.
+  it('draws a crop with no outlines unveiled, and names it as a picture where it has a name', () => {
+    const { container } = render(<PlanSvg plan={{ ...PLAN, shapes: [] }} units={UNITS} mode="crop" focus="02" label="План на апартамент" />)
+    const svg = container.querySelector('svg')
+    expect(screen.getByRole('img', { name: 'План на апартамент' })).toBe(svg)
+    expect(svg).not.toHaveAttribute('aria-hidden')
+    expect(svg.querySelector('image.drawing')).not.toBeNull()
+    expect(svg.querySelector('path')).toBeNull()
+  })
+
   it('draws the mini plan’s 12 apartments by status, with no number and no drawing, hidden from assistive technology', () => {
     const { container } = render(<PlanSvg plan={PLAN} units={UNITS} mode="mini" />)
     const svg = container.querySelector('svg')

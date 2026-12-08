@@ -388,10 +388,30 @@ describe('the apartment view', () => {
   it('fills a phone’s screen and scrolls there as one, under „Затворете“', () => {
     expect(declaredFor('.up__box', [PHONE])).toMatchObject({ display: 'block', width: '100%', height: '100%', overflow: 'hidden auto', 'overscroll-behavior': 'contain', border: '0' })
     expect(declaredFor('.up__close', [PHONE])).toMatchObject({ position: 'sticky', top: '0', width: '100%', 'min-height': '54px' })
-    // What the keyboard reaches stops clear of both bars (WCAG 2.4.11).
-    const [top, , bottom] = declaredFor('.up__box', [PHONE])['scroll-padding'].split(' ').map(Number.parseFloat)
+    // What the keyboard reaches stops clear of both bars (WCAG 2.4.11), the
+    // lower one taller by what a phone keeps free at its foot.
+    const [, top, bottom] = /^(\d+)px 0 calc\((\d+)px \+ env\(safe-area-inset-bottom\)\)$/.exec(declaredFor('.up__box', [PHONE])['scroll-padding']).map(Number)
     expect(top).toBeGreaterThanOrEqual(54)
     expect(bottom).toBeGreaterThanOrEqual(58 + 2 * 12)
+  })
+
+  // Beside the facts the bar's height sets the plan's, and the plan's whether
+  // there is a zoom: the bar is as tall without its row, or the way to an
+  // apartment would decide. From 1280 px on they lie side by side, and the
+  // bar's 56 px take the caption's two lines; in a narrower window it would
+  // have three. A phone's plan has a height of its own.
+  it('keeps the bar as tall with the zoom’s row as without it, where the two lie one over the other', () => {
+    const { 'min-height': least, gap, 'padding-block': padding } = declaredFor('.up__bar', ['@media (max-width: 1279px)'])
+    const line = Number(declaredFor('.up__cap')['line-height']) * px(declaredFor('.up__cap')['font-size'])
+    const row = px(declaredFor('.up__zoom button').height) + 2 * 1.5
+    expect(px(least)).toBeGreaterThanOrEqual(1 + 2 * px(padding) + row + px(gap) + 2 * line)
+    expect(declaredFor('.up__bar', [PHONE])['min-height']).toBe('56px')
+  })
+
+  // The frame measures the sheet, and the zoom the svg in it.
+  it('gives the plan’s sheet no border, which would part the two', () => {
+    const borders = ofView.filter((rule) => rule.selectors.some((selector) => /\.up__(sheet|own)$/.test(selector))).flatMap((rule) => rule.declarations).filter(({ prop }) => prop.startsWith('border'))
+    expect(borders).toEqual([])
   })
 
   // `auto`: the ratio is that of what is within the padding. Safari gets a
@@ -401,6 +421,9 @@ describe('the apartment view', () => {
     const sheet = declaredFor('.up__sheet', [PHONE])
     expect(sheet).toMatchObject({ width: '100%', padding: '12px', 'aspect-ratio': 'auto var(--unit)' })
     expect(sheet).not.toHaveProperty('box-sizing')
+    // At once, too: without motion every change takes 1 ms (index.css), and a
+    // step would measure the last apartment's shape.
+    expect(sheet.transition).toBe('none')
   })
 
   it('sets nothing under 14 px, and every control at least 44 px high', () => {

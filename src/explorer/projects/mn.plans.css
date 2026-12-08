@@ -8,9 +8,10 @@
    outline of its own. */
 
 /* An apartment's own plan, where production has one (UnitPanel.jsx): the
-   switch over the floor's plan, and the own plan whole on a plate over it,
-   light in both themes, as the paper it lies on is. A phone's plan is --over
-   shorter for the switch (explorer.css). */
+   switch over the plan, a hair line between them, and the own plan's ground,
+   light in both themes, as the paper it lies on is. The line is a shadow: the
+   sheet's size is the plan's, and a border would part the two. A phone's plan
+   is --over shorter for the switch (explorer.css). */
 .up__views {
   align-self: flex-start;
   margin: 12px 24px;
@@ -25,23 +26,9 @@
 }
 .up__views + .up__sheet {
   --over: 58px;
-  border-top: 1px solid var(--hair);
+  box-shadow: 0 -1px var(--hair);
 }
-.up__own {
-  position: absolute;
-  inset: 0;
-  background: var(--card);
-}
-.up__own picture {
-  position: absolute;
-  inset: 16px;
-}
-.up__own img {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  object-fit: contain;
-}
+.up__sheet.up__own { background: var(--card); }
 /* On a phone its two buttons share the width, on two lines if they must. */
 @media (max-width: 900px) {
   .up__views {
@@ -53,5 +40,4 @@
     min-width: 0;
     padding: 4px 8px;
   }
-  .up__own picture { inset: 12px; }
 }

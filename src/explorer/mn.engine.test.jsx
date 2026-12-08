@@ -167,7 +167,7 @@ describe('unit panel', () => {
   it('says a sold unit is sold and offers it nothing, as on Golden Residence', async () => {
     const dialog = await openUnit('А-101')
 
-    expect(within(dialog).getByText('Този апартамент е продаден. Свободните на етажа са оцветени в зелено.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Този апартамент е продаден. На етажа има 2 свободни.')).toBeInTheDocument()
     expect(within(dialog).queryByRole('button', { name: /запитване|Попитайте/i })).toBeNull()
   })
 
