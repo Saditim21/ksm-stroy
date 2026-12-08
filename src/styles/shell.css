@@ -58,7 +58,7 @@
 
   /* ---------- the header (spec §6.2) ---------- */
   /* The bar, one fixed element: solid on every page, from the first paint,
-     onyx (paper in the light theme) at 96 % with a blur and a hairline. Every
+     onyx (paper in the light theme) at 94 % with a blur and a hairline. Every
      page starts below it. Scrolled, it moves up by the EU row (none today),
      and the bar stays. It is a view transition group of its own
      (src/styles/motion.css). */
@@ -68,7 +68,7 @@
     z-index: 40;
     color: var(--ivory);
     font-family: var(--sans);
-    background-color: color-mix(in srgb, var(--onyx) 96%, transparent);
+    background-color: color-mix(in srgb, var(--onyx) 94%, transparent);
     -webkit-backdrop-filter: blur(14px) saturate(1.1);
     backdrop-filter: blur(14px) saturate(1.1);
     transition: transform .5s var(--e-out);

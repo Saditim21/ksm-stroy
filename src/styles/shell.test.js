@@ -57,13 +57,13 @@ describe('the header (spec §6.2)', () => {
     expect(declaredFor('.hdr').transition).toBe('transform .5s var(--e-out)')
   })
 
-  it('is solid on every page: the ground at 96 % with the blur and a hair-2 rule, no overlay', () => {
+  it('is solid on every page: the ground at 94 % with the blur and a hair-2 rule, no overlay', () => {
     const css = readFileSync(SHELL, 'utf8')
     expect(css).not.toContain('data-look')
     expect(css).not.toContain('.hdr::before')
     expect(declaredFor('.hdr')).toMatchObject({
       // The ground's colour, so it follows the theme (polish spec §5).
-      'background-color': 'color-mix(in srgb, var(--onyx) 96%, transparent)',
+      'background-color': 'color-mix(in srgb, var(--onyx) 94%, transparent)',
       'backdrop-filter': 'blur(14px) saturate(1.1)',
     })
     expect(declaredFor('.hdr__bar')['border-bottom']).toBe('1px solid var(--hair-2)')

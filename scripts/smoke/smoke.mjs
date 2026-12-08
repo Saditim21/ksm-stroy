@@ -1781,17 +1781,23 @@ async function headerLine(page, problems) {
 }
 
 // An opening on the first screen (OPENINGS, OPENING_SIZES), its live counts in
-// and its entrance over; then, on a phone, with text spacing at 320 px.
+// and its entrance over; then, on a phone, with text spacing at 320 px. Each
+// size loads the page anew: a phone's --screen-h does not follow a change of
+// height alone (src/utils/screenHeight.js).
 async function openingFits(page, problems, { whole, onPhone }) {
   const phone = page.viewport().isMobile
   const part = phone ? onPhone : whole
-  await page.waitForFunction(() => /\d/.test(document.querySelector('.half--gr b, .grhero__words')?.textContent ?? ''), { timeout: 10000 })
-  await page.evaluate((selector) => Promise.all(document.querySelector(selector).getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => {}))), whole)
   for (const [width, height] of phone ? OPENING_SIZES.phones : OPENING_SIZES.sideBySide) {
     await page.setViewport({ ...page.viewport(), width, height })
-    await delay(300)
-    const { bottom, screen } = await page.evaluate((selector) => ({ bottom: document.querySelector(selector).getBoundingClientRect().bottom, screen: innerHeight }), part)
-    if (bottom > screen + 0.5) problems.push(`at ${width}×${height}, ${part} ends at ${Math.round(bottom)} px, below the first screen`)
+    await page.reload({ waitUntil: 'load', timeout: 30000 })
+    await page.waitForFunction(() => /\d/.test(document.querySelector('.half--gr b, .grhero__words')?.textContent ?? ''), { timeout: 10000 })
+    await page.evaluate((selector) => Promise.all(document.querySelector(selector).getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => {}))), whole)
+    const { bottom, screenH } = await page.evaluate((selector) => ({
+      bottom: document.querySelector(selector).getBoundingClientRect().bottom,
+      screenH: getComputedStyle(document.documentElement).getPropertyValue('--screen-h'),
+    }), part)
+    if (screenH !== `${height}px`) problems.push(`at ${width}×${height}, --screen-h is ${screenH}, so this is not the layout of that screen`)
+    if (bottom > height + 0.5) problems.push(`at ${width}×${height}, ${part} ends at ${Math.round(bottom)} px, below the first screen`)
   }
   if (!phone) return
   await page.setViewport(NARROW.viewport)
