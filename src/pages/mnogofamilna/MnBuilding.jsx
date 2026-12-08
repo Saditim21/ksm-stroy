@@ -3,10 +3,10 @@ import ResponsivePicture from '../../components/ui/ResponsivePicture'
 import Seam from '../../components/ui/Seam'
 import mnImages from '../../data/images/mnogofamilna.json'
 import { MN_FACTS } from '../../data/mnogofamilna/facts'
+import TypeCounts from '../../explorer/TypeCounts'
 import useReveals from '../../motion/useReveals'
 import useWipes from '../../motion/useWipes'
 import { bindAddress, formatArea, formatDecimal } from '../../utils/format'
-import { TypeCounts } from './MnBlocks'
 
 // The building, #sgradata (spec M3 §6.2 #4; the concept's
 // mnogofamilna.html:111-131): a split on the seam. On the left the street

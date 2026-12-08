@@ -1,0 +1,118 @@
+import { Link } from 'react-router'
+import { STATUS_ORDER, statusLook, statusWord } from '../components/ui/status'
+import { plural } from '../utils/format'
+import { floorHref } from './floorParam'
+import { floorKey } from './model'
+import './floorList.css'
+
+// The floor list (Task 11): a row a floor from the top floor down, a link to
+// the floor itself, so it works without script and opens in a new tab. A row
+// says its floor („Етаж 5“, the attic's „тавански“ small after it), its
+// apartments, a bar of them by status and, in words, how many are free,
+// reserved, sold and blocked: „4 свободни · 2 резервирани · 6 продадени“,
+// „няма свободни“ where none is. The bar repeats the words in the statuses'
+// patterns (blockGrid.css) and is hidden from assistive technology. Before
+// the data the row reads „— свободни“ over an empty bar, never a zero.
+//
+// With `onOpen` (the explorer's openFloor) a plain click opens the floor in
+// place, handing it the row to give the focus back to; a click with a
+// modifier is the browser's. With `hotState` (useHotFloor) a row is the hot
+// floor while a hovering pointer or the focus is on it, as FloorRows.jsx's
+// rows are, and takes the hot class while the facade's band is hot.
+
+const plainClick = (event) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+
+// Each status is one unit that never breaks inside; where the line has to
+// break, it breaks before a status. The „·“ sits in the gap before its
+// status and is clipped when that status starts a line (floorList.css).
+function Words({ counts }) {
+  if (!counts) return <>— свободни</>
+  const shown = STATUS_ORDER.filter((status) => counts[status] > 0 || status === 'available')
+  return shown.map((status, i) => {
+    const count = counts[status]
+    return (
+      <span key={status} className={status === 'available' && count ? 'flr__free' : undefined}>
+        {i ? (
+          <>
+            {' '}
+            <span className="flr__dot">·</span>{' '}
+          </>
+        ) : null}
+        {count ? (
+          <>
+            <b>{count}</b> {statusWord(status, count)}
+          </>
+        ) : (
+          'няма свободни'
+        )}
+      </span>
+    )
+  })
+}
+
+export default function FloorList({ project, model, block, onOpen = null, hotState = null }) {
+  const { min, max } = project.floors
+  const floors = Array.from({ length: max - min + 1 }, (_, i) => max - i)
+
+  return (
+    <div className="flr-list">
+      {floors.map((floor) => {
+        const key = floorKey(block, floor)
+        const stats = model?.floors.get(key) ?? null
+        const counts = stats?.counts ?? null
+        const count = stats?.units.length || project.perFloor
+        const attic = project.plans?.floorWord?.({ floor })
+        return (
+          <Link
+            key={key}
+            to={floorHref(project.id, block, floor)}
+            className={hotState?.hot?.key === key ? 'flr is-hot' : 'flr'}
+            data-k={key}
+            onClick={(event) => {
+              if (!onOpen || !plainClick(event)) return
+              event.preventDefault()
+              onOpen(block, floor, null, { opener: event.currentTarget })
+            }}
+            onPointerEnter={(event) => {
+              if (hotState && event.pointerType !== 'touch' && event.pointerType !== 'pen') hotState.setHot(key, 'mouse')
+            }}
+            onPointerLeave={(event) => {
+              if (hotState && event.pointerType === 'mouse') hotState.scheduleClose()
+            }}
+            onFocus={(event) => hotState?.setHot(key, event.target.matches?.(':focus-visible') ? 'kbd' : 'mouse')}
+            onBlur={() => hotState?.scheduleClose()}
+          >
+            <span className="flr__n">
+              Етаж {floor}
+              {attic ? (
+                <>
+                  {' '}
+                  <small>{attic}</small>
+                </>
+              ) : null}
+            </span>
+            <span className="flr__units">
+              {count} {plural(count, 'апартамент', 'апартамента')}
+            </span>
+            <span className="flr__bar" aria-hidden="true">
+              {counts
+                ? STATUS_ORDER.filter((status) => counts[status] > 0).map((status) => (
+                    <i key={status} className={`s-${statusLook(status)}`} style={{ flexGrow: counts[status] }} />
+                  ))
+                : null}
+            </span>
+            <span className="flr__words">
+              <Words counts={counts} />
+            </span>
+            <span className="flr__go">
+              Вижте етажа
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              </svg>
+            </span>
+          </Link>
+        )
+      })}
+    </div>
+  )
+}

@@ -6,9 +6,9 @@ import { STATUS_ORDER } from '../../components/ui/status'
 import { PROJECT_BLOCKS } from '../../config/blocks'
 import { MN_FACTS } from '../../data/mnogofamilna/facts'
 import BlockGrid from '../../explorer/BlockGrid'
+import TypeCounts from '../../explorer/TypeCounts'
 import useExplorer from '../../explorer/useExplorer'
 import useReveals from '../../motion/useReveals'
-import { typeWord } from '../../utils/roomTypes'
 
 // Both blocks, apartment by apartment, #blokove (spec M3 §6.2 #2; the
 // concept's mnogofamilna.html:87-98 and js/mnogofamilna.js:1075-1097):
@@ -34,20 +34,6 @@ const FACTS = `${perBlock}\u00A0апартамента · ${residentialFloors}\u
 const pad = (n) => String(n).padStart(2, '0')
 // Each block's half: Блок А's against the seam on the left.
 const SIDES = { 'block-a': 'a', 'block-b': 'b' }
-
-/** A count of each room type in words (typeWord, src/utils/roomTypes.js),
- * the types in the order of their names: „36 двустайни · 36 тристайни“.
- * `types` is { [Вид]: count }. */
-export function TypeCounts({ types }) {
-  return Object.entries(types)
-    .sort(([a], [b]) => a.localeCompare(b, 'bg'))
-    .map(([type, count], i) => (
-      <span key={type}>
-        {i > 0 ? ' · ' : null}
-        <b>{count}</b> {typeWord(type, count)}
-      </span>
-    ))
-}
 
 export default function MnBlocks() {
   const ref = useRef(null)
