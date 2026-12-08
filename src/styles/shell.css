@@ -101,18 +101,23 @@
   :root:not([data-eu-hold]) .hdr[data-scrolled]:not(:has(.hdr__eu :focus-visible)) .hdr__eu {
     clip-path: inset(0);
   }
+  /* One line at every width, from 320 px and with a reader's text spacing
+     (WCAG 1.4.12): nothing in it wraps or narrows but the space around the
+     links. */
   .hdr__bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 24px;
+    gap: 12px;
     height: var(--bar-h);
     padding: 0 var(--gut);
     border-bottom: 1px solid var(--hair-2);
+    white-space: nowrap;
   }
   /* The mark in brass (markClassName), the wordmark in ivory. */
   .hdr__logo {
     display: block;
+    flex: none;
     width: 142px;
     color: var(--ivory);
   }
@@ -122,13 +127,18 @@
     height: auto;
     overflow: visible;
   }
-  /* The five pages, from 1100 px (below it „Меню“ opens them): 16.5 px, the
-     current page underlined 1.5 px in brass. */
+  /* The five pages, from 1150 px (below it „Меню“ opens them): 16.5 px, the
+     current page underlined 1.5 px in brass. The links' 340 px with 34 px
+     before each; a reader's text spacing makes them 410 px wide, and the
+     spaces give way, the first too, which the empty ::before keeps. */
   .hdr__nav {
     display: none;
-    gap: 34px;
-    margin: 0 auto 0 24px;
+    flex: 0 1 510px;
+    justify-content: space-between;
+    gap: 10px;
+    margin-right: auto;
   }
+  .hdr__nav::before { content: ''; }
   .hdr__nav a {
     padding: 6px 0;
     border-bottom: 1.5px solid transparent;
@@ -139,17 +149,20 @@
   .hdr__nav a[aria-current] {
     border-bottom-color: var(--brass);
   }
+  /* The theme, „Меню“, the phone and „Запитване“, in the mockup's sizes
+     (client feedback 2026-12, css/mock.css:40-46). */
   .hdr__right {
     display: flex;
+    flex: none;
     align-items: center;
-    gap: clamp(14px, 2.2vw, 34px);
+    gap: 26px;
   }
   .hdr__menu {
     display: inline-flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     height: 44px;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 500;
     letter-spacing: .03em;
   }
@@ -174,11 +187,20 @@
   .hdr__menu i::after { bottom: 0; right: 7px; }
   .hdr__tel {
     padding: 10px 0;
-    color: var(--ivory-2);
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: .02em;
+    color: var(--ivory);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: .01em;
     transition: color .2s;
+  }
+  .hdr__cta {
+    --b: var(--ivory);
+    min-height: 46px;
+    padding: 0 20px;
+    border-width: 1.5px;
+    font-size: 15.5px;
+    font-weight: 600;
+    letter-spacing: .01em;
   }
 
   /* ---------- the theme switch (polish spec §5; src/shell/ThemeSwitch.jsx) ---------- */
@@ -193,7 +215,7 @@
     min-width: 44px;
     height: 44px;
     color: var(--ivory);
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 500;
     letter-spacing: .03em;
   }
@@ -218,7 +240,7 @@
   @media (min-width: 1280px) {
     .theme:not(.theme--menu) .theme__label { display: inline; }
   }
-  .theme--menu { justify-content: flex-start; font-size: 16px; }
+  .theme--menu { justify-content: flex-start; }
 
   /* ---------- the EU line (spec §6.3) ---------- */
   /* The logos on the light plate (their lettering is dark), the text, and
@@ -416,7 +438,7 @@
     align-items: center;
     gap: 12px;
     height: var(--bar-h);
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 500;
     letter-spacing: .03em;
   }
@@ -553,7 +575,7 @@
   /* ---------- hover, where a pointer hovers ---------- */
   @media (hover: hover) and (pointer: fine) {
     .hdr__menu:hover i::after { right: 0; }
-    .hdr__tel:hover { color: var(--ivory); }
+    .hdr__tel:hover { color: var(--brass-l); }
     .hdr__nav a:hover { color: var(--brass-l); }
     .theme:hover .theme__disc { border-color: var(--brass-l); }
     .eu a:hover { text-decoration-color: var(--brass-l); }
@@ -562,14 +584,16 @@
     .ftr a:hover { color: var(--brass-l); }
   }
 
-  /* ---------- a desktop: 1100 px and over ---------- */
-  @media (min-width: 1100px) {
+  /* ---------- a desktop: 1150 px and over ---------- */
+  @media (min-width: 1150px) {
     .hdr__nav { display: flex; }
     .hdr__menu { display: none; }
   }
 
   /* ---------- a phone: 900 px and under ---------- */
   @media (max-width: 900px) {
+    .hdr__bar { gap: 8px; }
+    .hdr__right { gap: 6px; }
     .hdr__logo { width: 120px; }
     .hdr__tel,
     .hdr__cta { display: none; }

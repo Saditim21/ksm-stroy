@@ -10,7 +10,7 @@ import { NAV, currentFor } from './nav'
 import { inquiryTarget, useRouteHandle } from './handle'
 
 // The site's header (spec §6.2; extract §4.2): one fixed element holding the
-// bar, with the logo, the five page links (from 1100 px; below it „Меню“ opens
+// bar, with the logo, the five page links (from 1150 px; below it „Меню“ opens
 // them), the theme switch, and from 901 px the phone and „Запитване“. The look
 // is src/styles/shell.css's.
 //

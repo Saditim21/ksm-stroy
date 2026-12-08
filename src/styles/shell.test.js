@@ -14,7 +14,7 @@ const indexRules = rulesOf('src/index.css')
 const LAYER = '@layer components'
 const FINE = '@media (hover: hover) and (pointer: fine)'
 const PHONE = '@media (max-width: 900px)'
-const DESKTOP = '@media (min-width: 1100px)'
+const DESKTOP = '@media (min-width: 1150px)'
 
 // What the rules for `selector` inside exactly these at-rules declare,
 // together, later over earlier.
@@ -69,16 +69,36 @@ describe('the header (spec §6.2)', () => {
     expect(declaredFor('.hdr__bar')['border-bottom']).toBe('1px solid var(--hair-2)')
   })
 
-  // The five page links show from 1100 px, „Меню“ below it.
-  it('shows the page links from 1100 px and „Меню“ below it', () => {
+  // Client feedback 2026-12, Task 12b: from 1150 px the whole bar is on one
+  // line, beside a 15 px scrollbar and with a reader's text spacing too
+  // (smoke measures it). No script reads the width; the header's notes give
+  // it.
+  it('shows the page links from 1150 px and „Меню“ below it', () => {
     expect(declaredFor('.hdr__nav').display).toBe('none')
     expect(declaredFor('.hdr__nav', [LAYER, DESKTOP]).display).toBe('flex')
     expect(declaredFor('.hdr__menu').display).toBe('inline-flex')
     expect(declaredFor('.hdr__menu', [LAYER, DESKTOP]).display).toBe('none')
+    expect(readFileSync('src/shell/SiteHeader.jsx', 'utf8')).toContain(`(from ${/\d+/.exec(DESKTOP)} px;`)
   })
 
-  it('sets the links like the approved mockup: 16.5 px, weight 500, 34 px apart, the current page underlined 1.5 px in brass', () => {
-    expect(declaredFor('.hdr__nav').gap).toBe('34px')
+  // The links' 340 px with 34 px before each. A reader's text spacing makes
+  // them 410 px wide, and the spaces give them the room.
+  it('keeps the bar on one line: only the space around the links gives way', () => {
+    expect(declaredFor('.hdr__bar')['white-space']).toBe('nowrap')
+    expect(declaredFor('.hdr__nav')).toMatchObject({ flex: '0 1 510px', 'justify-content': 'space-between' })
+    for (const selector of ['.hdr__logo', '.hdr__right']) expect(declaredFor(selector).flex, selector).toBe('none')
+  })
+
+  // Client feedback 2026-12, Task 12b (the mockup's css/mock.css:34-46).
+  it('sets the right group in the mockup’s sizes: 16 px, the phone semi-bold in ink, „Запитване“ 46 px tall in a 1.5 px ink border', () => {
+    expect(declaredFor('.hdr__right').gap).toBe('26px')
+    // „Затвори“ takes „Меню“'s place.
+    for (const selector of ['.theme', '.hdr__tel', '.hdr__menu', '.menu__close']) expect(declaredFor(selector)['font-size'], selector).toBe('16px')
+    expect(declaredFor('.hdr__tel')).toMatchObject({ color: 'var(--ivory)', 'font-weight': '600' })
+    expect(declaredFor('.hdr__cta')).toMatchObject({ '--b': 'var(--ivory)', 'min-height': '46px', 'border-width': '1.5px', 'font-size': '15.5px', 'font-weight': '600' })
+  })
+
+  it('sets the links like the approved mockup: 16.5 px, weight 500, the current page underlined 1.5 px in brass', () => {
     expect(declaredFor('.hdr__nav a')).toMatchObject({ 'font-size': '16.5px', 'font-weight': '500', 'border-bottom': '1.5px solid transparent' })
     expect(declaredFor('.hdr__nav a[aria-current]')['border-bottom-color']).toBe('var(--brass)')
     // --brass is 4.2:1 on the paper header; --brass-l is what the other hovers use.

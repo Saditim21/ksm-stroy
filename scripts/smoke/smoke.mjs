@@ -146,6 +146,10 @@
 // book, a dialog named after the work, at the cover's photo, → turns a page,
 // and Escape closes it, the focus back on the cover. And by a double click on
 // that cover, which opens it at the same photo.
+// Then the header on / (client feedback 2026-12), HEADER_WIDTHS wide, beside
+// the 15 px a desktop page keeps for its scrollbar, as it is and then with
+// TEXT_SPACING: its parts on one line, none over the next, all within the
+// bar's padding.
 // No step may log a console error or warning, or a page error.
 //
 // Visits wait for hydration and then until 4.5 s after the load event, so
@@ -347,6 +351,12 @@ const MN_EXPLORER = {
   tapRail: 'А-9',
   deepLink: { path: '/projects/mnogofamilna-sgrada?floor=%D0%90-9', floor: 'А-9' },
 }
+// The header's widths: phones; and each side of where the phone number, the
+// links and the theme's words come in (src/styles/shell.css).
+const HEADER_WIDTHS = [320, 390, 900, 901, 1149, 1150, 1279, 1280, 1440]
+// The tallest of the header's parts, but the logo, is 46 px; two lines of
+// text make 60 or more.
+const HEADER_PART_PX = 50
 // Продажби's board (M3/M4 §7.1): the Golden Residence square the mouse
 // points at, its floor's words in the caption, and the page whose unit panel
 // a click opens, the apartment's label its name.
@@ -1717,6 +1727,38 @@ async function bookDoubleClick(page, problems) {
   if (open !== `„${BOOK.name}“` || counter !== BOOK.counters[0]) problems.push(`a double click on the cover opens ${open} at ${counter}, not „${BOOK.name}“ at ${BOOK.counters[0]}`)
 }
 
+// In the page: what of the header's bar is not on its one line.
+function headerOffLine(tallest) {
+  const bar = document.querySelector('.hdr__bar')
+  const { left, right } = bar.getBoundingClientRect()
+  const { paddingLeft, paddingRight } = getComputedStyle(bar)
+  const off = []
+  let end = left + Number.parseFloat(paddingLeft)
+  for (const part of bar.querySelectorAll('.hdr__logo, .hdr__nav a, .hdr__right > *')) {
+    if (!part.checkVisibility()) continue
+    const box = part.getBoundingClientRect()
+    const name = part.matches('.hdr__logo') ? 'the logo' : `„${part.textContent.trim()}“`
+    if (box.left < end - 0.5) off.push(`${name} starts ${Math.round(end - box.left)} px before the end of what precedes it`)
+    if (!part.matches('.hdr__logo') && box.height > tallest) off.push(`${name} is ${Math.round(box.height)} px tall`)
+    end = box.right
+  }
+  const past = end - (right - Number.parseFloat(paddingRight))
+  if (past > 0.5) off.push(`the last part ends ${Math.round(past)} px past the bar's padding`)
+  return off
+}
+
+// The header, as it is and then with text spacing.
+async function headerLine(page, problems) {
+  for (const spacing of ['', ', with text spacing']) {
+    if (spacing) await page.addStyleTag({ content: TEXT_SPACING })
+    for (const width of HEADER_WIDTHS) {
+      await page.setViewport({ ...page.viewport(), width })
+      await delay(200)
+      for (const problem of await page.evaluate(headerOffLine, HEADER_PART_PX)) problems.push(`at ${width} px${spacing}, ${problem}`)
+    }
+  }
+}
+
 const EXPLORER_STEPS = [
   { name: 'desktop mouse', size: VIEWPORTS[0], explorer: EXPLORER, path: EXPLORER.path, run: pickerMouse },
   { name: 'keyboard', size: VIEWPORTS[0], explorer: EXPLORER, path: EXPLORER.path, run: pickerKeyboard },
@@ -1743,6 +1785,7 @@ const EXPLORER_STEPS = [
   { name: 'floors of Продажби, mouse', size: VIEWPORTS[0], explorer: null, path: LEDGER.path, run: ledgerMouse },
   { name: 'works book, keyboard', size: VIEWPORTS[0], explorer: null, path: BOOK.path, run: bookKeyboard },
   { name: 'works book, double click', size: VIEWPORTS[0], explorer: null, path: BOOK.path, run: bookDoubleClick },
+  { name: 'header, with and without text spacing', size: VIEWPORTS[0], explorer: null, path: '/', run: headerLine },
 ]
 
 // One step of the explorer's, in a fresh profile: its problems.
