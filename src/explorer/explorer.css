@@ -1448,8 +1448,8 @@
   .bp__back:hover .arr { transform: translateX(-4px); }
 }
 
-/* Up to 1100 px the filters wrap onto a second line, and the meta starts
-   its line, left-aligned (diptych.css:723-725). */
+/* Up to 1100 px the meta follows the filters, left-aligned, or starts a line
+   of its own (diptych.css:723-725). */
 @media (max-width: 1100px) {
   .lv__meta {
     margin-left: 0;

@@ -508,9 +508,9 @@ describe('the list (spec §7.8; extract §4.26)', () => {
   const ofList = rules.filter((rule) => rule.selectors.some((selector) => /\.(lv|pills|utable)(?![a-z-])/.test(selector) && !selector.includes('.ps')))
   const px = (value) => Number.parseFloat(value)
 
-  // The concept's diptych.css:723-725: up to 1100 px the meta starts its own
-  // line, on the left.
-  it('sets the filters in a ruled bar, the meta at its end, and at its line’s start up to 1100 px', () => {
+  // The concept's diptych.css:723-725: up to 1100 px the meta follows the
+  // filters, on the left, or starts a line of its own.
+  it('sets the filters in a ruled bar, the meta at its end, and after the filters up to 1100 px', () => {
     expect(declaredFor('.lv').padding).toBe('0 var(--gut)')
     expect(declaredFor('.lv__bar')).toMatchObject({ display: 'flex', 'flex-wrap': 'wrap', 'border-top': '1px solid var(--hair-2)', 'border-bottom': '1px solid var(--hair-2)' })
     expect(declaredFor('.lv__meta')).toMatchObject({ 'margin-left': 'auto', 'align-self': 'flex-end', 'text-align': 'right' })
