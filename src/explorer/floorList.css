@@ -108,29 +108,32 @@
   white-space: nowrap;
 }
 .flr__go svg { flex: none; }
-.flr:hover,
-.flr.is-hot { background: var(--card); }
-.flr.is-hot { box-shadow: inset 3px 0 var(--brass); }
-.flr:hover .flr__go,
+.flr.is-hot { background: var(--card); box-shadow: inset 3px 0 var(--brass); }
 .flr.is-hot .flr__go {
   background: var(--ivory);
   color: var(--onyx);
 }
+/* A hovering pointer only: a tap on a phone leaves no hover behind. */
+@media (hover: hover) and (pointer: fine) {
+  .flr:hover { background: var(--card); }
+  .flr:hover .flr__go {
+    background: var(--ivory);
+    color: var(--onyx);
+  }
+}
 
-/* A phone: „Етаж 5“ with its apartments beside it, then the bar, then the
-   words, then the way in. */
+/* A phone: „Етаж 5“ with the way in beside it, its apartments under it, then
+   the bar, then the words. */
 @media (max-width: 640px) {
   .flr {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      'n units'
+      'n go'
+      'units go'
       'bar bar'
-      'words words'
-      'go go';
-    gap: 10px 14px;
-    padding: 16px 4px;
+      'words words';
+    gap: 6px 12px;
+    padding: 14px 4px;
   }
-  .flr__n small { display: inline; margin: 0 0 0 8px; }
-  .flr__units { align-self: end; font-size: 16px; }
-  .flr__go { justify-self: start; }
+  .flr__go { justify-self: end; }
 }

@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import FloorList from './FloorList'
 import { GR_PROJECT } from './projects/gr'
@@ -128,5 +128,71 @@ describe('FloorList', () => {
     expect(hotState.setHot).toHaveBeenCalledWith('А-4', expect.stringMatching(/^(kbd|mouse)$/))
     fireEvent.blur(rowOf(4))
     expect(hotState.scheduleClose).toHaveBeenCalledTimes(2)
+  })
+
+  it('names each link with every visible word, apart from the decoration', () => {
+    renderList()
+    expect(rowOf(5)).toHaveAccessibleName('Блок А, етаж 5, 12 апартамента: 4 свободни, 2 резервирани, 6 продадени. Вижте етажа')
+    expect(rowOf(3)).toHaveAccessibleName('Блок А, етаж 3, 12 апартамента: няма свободни, 12 продадени. Вижте етажа')
+    expect(rowOf(2)).toHaveAccessibleName('Блок А, етаж 2, 12 апартамента: 1 свободен, 10 продадени, 1 блокиран. Вижте етажа')
+  })
+
+  it('names the attic and the rows before the data', () => {
+    const { unmount } = render(
+      <MemoryRouter>
+        <FloorList project={MN_PROJECT} model={MN_MODEL} block="А" />
+      </MemoryRouter>,
+    )
+    expect(document.querySelector('.flr[data-k="А-10"]')).toHaveAccessibleName('Блок А, етаж 10, тавански, 8 апартамента: 3 свободни, 5 продадени. Вижте етажа')
+    unmount()
+    renderList({ model: null })
+    expect(rowOf(5)).toHaveAccessibleName('Блок А, етаж 5, 12 апартамента. Вижте етажа')
+  })
+
+  it('leaves a plain click to the router without onOpen, and a modified click to the browser', () => {
+    const onOpen = vi.fn()
+    const Where = () => {
+      const { pathname, search } = useLocation()
+      return <output>{pathname + search}</output>
+    }
+    render(
+      <MemoryRouter>
+        <FloorList project={GR_PROJECT} model={GR_MODEL} block="А" onOpen={onOpen} />
+        <Where />
+      </MemoryRouter>,
+    )
+    for (const modifier of ['metaKey', 'ctrlKey', 'shiftKey', 'altKey']) {
+      rowOf(5).addEventListener('click', (event) => event.preventDefault(), { once: true })
+      fireEvent.click(rowOf(5), { [modifier]: true })
+    }
+    expect(onOpen).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).toHaveTextContent('/')
+    fireEvent.click(rowOf(5))
+    expect(onOpen).toHaveBeenCalledTimes(1)
+  })
+
+  it('goes to the floor’s address on a plain click without onOpen', () => {
+    const Where = () => {
+      const { pathname, search } = useLocation()
+      return <output>{pathname + search}</output>
+    }
+    render(
+      <MemoryRouter>
+        <FloorList project={GR_PROJECT} model={GR_MODEL} block="А" />
+        <Where />
+      </MemoryRouter>,
+    )
+    fireEvent.click(rowOf(5))
+    expect(screen.getByRole('status')).toHaveTextContent('/projects/golden-residence/block-a?floor=5')
+  })
+
+  it('sets the floor hot as kbd from the keyboard’s focus, and from no pen or touch', () => {
+    const hotState = { hot: null, setHot: vi.fn(), scheduleClose: vi.fn(), cancelClose: vi.fn() }
+    renderList({ hotState })
+    act(() => rowOf(4).focus())
+    expect(hotState.setHot).toHaveBeenCalledWith('А-4', 'kbd')
+    hotState.setHot.mockClear()
+    for (const pointerType of ['pen', 'touch']) fireEvent.pointerEnter(rowOf(6), { pointerType })
+    expect(hotState.setHot).not.toHaveBeenCalled()
   })
 })

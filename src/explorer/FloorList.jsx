@@ -3,6 +3,7 @@ import { STATUS_ORDER, statusLook, statusWord } from '../components/ui/status'
 import { plural } from '../utils/format'
 import { floorHref } from './floorParam'
 import { floorKey } from './model'
+import { useLastPress } from './useHotFloor'
 import './floorList.css'
 
 // The floor list (Task 11): a row a floor from the top floor down, a link to
@@ -22,35 +23,41 @@ import './floorList.css'
 
 const plainClick = (event) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 
+// The statuses a floor shows, in words: „4 свободни“, and „няма свободни“
+// where none is free (blocked only where there is one).
+const statusParts = (counts) =>
+  STATUS_ORDER.filter((status) => counts[status] > 0 || status === 'available').map((status) => ({
+    status,
+    count: counts[status],
+    text: counts[status] ? `${counts[status]} ${statusWord(status, counts[status])}` : 'няма свободни',
+  }))
+
 // Each status is one unit that never breaks inside; where the line has to
 // break, it breaks before a status. The „·“ sits in the gap before its
 // status and is clipped when that status starts a line (floorList.css).
 function Words({ counts }) {
   if (!counts) return <>— свободни</>
-  const shown = STATUS_ORDER.filter((status) => counts[status] > 0 || status === 'available')
-  return shown.map((status, i) => {
-    const count = counts[status]
-    return (
-      <span key={status} className={status === 'available' && count ? 'flr__free' : undefined}>
-        {i ? (
-          <>
-            {' '}
-            <span className="flr__dot">·</span>{' '}
-          </>
-        ) : null}
-        {count ? (
-          <>
-            <b>{count}</b> {statusWord(status, count)}
-          </>
-        ) : (
-          'няма свободни'
-        )}
-      </span>
-    )
-  })
+  return statusParts(counts).map(({ status, count }, i) => (
+    <span key={status} className={status === 'available' && count ? 'flr__free' : undefined}>
+      {i ? (
+        <>
+          {' '}
+          <span className="flr__dot">·</span>{' '}
+        </>
+      ) : null}
+      {count ? (
+        <>
+          <b>{count}</b> {statusWord(status, count)}
+        </>
+      ) : (
+        'няма свободни'
+      )}
+    </span>
+  ))
 }
 
 export default function FloorList({ project, model, block, onOpen = null, hotState = null }) {
+  const lastPress = useLastPress()
   const { min, max } = project.floors
   const floors = Array.from({ length: max - min + 1 }, (_, i) => max - i)
 
@@ -62,12 +69,16 @@ export default function FloorList({ project, model, block, onOpen = null, hotSta
         const counts = stats?.counts ?? null
         const count = stats?.units.length || project.perFloor
         const attic = project.plans?.floorWord?.({ floor })
+        const units = `${count} ${plural(count, 'апартамент', 'апартамента')}`
+        // Every visible word, in one reading: the dot and the bar are not.
+        const label = `Блок ${block}, етаж ${floor}${attic ? `, ${attic}` : ''}, ${units}${counts ? `: ${statusParts(counts).map(({ text }) => text).join(', ')}` : ''}. Вижте етажа`
         return (
           <Link
             key={key}
             to={floorHref(project.id, block, floor)}
             className={hotState?.hot?.key === key ? 'flr is-hot' : 'flr'}
             data-k={key}
+            aria-label={label}
             onClick={(event) => {
               if (!onOpen || !plainClick(event)) return
               event.preventDefault()
@@ -79,7 +90,7 @@ export default function FloorList({ project, model, block, onOpen = null, hotSta
             onPointerLeave={(event) => {
               if (hotState && event.pointerType === 'mouse') hotState.scheduleClose()
             }}
-            onFocus={(event) => hotState?.setHot(key, event.target.matches?.(':focus-visible') ? 'kbd' : 'mouse')}
+            onFocus={() => hotState?.setHot(key, lastPress.current.keyboard ? 'kbd' : 'mouse')}
             onBlur={() => hotState?.scheduleClose()}
           >
             <span className="flr__n">
@@ -91,9 +102,7 @@ export default function FloorList({ project, model, block, onOpen = null, hotSta
                 </>
               ) : null}
             </span>
-            <span className="flr__units">
-              {count} {plural(count, 'апартамент', 'апартамента')}
-            </span>
+            <span className="flr__units">{units}</span>
             <span className="flr__bar" aria-hidden="true">
               {counts
                 ? STATUS_ORDER.filter((status) => counts[status] > 0).map((status) => (
