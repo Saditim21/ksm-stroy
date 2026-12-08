@@ -978,6 +978,58 @@ it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
 - Remove `FloorRange`/`rangeLine` and `.fxp__soldout` if this task leaves them unused.
 - **Budget.** The old modes sit beside the new one until Task 15, and Golden Residence started 4,468 B under its cap. If `check:dist` fails, stop and report the overage with a per-module breakdown. Don't trim code to fit.
 
+### Task 12b: The apartments' list and the header in an older reader's sizes
+
+Added on 2026-12-08, between Tasks 12 and 13. „По критерии“ (UnitList) is one of the two ways to an apartment, and its text is 12–14 px, its controls 36 px tall, and its table drops to 12 px on small phones. The audience is older (spec, goal 1).
+
+**Files:**
+- Modify: `src/explorer/UnitList.jsx`, `src/explorer/explorer.css` (`.lv`, `.pills`, `.utable` where the list uses it, and their phone rules), and `src/pages/mnogofamilna/mn.css` (the room kept for the list before it loads)
+- Modify, for the header: `src/styles/shell.css`, `src/shell/SiteHeader.jsx`
+- Test: `src/explorer/UnitList.test.jsx`, the shell's tests, and whatever pins either one's CSS
+
+The list shows in two places: Golden Residence's „По критерии“ and Многофамилна's `#spisak`. Both change together. The floor view's table (`.ps .utable`) is finished: leave it as it is.
+
+**Requirements:**
+
+1. **Sizes.**
+   - The filters' labels, the meta line and the footnote are 15 px or more.
+   - The pills, the selects and the table's text are 16 px. (Under 16 px, an iPhone also zooms the page when a select takes the focus.)
+   - The table's heads are 14 px or more, and so are the status chips.
+   - Pills, selects and the sort buttons are at least 44 px tall and 44 px wide.
+2. **Words.** Вид reads „Двустаен“, „Тристаен“ and „Ателие“, in the pills and in the table (`typeName`, `src/utils/roomTypes.js`). The filter's values stay the sheet's.
+3. **Phones (560 px and below): two-line rows, with nothing hidden.**
+   - Line 1: the apartment's number in 20 px, and its chip at the right end.
+   - Line 2: its type, area and floor: „Тристаен · 101,48 м² · етаж 5“. Where the sheet gives an exposure, it follows: „· Изток/Юг“. The line may wrap between these parts, never inside one.
+   - The three sort buttons stay, in one row above the rows, under „Подредете по“ as a small label or an accessible name.
+   - The rows stay rows of a table for assistive technology. Where `display` takes the semantics away, give the roles back.
+4. **The scroller.** The table keeps its own scrolling box, but the wheel and a finger go on to the page at its two ends (today `overscroll-behavior: contain` stops them there). On phones the box leaves at least a fifth of the screen's height free, so a thumb always finds the page.
+5. **The head's rule** stays while the rows scroll under it: a shadow, as in the floor view, not a collapsed border.
+6. **The sold rows** stay dimmed, with their text at 4.5:1 or more in both themes.
+7. **Nothing overflows** from 320 px up, nor with a reader's text spacing (WCAG 1.4.12).
+
+**The header** (on every page; the mockup's `css/mock.css:34-46`):
+
+8. **The right group in the mockup's sizes.** „Тъмна тема“, the phone number and „Меню“ are 16 px (14 today). The number is semi-bold, in ink. „Запитване“ is 15.5 px (13 today) and 46 px tall, with a 1.5 px ink border. The bar keeps its height (76 px, and 64 px on phones).
+9. **One line at every width.** From 1100 to about 1125 px „За нас“ and the phone number break into two lines today. The five links show only from the width where the whole bar fits on one line beside a 15 px scrollbar, about 1150 px with the new sizes. Below it „Меню“ opens them, as now. Keep the CSS and any JS that knows the width in step. Nothing in the bar wraps, overlaps or overflows from 320 px up, nor with a reader's text spacing.
+
+**What must not change:** the filters, the sorting, the `—` before the data, the live meta („**192** от 192 · 69 свободни“), the rows' click, Enter and Space, the focus that comes back to a row, and the lazy chunk.
+
+- [ ] **Step 1: Tests**
+
+```js
+it('names the types in words, in the pills and in the rows')          // „Двустаен“, „Тристаен“, „Ателие“; filtering by one still works
+it('gives a phone each row’s floor and exposure too')                  // in the DOM for every row; CSS shows them
+it('keeps the three sort buttons, named, on a phone')
+it('lets the page scroll on at the table’s ends')                      // the box's CSS has no overscroll-behavior: contain
+// CSS: the list's text is 14 px or more in every rule, its controls 44 px or more
+// the shell's CSS: the right group's sizes; the links' width, the same in the CSS and the JS
+```
+
+- [ ] **Step 2:** Run them. Expected: FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4: Verify:** the tests pass, then the full suite, lint, the build, `check:dist` and smoke.
+- [ ] **Step 5:** Two commits: `feat(explorer): the apartments' list in larger type` and `feat(shell): the header in larger type, on one line`.
+
 ### Task 13: Day openings for Golden Residence and Home (Gate B)
 
 **Files:**
@@ -1053,6 +1105,23 @@ it('keeps the facade out of the tab order') // aria-hidden, nothing tabbable
   - At Gate B the controller also raises two calls on that page:
     - the parking cells keep their squares (spec G3 names three grids, not parking);
     - `gr-dusk` stays a gallery plate and the share image (§5.8 names neither).
+
+### Task 14a: Многофамилна's block Б, the right way round
+
+Added on 2026-12-08; runs right after Gate B, before Task 14. KSM's own drawings show that block Б is the mirror image of block А: Б2 and Б6 mirror А2 and А6, with the same room areas (`C:/ksm-stroy/design/2026-12-06-client-feedback/shots/mn-block-b-mirrors-a.png`). The site shows block Б's floor plan unmirrored, with block А's labels („А7“) and half-legible areas. That is wrong data, which the client asked us never to show.
+
+**Files:**
+- Modify: `scripts/images/sources.json` (`mn-plan-line`) and the files generated from it; block Б's shapes in `src/data/maps/mnogofamilna.floors.json`
+- Test: `plans.test.js`, `PlanStage.test.jsx`, `UnitPanel.test.jsx`, `mn.test.jsx`
+
+**Requirements:**
+1. Block Б's line art is block А's, without its labels and its small print, flipped left to right.
+2. Block Б's 8 shapes, with their `badge` and `zoomed` points, are mirrored: x → 1200 − x.
+3. Each apartment of block Б that has its own drawing (01, 02, 03, 06, 07) lies on the floor plan as in that drawing.
+4. Block А is unchanged.
+
+- [ ] Tests first, then the change, then the full suite, the build, `check:dist` and smoke.
+- [ ] Commit `fix(mn): block Б's floor plan the right way round`.
 
 ### Task 14: Многофамилна's page
 
