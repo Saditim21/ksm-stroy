@@ -1,3 +1,4 @@
+import map from '../data/maps/golden-residence.building.json'
 import { rulesFor, rulesOf, valueOf } from '../test/css'
 
 // src/explorer/floorPicker.css: the block tabs, the building and where it
@@ -31,6 +32,27 @@ it('sets every text at 14 px or more, and the block tabs at least 56 px tall', (
   const sizes = rules.flatMap((rule) => [valueOf(rule, 'font-size'), /(\d[\d.]*px)(\/|\s)/.exec(valueOf(rule, 'font') ?? '')?.[1]]).filter(Boolean)
   expect(sizes.length).toBeGreaterThan(0)
   for (const size of sizes) expect(Number.parseFloat(size.replace('clamp(', '')), size).toBeGreaterThanOrEqual(14)
+})
+
+// Three statuses fit on a line of a 660 px row (FloorList.jsx), so from
+// 1100 px the rows are even (smoke measures them). Beside a list that wide,
+// the numbers have room on the whole building from 1250 px.
+it('keeps the list 660 px wide from 1100 px, and shows both blocks from 1250 px', () => {
+  expect(declaredFor('.fp__grid')['grid-template-columns']).toBe('minmax(0, 1fr) minmax(660px, 1.08fr)')
+  expect(declaredFor('.fp__grid', ['@media (max-width: 1099px)'])['grid-template-columns']).toBe('minmax(0, 1fr) minmax(560px, 1.08fr)')
+  const half = ['@media (max-width: 1249px)']
+  expect(declaredFor('.fx.fx--picker', half)['--vbw']).toBe('613')
+  expect(declaredFor('.fx--picker .fx__cap', half).display).toBe('none')
+})
+
+// 390 px of phone leave the building 350. The strip gives up sky and street,
+// never a floor, so that the first row shows under it.
+it('crops a phone’s strip to about 180 px, every floor whole', () => {
+  const { '--vby': top, '--vbh': height } = declaredFor('.fx.fx--picker', ['@media (max-width: 640px)'])
+  expect(Math.abs((350 / 613) * height - 180)).toBeLessThanOrEqual(3)
+  const ys = map.shapes.flatMap(({ polygons }) => polygons.flat()).map(([, y]) => y)
+  expect(Number(top)).toBeLessThan(Math.min(...ys))
+  expect(Number(top) + Number(height)).toBeGreaterThan(Math.max(...ys))
 })
 
 // The focus goes back to a row as its floor closes, and the row onto the

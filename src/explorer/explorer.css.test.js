@@ -450,6 +450,14 @@ describe('the apartment view', () => {
   })
 })
 
+// Client feedback 2026-12, Task 12: every row says its statuses in words, and
+// the key would push the first one off a phone's screen (smoke measures it).
+it('leaves the key to the statuses out on a phone, and starts the section higher', () => {
+  const SMALL = ['@media (max-width: 640px)']
+  expect(declaredFor('.explorer__head .legend', SMALL).display).toBe('none')
+  expect(Number.parseFloat(declaredFor('.explorer', SMALL)['padding-top'])).toBeLessThan(36)
+})
+
 describe('„Визуално“ and „По критерии“ (spec §7.8; extract §4.19)', () => {
   it('sets the tabs in the serif, stone, the selected one ivory, 34 px apart', () => {
     expect(declaredFor('.toggle')).toMatchObject({ display: 'grid', 'grid-template-columns': 'auto auto', 'column-gap': '34px' })

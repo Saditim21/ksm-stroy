@@ -2,14 +2,16 @@
    mockup's .blocktabs, .avail__grid and .facade): the block tabs with the
    selected block's room types, then the building beside the floor list.
 
-   - From 1180 px the building shows both blocks, the other one veiled, with
+   - From 1250 px the building shows both blocks, the other one veiled, with
      its caption. Below that, the selected block's half alone, so its floors
      stay far enough apart to number and to hit.
-   - From 1000 px, where the list keeps its 560 px, the two stand side by
-     side, and the building stays under the header while the list scrolls.
+   - From 1000 px the two stand side by side, and the building stays under
+     the header while the list scrolls. The list keeps 560 px, and from
+     1100 px the 660 that hold three statuses on a line, so its rows are even.
    - Below that it is a strip over the rows, 440 px wide at most, so 257 px
      tall: from 560 px the tabs and the room types stand beside it; on a
-     phone it takes the page's width.
+     phone it takes the page's width, 180 px tall at 390, with less sky and
+     street.
 
    Text is 14 px or more. Nothing but the building has a fixed size, so a
    reader's text spacing (WCAG 1.4.12) only makes a tab taller. */
@@ -71,10 +73,9 @@
 .fp__types b { font-weight: 600; }
 
 /* ---------- the building and the list ---------- */
-/* From 1366 px the list has the 660 px that keep three statuses on a line. */
 .fp__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(clamp(560px, 100vw - 690px, 660px), 1.08fr);
+  grid-template-columns: minmax(0, 1fr) minmax(660px, 1.08fr);
   align-items: start;
   gap: clamp(28px, 3vw, 44px);
   clear: both;
@@ -142,8 +143,9 @@
 }
 .fx__veil[data-block="А"] { inset: 0 calc(100% - (var(--seam) - var(--vbx)) / var(--vbw) * 100%) 0 0; }
 /* The numbers, each at its floor's height (--cy, on the grid), in the box's
-   outer margin. At 1180 px two stand 13 px apart: 16 px is as tall as the hot
-   one's ground can be without reaching the next digit. */
+   outer margin. At 1250 px they stand 14 px apart, where the hot one's ground,
+   16 px tall, just clears the next digit. The first floor is a low band: 2 px
+   under its middle, its number has as much room as the rest. */
 .fx__no {
   position: absolute;
   top: calc((var(--cy) - var(--vby)) / var(--vbh) * 100%);
@@ -159,6 +161,7 @@
   text-align: center;
   pointer-events: none;
 }
+.fx__no:last-child { margin-top: -6px; }
 .fx--picker[data-block="Б"] .fx__no {
   right: 6px;
   left: auto;
@@ -183,10 +186,13 @@
 }
 
 /* The selected block's half, cut at the seam. */
-@media (max-width: 1179px) {
+@media (max-width: 1249px) {
   .fx.fx--picker { --vbw: 613; }
   .fx.fx--picker[data-block="Б"] { --vbx: 605; }
   .fx--picker .fx__cap { display: none; }
+}
+@media (max-width: 1099px) {
+  .fp__grid { grid-template-columns: minmax(0, 1fr) minmax(560px, 1.08fr); }
 }
 
 /* A strip over the rows. */
@@ -198,6 +204,12 @@
     top: auto;
     width: 100%;
     max-width: 440px;
+  }
+}
+@media (max-width: 640px) {
+  .fx.fx--picker {
+    --vby: 149;
+    --vbh: 315;
   }
 }
 @media (min-width: 560px) and (max-width: 999px) {
@@ -219,7 +231,7 @@
 @media (max-width: 559px) {
   .fp__bar {
     gap: 10px;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }
   .fp__tabs { width: 100%; }
   .fp__tab {
@@ -230,6 +242,6 @@
   .fp__types { font-size: 15px; }
   .fp__grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: 12px;
   }
 }

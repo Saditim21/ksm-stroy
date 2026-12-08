@@ -26,8 +26,9 @@ import './floorPicker.css'
 //   opened from the list („По критерии“) leaves it as it is.
 // - On a block's page (`routeBlock`, its letter) the other block is a link to
 //   its own page, as in the floor view's switch (PlanStage.jsx). The page is
-//   the same but for its block, so the link keeps the scroll, and the tabs
-//   stay under the pointer. `initialBlock` is where any other page starts.
+//   the same but for its block, so the link keeps the scroll, with the tabs
+//   under the pointer, and the page switches at once, without the doors
+//   ('cut', src/root.jsx). `initialBlock` is where any other page starts.
 // - `facadeProject` is the project the building is drawn from where that is
 //   not the page's: one narrowed to a block (blockFacade.jsx), whose picture
 //   has sizes of its own, and no other half for the caption to name.
@@ -42,7 +43,7 @@ const NEAR = '0px 0px 600px 0px'
 // page lands, beside the hero's picture: there the width is given as 144vw,
 // not its 176vw, so that up to a 2x screen the 1200 px file does (43 KB, not
 // 106), enlarged by 22 % at most.
-const SIZES = '(max-width: 559px) 144vw, (max-width: 999px) 861px, (max-width: 1179px) 82vw, 44vw'
+const SIZES = '(max-width: 559px) 144vw, (max-width: 999px) 861px, (max-width: 1249px) 74vw, 44vw'
 
 const caption = () => (
   <>
@@ -90,7 +91,7 @@ export default function FloorPicker({ initialBlock = 'А', routeBlock = null, fa
     )
     const props = { ref: selected ? undefined : otherTab, className: 'fp__tab' }
     return routeBlock && !selected && letter !== routeBlock ? (
-      <Link key={letter} {...props} to={`/projects/${project.id}/${id}`} prefetch="intent" preventScrollReset>
+      <Link key={letter} {...props} to={`/projects/${project.id}/${id}`} state={{ arrive: 'cut' }} prefetch="intent" preventScrollReset>
         {label}
       </Link>
     ) : (

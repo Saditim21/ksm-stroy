@@ -69,7 +69,7 @@
 }
 .explorer__head .st { font-size: 16px; }
 /* Two by two where the four do not fit on a line. */
-@media (max-width: 520px), (min-width: 901px) and (max-width: 1130px) {
+@media (min-width: 901px) and (max-width: 1130px) {
   .explorer__head .legend {
     display: grid;
     grid-template-columns: repeat(2, max-content);
@@ -1756,6 +1756,15 @@
   .bp.hinge { margin-top: 40px; }
   .bp + .explorer { padding-top: 48px; }
   .bp__id { justify-items: start; }
+}
+
+/* The first floor's name shows after the jump to #explorer, on an iPhone
+   under Safari's bars too, 390 × 664 px: the section starts higher, without
+   the key to the statuses, which every row says in words. */
+@media (max-width: 640px) {
+  .explorer { padding-top: 20px; }
+  .explorer__head .legend { display: none; }
+  .toggle { margin-bottom: 8px; }
 }
 
 /* Small phones: the list's cells closer. The first column keeps 5 px, not

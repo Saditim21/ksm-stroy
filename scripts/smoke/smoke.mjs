@@ -88,8 +88,18 @@
 //     Етаж 5“, and Escape closes it, the focus on that floor's row;
 //   - keyboard, the same page at 1440×900: Tab from the top reaches a floor's
 //     row, which lights with its band and carries its solid 2 px ring;
+//   - double clicks, the same page at 1440×900: one on „Вижте етажа“, and one
+//     on a floor of the building, opens that floor's dialog alone, the focus
+//     on its „Към сградата“ and no word selected; one on „Към сградата“
+//     closes it, the focus on the floor's row, on the same page; and one on
+//     the apartment's „next“ steps twice (src/utils/doubleClick.js);
 //   - phone, the same page at 390×844 with touch: one tap on floor А-3's band
 //     opens the dialog „Блок А · Етаж 3“;
+//   - first row on a phone, #explorer at 390×664, an iPhone under Safari's
+//     bars: the first floor's name is on the screen;
+//   - laptops, the same page LAPTOP_WIDTHS wide: the floors' rows all equally
+//     tall, each with its statuses on one line, and the numbers beside the
+//     building at least NUMBERS_APART_PX apart;
 //   - deep link, /projects/golden-residence/block-a?floor=3 at 1440×900:
 //     the dialog „Блок А · Етаж 3“ once the page has hydrated (spec §7.10);
 //   - text spacing, the Golden Residence page at 320×568 with TEXT_SPACING:
@@ -127,7 +137,8 @@
 // Then Обекти's book (M3/M4 §7.2, §12; BOOK) at 1440×900, by the keyboard:
 // Tab from the top reaches the first work's cover, Enter opens the work's
 // book, a dialog named after the work, at the cover's photo, → turns a page,
-// and Escape closes it, the focus back on the cover.
+// and Escape closes it, the focus back on the cover. And by a double click on
+// that cover, which opens it at the same photo.
 // No step may log a console error or warning, or a page error.
 //
 // Visits wait for hydration and then until 4.5 s after the load event, so
@@ -182,6 +193,8 @@ const VIEWPORTS = [
 // The narrowest phone the layout holds at (spec §11), for the explorer's
 // narrow steps.
 const NARROW = { label: '320×568', slug: 'narrow', viewport: { width: 320, height: 568, deviceScaleFactor: 2, isMobile: true, hasTouch: true } }
+// What Safari's bars leave of a 390 × 844 iPhone.
+const IPHONE = { label: '390×664', slug: 'iphone', viewport: { width: 390, height: 664, deviceScaleFactor: 3, isMobile: true, hasTouch: true } }
 
 // What a visit expects: by default a 200 at the path it asked for.
 const VISITS = [
@@ -301,6 +314,14 @@ const EXPLORER = {
 // The phones whose floor rows are measured: 320 px is also a 390 px phone
 // zoomed to 120 %.
 const ROW_WIDTHS = [320, 360, 375, 390]
+// From the first width the list is 660 px wide, from the second the building
+// shows whole; the third is a common laptop's.
+const LAPTOP_WIDTHS = [1100, 1250, 1280]
+// So the lit number's ground, 16 px tall, clears the next one's digit, 10.
+const NUMBERS_APART_PX = 13.5
+// Between a double click's two clicks: the first one's dialog is open, or
+// gone, by the second.
+const DOUBLE_CLICK_MS = 200
 // Многофамилна's explorer (spec M3 §6.3, §6.4, §12), its own building with
 // its rails and panels: the mouse over Б-9; the keyboard's first rail (А-10,
 // the attic), then the arrow keys from rail to rail, the dashed lens
@@ -1181,6 +1202,90 @@ async function pickerKeyboard(page, problems) {
   if (!focused.ring.startsWith(`${FLOOR_RING} `)) problems.push(`floor ${row}'s row shows a ${focused.ring} ring, not ${FLOOR_RING}`)
 }
 
+// A double click of a real mouse on `selector`, the system's count on each
+// press: what is open, and where the focus is, once it has all settled.
+async function doubleClick(page, selector) {
+  const at = await page.evaluate(targetCentre, selector)
+  if (!at?.onScreen || !at.hits) throw new Error(`${selector} cannot be clicked: ${at ? `its centre lands on ${at.there}` : 'not in the page'}`)
+  await page.mouse.move(at.x, at.y, { steps: 4 })
+  for (const clickCount of [1, 2]) {
+    await page.mouse.down({ clickCount })
+    await page.mouse.up({ clickCount })
+    await delay(clickCount === 1 ? DOUBLE_CLICK_MS : 1500)
+  }
+  return {
+    open: await openNames(page),
+    focus: await page.evaluate(focusedText),
+    selected: await page.evaluate(() => String(window.getSelection()).trim()),
+    path: await page.evaluate(() => window.location.pathname),
+  }
+}
+
+// Golden Residence's floor picker, double clicks: each does what one click
+// does, and its second click nothing where the first has brought something
+// else. Inside one dialog both count.
+async function pickerDoubleClicks(page, problems, { path: pathname, mouseFloor }) {
+  const stage = `„${titleOf(mouseFloor)}“`
+  await page.evaluate(() => document.getElementById('explorer').scrollIntoView({ block: 'start' }))
+  await settled(page)
+  for (const [what, target] of [['„Вижте етажа“', `${rowOf(mouseFloor)} .flr__go`], ['its band on the building', bandOf(mouseFloor)]]) {
+    const opened = await doubleClick(page, target)
+    if (opened.open !== stage) {
+      problems.push(`a double click on floor ${mouseFloor}'s ${what} opens ${opened.open}, not ${stage} alone`)
+      return
+    }
+    if (opened.focus !== 'Към сградата' || opened.selected) problems.push(`a double click on floor ${mouseFloor}'s ${what} leaves the focus on „${opened.focus}“ and „${opened.selected}“ selected`)
+    const closed = await doubleClick(page, '.ps__close')
+    const back = await page.evaluate(focusedRow)
+    if (closed.open !== 'none' || closed.path !== pathname || back !== mouseFloor) {
+      problems.push(`a double click on „Към сградата“ leaves ${closed.open} open on ${closed.path}, the focus on „${closed.focus}“, not on floor ${mouseFloor}'s row`)
+      return
+    }
+  }
+
+  await page.keyboard.press('Enter')
+  await dialogOpens(page, titleOf(mouseFloor), 5000)
+  await delay(1500)
+  const units = await page.evaluate(() => [...document.querySelectorAll('.ps tr.row .uid')].map((cell) => cell.textContent.replace(/\s+/g, ' ').trim()))
+  await page.click('.ps tr.row')
+  await dialogOpens(page, units[0], 5000)
+  await delay(1500)
+  const stepped = await doubleClick(page, '.up__nav button:last-child')
+  if (stepped.open !== `„${units[2]}“`) problems.push(`a double click on the apartment's „next“ goes from ${units[0]} to ${stepped.open}, not two on, to „${units[2]}“`)
+}
+
+// Golden Residence's floor picker on an iPhone under Safari's bars: the jump
+// to #explorer shows the first floor's name.
+async function pickerFirstRow(page, problems) {
+  await delay(1500)
+  await settled(page)
+  const { top, bottom, screen } = await page.evaluate(() => {
+    const name = document.querySelector('#explorer .flr__n').getBoundingClientRect()
+    return { top: Math.round(name.top), bottom: Math.round(name.bottom), screen: innerHeight }
+  })
+  if (top < 0 || bottom > screen) problems.push(`the first floor's name lies at ${top} to ${bottom} px of a ${screen} px screen`)
+}
+
+// Golden Residence's floor picker on laptops: no row breaks its statuses into
+// two lines, and the building's numbers have room.
+async function pickerLaptops(page, problems) {
+  await page.waitForFunction(() => /\d/.test(document.querySelector('#explorer .flr__words')?.textContent ?? ''), { timeout: 10000 })
+  for (const width of LAPTOP_WIDTHS) {
+    await page.setViewport({ ...page.viewport(), width })
+    await delay(200)
+    const { heights, apart } = await page.evaluate(() => {
+      const boxes = (selector) => [...document.querySelectorAll(selector)].map((element) => element.getBoundingClientRect())
+      const numbers = boxes('.fx--picker .fx__no')
+      return {
+        heights: boxes('#explorer .flr').map(({ height }) => Math.round(height)),
+        apart: numbers.slice(1).map(({ top }, i) => top - numbers[i].top),
+      }
+    })
+    if (Math.max(...heights) - Math.min(...heights) > 1) problems.push(`at ${width} px the floors' rows are uneven: ${heights.join(', ')} px tall`)
+    if (Math.min(...apart) < NUMBERS_APART_PX) problems.push(`at ${width} px two floor numbers are ${Math.min(...apart).toFixed(1)} px apart`)
+  }
+}
+
 // Golden Residence's floor picker, phone: one tap on a floor's band opens its
 // plan stage.
 async function pickerPhone(page, problems, { tapFloor }) {
@@ -1532,10 +1637,24 @@ async function bookKeyboard(page, problems) {
   if (back !== BOOK.plate) problems.push(`after Escape the focus is on ${back ? `„${back}“` : await page.evaluate(() => document.activeElement?.tagName ?? 'nothing')}, not back on the plate`)
 }
 
+// A double click on the first work's cover opens its book at the cover's
+// photo, and turns no page.
+async function bookDoubleClick(page, problems) {
+  const cover = `.wk__ph[aria-label="${BOOK.plate}"]`
+  await page.evaluate((selector) => document.querySelector(selector).scrollIntoView({ block: 'center' }), cover)
+  await settled(page)
+  const { open } = await doubleClick(page, cover)
+  const counter = await page.evaluate(bookCounter)
+  if (open !== `„${BOOK.name}“` || counter !== BOOK.counters[0]) problems.push(`a double click on the cover opens ${open} at ${counter}, not „${BOOK.name}“ at ${BOOK.counters[0]}`)
+}
+
 const EXPLORER_STEPS = [
   { name: 'desktop mouse', size: VIEWPORTS[0], explorer: EXPLORER, path: EXPLORER.path, run: pickerMouse },
   { name: 'keyboard', size: VIEWPORTS[0], explorer: EXPLORER, path: EXPLORER.path, run: pickerKeyboard },
+  { name: 'double clicks', size: VIEWPORTS[0], explorer: EXPLORER, path: EXPLORER.path, run: pickerDoubleClicks },
   { name: 'phone', size: VIEWPORTS[1], explorer: EXPLORER, path: EXPLORER.path, run: pickerPhone },
+  { name: 'first row on a phone', size: IPHONE, explorer: EXPLORER, path: `${EXPLORER.path}#explorer`, run: pickerFirstRow },
+  { name: 'laptops', size: VIEWPORTS[0], explorer: EXPLORER, path: EXPLORER.path, run: pickerLaptops },
   { name: 'deep link', size: VIEWPORTS[0], explorer: EXPLORER, path: EXPLORER.deepLink.path, run: explorerDeepLink },
   { name: 'text spacing', size: NARROW, explorer: EXPLORER, path: EXPLORER.path, run: explorerSpaced },
   { name: 'floor rows, with and without text spacing', size: NARROW, explorer: EXPLORER, path: EXPLORER.path, run: pickerRows },
@@ -1551,6 +1670,7 @@ const EXPLORER_STEPS = [
   { name: 'text spacing', size: NARROW, explorer: MN_EXPLORER, path: MN_EXPLORER.blockPath, run: explorerSpaced },
   { name: 'floors of Продажби, mouse', size: VIEWPORTS[0], explorer: null, path: LEDGER.path, run: ledgerMouse },
   { name: 'works book, keyboard', size: VIEWPORTS[0], explorer: null, path: BOOK.path, run: bookKeyboard },
+  { name: 'works book, double click', size: VIEWPORTS[0], explorer: null, path: BOOK.path, run: bookDoubleClick },
 ]
 
 // One step of the explorer's, in a fresh profile: its problems.

@@ -28,7 +28,8 @@
    keep it light while the two pages fade apart over it (diptych.css: over
    the root's onyx alone they let a grey veil through midway). `vt-cut` on
    <html> (src/utils/viewTransition.js) turns the doors off for one change:
-   the hero move, and Back and Forward. Without a reduced-motion preference
+   the hero move, Back and Forward, and the floor picker's other block on a
+   block's page (FloorPicker.jsx). Without a reduced-motion preference
    that change is instant; with one, it keeps the crossfade.
 
    Not in a Tailwind layer: these rules are never purged, and nothing else
@@ -37,11 +38,12 @@
 /* --arrive delays every entrance of the page's first viewport (spec §5.5):
    the first page the app renders, which has no data-arrive, inherits 0s, or
    .95s under the intro; a page the doors bring waits .52s for them to open;
-   the hero move's target and a page Back or Forward brings start at once. */
+   the hero move's target and a page Back, Forward or a link without the doors
+   brings start at once. */
 :root { --arrive: 0s; }
 :root.intro { --arrive: .95s; }
 [data-arrive="doors"] { --arrive: .52s; }
-[data-arrive="hero"], [data-arrive="pop"] { --arrive: 0s; }
+[data-arrive="hero"], [data-arrive="cut"], [data-arrive="pop"] { --arrive: 0s; }
 
 /* The seam's colour, registered so that it animates between keyframes. */
 @property --door-seam { syntax: '<color>'; inherits: false; initial-value: rgba(184, 149, 74, 0); }

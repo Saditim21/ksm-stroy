@@ -97,6 +97,23 @@ it('keeps --screen-h following the screen once the app is up', async () => {
   }
 }, 30000)
 
+// On every page, while the app is up, the second click of a double click
+// counts only where the first one was (src/utils/doubleClick.js).
+it('drops a double click’s second click in a dialog the first one opened', async () => {
+  goOffline()
+  const { unmount } = renderSiteAt('/about')
+  const dialog = document.body.appendChild(document.createElement('div'))
+  dialog.setAttribute('role', 'dialog')
+  try {
+    fireEvent.click(await screen.findByRole('main'), { detail: 1 })
+    expect(fireEvent.click(dialog, { detail: 2 })).toBe(false)
+    unmount()
+    expect(fireEvent.click(dialog, { detail: 2 })).toBe(true)
+  } finally {
+    dialog.remove()
+  }
+}, 30000)
+
 // How a page arrives (spec §5.5, §5.6): the keyed page frame's data-arrive
 // sets the entrance delay (src/styles/motion.css). The first page the app
 // renders, prerendered and then hydrated, has none; a page Back or Forward
@@ -449,6 +466,31 @@ describe('arrival and focus', () => {
 
         expect(browser.transitions).toHaveLength(3)
         expect(shown).toEqual(['Проект на ЕС', 'Страницата за нас', 'Проект на ЕС', 'Страницата за нас'])
+      } finally {
+        browser.restore()
+      }
+    })
+
+    // A link between two pages that differ in their block alone, the floor
+    // picker's other tab (FloorPicker.jsx), says so in its state: the change
+    // is cut, from before its doors are set up until it is over.
+    it('switches at once for a link that asks for it, and leaves no cut behind', async () => {
+      const browser = browserViewTransitions()
+      try {
+        const { router } = renderApp('/eu-proekt')
+        await act(() => router.navigate('/about', { state: { arrive: 'cut' } }))
+        await shows('Страницата за нас')
+        expect(frame()).toHaveAttribute('data-arrive', 'cut')
+        await waitFor(() => expect(browser.transitions).toHaveLength(1))
+        const [transition] = browser.transitions
+        await act(() => transition.ready)
+        expect(transition.cut).toBe(true)
+
+        await transition.endAnimations()
+        expect(html.classList.contains('vt-cut')).toBe(true)
+        await transition.over()
+        expect(html.classList.contains('vt-cut')).toBe(false)
+        expect(transition.cuts).not.toContain(false)
       } finally {
         browser.restore()
       }

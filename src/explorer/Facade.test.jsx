@@ -710,6 +710,23 @@ describe('picker mode', () => {
     expect(onOpenFloor.mock.calls).toEqual([['А', 6]])
   })
 
+  // The veiled half is no floor: the one lit before lets go, as it does when
+  // the mouse leaves the building.
+  it('lets the lit floor go as the mouse comes to the veiled half', () => {
+    vi.useFakeTimers()
+    try {
+      const seen = { current: null }
+      render(<Picker seen={seen} block="А" />)
+      fireEvent.pointerOver(band('А-6').firstElementChild, { pointerType: 'mouse' })
+      fireEvent.pointerOver(document.querySelector('.fx__veil'), { pointerType: 'mouse' })
+      expect(seen.current.hot).toMatchObject({ key: 'А-6' })
+      act(() => vi.advanceTimersByTime(320))
+      expect(seen.current.hot).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   // Многофамилна's block pages hand over their block alone (blockFacade.jsx).
   it('draws a facade narrowed to one block', () => {
     const map = { ...GR_PROJECT.facade.map, shapes: GR_PROJECT.facade.map.shapes.filter(({ block }) => block === 'Б') }

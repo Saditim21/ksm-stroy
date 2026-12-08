@@ -120,16 +120,21 @@ function PickerFacade({ project, block, caption, sizes, hotState, onOpenFloor, o
     showBlock(motionNow(), stageRef.current)
   }, [block, motionNow])
 
+  // The veil is no floor: the mouse leaves the last one there too.
   const onPointerOver = (event) => {
+    if (event.pointerType === 'touch' || event.pointerType === 'pen') return
     const key = keyOf(event)
-    if (key && event.pointerType !== 'touch' && event.pointerType !== 'pen') setHot(key, 'mouse')
+    if (key) setHot(key, 'mouse')
+    else scheduleClose()
   }
   const onPointerLeave = (event) => {
     if (event.pointerType === 'mouse') scheduleClose()
   }
+  // Not for the second click of a double one: on the veil, the first has
+  // turned the building to this block.
   const onClick = (event) => {
     const floor = facade.shape.get(keyOf(event))
-    if (floor) onOpenFloor(floor.block, floor.floor)
+    if (floor && event.detail < 2) onOpenFloor(floor.block, floor.floor)
   }
 
   return (

@@ -7,12 +7,13 @@ import { robotsMeta } from './seo/meta'
 import { Arrival } from './shell/arrival'
 import SiteFooter from './shell/SiteFooter'
 import SiteHeader from './shell/SiteHeader'
+import { guardDoubleClicks } from './utils/doubleClick'
 import { MOTION_GATE_SCRIPT, SCREEN_HEIGHT_SCRIPT, THEME_SCRIPT } from './utils/headScripts'
 import { normalizePathname } from './utils/pathname'
 import { trackScreenHeight } from './utils/screenHeight'
 import { focusOn } from './utils/scroll'
 import { seoData } from './utils/seo'
-import { clearTransitionCut, cutOnPop, keepRootSnapshot, liftCutWhenDone } from './utils/viewTransition'
+import { clearTransitionCut, cutNextTransition, cutOnPop, keepRootSnapshot, liftCutWhenDone } from './utils/viewTransition'
 import './index.css'
 
 // The root route: the document around every page (Layout), the site shell
@@ -121,7 +122,9 @@ function ConditionalAnalytics() {
 //   Back to the first page for a first load (and replay the intro there). No
 //   module state either, so every mounted app starts fresh;
 // - 'pop' for a page Back or Forward brought;
-// - 'hero' for the hero move's target (location.state.arrive);
+// - 'hero' for the hero move's target, and 'cut' for a page a link brings
+//   without the doors, as the floor picker's other block (FloorPicker.jsx):
+//   both by location.state.arrive;
 // - 'doors' for any other client navigation.
 //
 // Back and Forward are instant: a popstate that brings another page cuts its
@@ -154,7 +157,7 @@ function RouteTransition() {
   let arrive
   if (!firstRender.current) {
     if (navigationType === 'POP') arrive = 'pop'
-    else arrive = location.state?.arrive === 'hero' ? 'hero' : 'doors'
+    else arrive = ['hero', 'cut'].includes(location.state?.arrive) ? location.state.arrive : 'doors'
   }
   return (
     <ViewTransition key={page} enter="page-in" exit="page-out" default="none" onEnter={liftCutWhenDone} onExit={liftCutWhenDone}>
@@ -177,7 +180,8 @@ function RouteTransition() {
 // change that never came (Back to a page still loading when a link was
 // followed, a hero move given up), so the frame lifts it as React applies the
 // page: in a view transition, before the browser sets up the doors. The hero
-// move's target and a page Back or Forward brings keep theirs.
+// move's target and a page Back or Forward brings keep theirs. A page that
+// comes without the doors makes its cut there and then.
 //
 // The page reads its arrival too (Arrival, src/shell/arrival.js): it lands on
 // a deep link or on its form only where the visitor came afresh, never where
@@ -190,6 +194,7 @@ function PageFrame({ arrive: arrival }) {
   const arrivedAt = useRef(useLocation().hash)
   useLayoutEffect(() => {
     if (arrive === 'doors') clearTransitionCut()
+    if (arrive === 'cut') cutNextTransition()
   }, [arrive])
   useEffect(() => {
     if (arrive !== undefined) focusOn(document.getElementById(arrivedAt.current.slice(1)) ?? document.getElementById('main'))
@@ -221,10 +226,13 @@ function PageFrame({ arrive: arrival }) {
 // src/utils/screenHeight.js). Not where there is no matchMedia to ask about
 // the pointer: jsdom, in the tests.
 //
+// A double click does what one click does (src/utils/doubleClick.js).
+//
 // Live availability is the platform store's (src/data/availability), which
 // needs no provider.
 export default function App() {
   useEffect(() => (typeof window.matchMedia === 'function' ? trackScreenHeight() : undefined), [])
+  useEffect(() => guardDoubleClicks(), [])
   return (
     <>
       <SmoothScroll>

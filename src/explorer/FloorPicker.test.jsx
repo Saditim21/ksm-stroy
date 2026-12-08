@@ -1,13 +1,14 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getSnapshot, subscribe } from '../data/availability/store'
 import { mouseClick, tap } from '../test/pointer'
 import { ExplorerProvider } from './ExplorerContext'
 import ExplorerSection from './ExplorerSection'
 import { loadSurfaces } from './loadSurfaces'
 import { loadUnitList } from './loadUnitList'
 import { GR_PROJECT } from './projects/gr'
-import { LOADING, named, snapshotAvailability } from './testing'
+import { LOADING, named, snapshotAvailability, snapshotData } from './testing'
 
 // „Изберете етаж“ (client feedback 2026-12, §5.3), in the explorer's section
 // inside its provider, as Golden Residence's pages have it: the head, the
@@ -32,10 +33,11 @@ const tab = (name) => within(tabs()).getByRole('button', { name: named(name) })
 const offered = () => [...tabs().children].map((each) => [text(each), each.getAttribute('aria-pressed')])
 const types = () => text(section().querySelector('.fp__types'))
 const where = () => screen.getByTestId('where').textContent
+const arrival = () => screen.getByTestId('where').dataset.arrive
 
 function Where() {
-  const { pathname, search } = useLocation()
-  return <output data-testid="where">{decodeURIComponent(`${pathname}${search}`)}</output>
+  const { pathname, search, state } = useLocation()
+  return <output data-testid="where" data-arrive={state?.arrive}>{decodeURIComponent(`${pathname}${search}`)}</output>
 }
 
 function renderSection({ routeBlock = null, at = routeBlock ? `${GR}/block-${routeBlock === 'А' ? 'a' : 'b'}` : GR } = {}) {
@@ -144,19 +146,37 @@ describe('„Изберете етаж“', () => {
     expect(row('Б', 5)).toBeInTheDocument()
   })
 
+  // The first click turns the building to block Б, so the second lands on a
+  // floor of it.
+  it('only picks the block on a double click on that half', () => {
+    renderSection()
+    fireEvent.click(facade().querySelector('.fx__veil'), { detail: 1 })
+    fireEvent.click(band('Б', 4).firstElementChild, { detail: 2 })
+    expect(facade()).toHaveAttribute('data-block', 'Б')
+    expect(where()).toBe(GR)
+  })
+
   it('says under the building which half is which block', () => {
     renderSection()
     expect(text(facade().querySelector('.fx__cap'))).toBe('Посочете етаж в списъка или на сградата. Блок А е лявата половина, Блок Б дясната.')
   })
 
   // Review Focus 2: a block whose sheet failed shows the data built into the
-  // site, with the notice, never a zero.
-  it('shows the fallback’s counts and the stale notice when a block’s sheet failed', () => {
-    availability = snapshotAvailability({ 'block-a': 'built-in' })
+  // site, with the notice, never a zero. The store's own answer, its API
+  // having no rows for block А: the built-in ones have 82 free, the sheet 42.
+  it('shows the fallback’s counts and the stale notice when a block’s sheet failed', async () => {
+    const projects = snapshotData()
+    projects['golden-residence']['block-a'] = null
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ updatedAt: availability.updatedAt, projects })))
+    const unsubscribe = subscribe(() => {})
+    await waitFor(() => expect(getSnapshot().status).toBe('ready'))
+    unsubscribe()
+    availability = getSnapshot()
+
     renderSection()
     expect(screen.getByText((_, element) => element?.tagName === 'P' && text(element) === NOTICE)).toBeInTheDocument()
-    expect(offered().map(([words]) => words)).toEqual(['Блок А 42 свободни', 'Блок Б 27 свободни'])
-    expect(text(row('А', 5).querySelector('.flr__words'))).toBe('4 свободни · 2 резервирани · 6 продадени')
+    expect(offered().map(([words]) => words)).toEqual(['Блок А 82 свободни', 'Блок Б 27 свободни'])
+    expect(text(row('А', 5).querySelector('.flr__words'))).toBe('10 свободни · 1 резервиран · 1 продаден')
   })
 })
 
@@ -280,10 +300,17 @@ describe('on a block’s page', () => {
     expect(other()).toHaveAttribute('href', href)
   })
 
-  it('follows that link from the veiled half', () => {
+  // The two pages differ in their block alone, so the change runs without the
+  // doors (src/root.jsx).
+  it('follows that link at once, from the tab or the veiled half', () => {
+    const { unmount } = renderSection({ routeBlock: 'А' })
+    mouseClick(other())
+    expect([where(), arrival()]).toEqual([`${GR}/block-b`, 'cut'])
+    unmount()
+
     renderSection({ routeBlock: 'А' })
     fireEvent.click(facade().querySelector('.fx__veil'))
-    expect(where()).toBe(`${GR}/block-b`)
+    expect([where(), arrival()]).toEqual([`${GR}/block-b`, 'cut'])
   })
 
   // ?floor=Б-5 on block А's page opens block Б's floor there.

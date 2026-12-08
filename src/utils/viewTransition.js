@@ -3,7 +3,8 @@
 // <html> turns them off for the next change:
 // - the hero move (Home → Golden Residence), which lands on an identical frame
 //   and must not close doors over it;
-// - Back and Forward, which are instant.
+// - Back and Forward, which are instant;
+// - a link to a page that differs in its block alone (FloorPicker.jsx).
 // The cut comes off once that change's view transition is over (liftCutWhenDone,
 // below), or after TRANSITION_MAX_MS where no transition ends it
 // (LenisScrollSync), so it never sticks. A cut left over from a change that
