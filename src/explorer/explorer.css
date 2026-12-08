@@ -934,50 +934,35 @@
   color: var(--ivory);
   font-weight: 600;
 }
-/* The tables: the list's, and the floor view's, larger (after it). */
+/* The tables: the floor view's and the list's, in one type (below). */
 .utable {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
   font-variant-numeric: lining-nums tabular-nums;
 }
 .utable th {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 12px 10px;
-  border-bottom: 1px solid var(--hair);
-  background: var(--umber-2);
   color: var(--stone);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: .02em;
   text-align: left;
 }
 .utable td {
-  padding: 12px 10px;
-  border-bottom: 1px solid var(--hair-2);
+  border-bottom: 1px solid;
   white-space: nowrap;
 }
-.utable td:first-child,
-.utable th:first-child { padding-left: 22px; }
-.utable td:last-child,
-.utable th:last-child { padding-right: 22px; }
 .utable tr.row {
   cursor: pointer;
   transition: background-color .15s;
 }
-/* A row pointed at, or whose unit is (PlanStage.jsx). */
-.utable tr.row.is-hot { background: rgba(184, 149, 74, .08); }
 .utable tr.row:focus-visible { outline-offset: -2px; }
-.utable .uid {
-  color: var(--ivory);
-  font-weight: 600;
-}
+.utable .uid { color: var(--ivory); }
 .utable tr.is-sold td:not(.cst) { color: var(--ivory-3); }
-.ps .utable { font-size: 16.5px; }
+.ps .utable,
+.lv .utable { font-size: 16.5px; }
 /* Its rule is a shadow: a collapsed border would scroll away with the rows. */
-.ps .utable th {
+.ps .utable th,
+.lv .utable th {
   padding: 14px 7px;
   border-bottom: 0;
   background: var(--onyx);
@@ -988,51 +973,56 @@
   line-height: 1.35;
   text-transform: uppercase;
 }
-.ps .utable td {
+.ps .utable td,
+.lv .utable td {
   padding: 13px 7px;
   border-bottom-color: var(--hair);
 }
-.ps .utable .uid { font-weight: 700; }
+.ps .utable .uid,
+.lv .utable .uid { font-weight: 700; }
 /* A status the rules do not know is the sheet's own text, of any length. */
-.ps .utable .st { white-space: normal; }
+.ps .utable .st,
+.lv .utable .st { white-space: normal; }
+/* A row pointed at, or whose unit is (PlanStage.jsx). */
 .ps .utable tr.row.is-hot { background: var(--card); }
 
-/* ---------- the list (spec §7.8; extract §4.26) ---------- */
+/* ---------- the list (spec §7.8; extract §4.26; client feedback 2026-12) ---------- */
 /* The filters in a ruled bar, the meta at its end; the table in a box of its
-   own that scrolls, its head sticking on onyx; the footnote under it
-   (UnitList.jsx). A control's border is hair-ctl (spec §2.1). */
+   own that scrolls; the footnote under it (UnitList.jsx). Its readers are
+   older: no text is under 14 px, and a control is 44 px or more each way. A
+   control's border is hair-ctl (spec §2.1). */
 .lv { padding: 0 var(--gut); }
 .lv__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 18px 30px;
-  padding: 22px 0;
+  gap: 14px 24px;
+  padding: 16px 0 20px;
   border-top: 1px solid var(--hair-2);
   border-bottom: 1px solid var(--hair-2);
 }
-.lv__bar .pills { flex-wrap: nowrap; }
 .lv__f {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 .lv__f > span,
 .lv__f > label {
   color: var(--stone);
-  font-size: 12px;
-  letter-spacing: .02em;
+  font-size: 15px;
+  line-height: 1.4;
 }
 .pills {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 .pills button {
-  height: 36px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 13px;
   border: 1px solid var(--hair-ctl);
   color: var(--ivory-2);
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 500;
   white-space: nowrap;
   transition: border-color .2s, color .2s, background-color .2s;
@@ -1042,14 +1032,28 @@
   background: var(--ivory);
   color: var(--onyx);
 }
+/* A select's arrow: two borders, so it takes the theme's ink. */
+.lv__f--sel { position: relative; }
+.lv__f--sel::after {
+  content: '';
+  position: absolute;
+  right: 16px;
+  bottom: 20px;
+  width: 9px;
+  height: 9px;
+  border: solid var(--ivory);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
 .lv__sel {
-  height: 36px;
   min-width: 132px;
-  padding: 0 32px 0 12px;
+  min-height: 44px;
+  padding: 0 36px 0 12px;
   border: 1px solid var(--hair-ctl);
   border-radius: 0;
-  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23B8954A'/%3E%3C/svg%3E") no-repeat right 10px center;
-  font-size: 13px;
+  background: transparent;
+  font-size: 16px;
   -webkit-appearance: none;
   appearance: none;
 }
@@ -1058,9 +1062,8 @@
   align-self: flex-end;
   margin-left: auto;
   color: var(--stone);
-  font-size: 13px;
+  font-size: 16px;
   text-align: right;
-  white-space: nowrap;
 }
 .lv__meta b {
   margin-right: 4px;
@@ -1068,46 +1071,54 @@
   color: var(--ivory);
   font-variant-numeric: lining-nums tabular-nums;
 }
+/* At its ends the wheel and a finger go on to the page: no
+   overscroll-behavior. What the keyboard reaches stops below the head. */
 .lv__table {
   max-height: min(calc(var(--screen-h) * .7), 720px);
   overflow: auto;
-  overscroll-behavior: contain;
+  scroll-padding-top: 50px;
   border-bottom: 1px solid var(--hair-2);
 }
+/* A sort button is as high as its head and starts where its cells do, its
+   ring inside it: the first one's would pass the box's edge. */
 .lv .utable th {
-  background: var(--onyx);
-  cursor: default;
+  padding-top: 2px;
+  padding-bottom: 2px;
 }
 .lv .utable th button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0 -7px;
+  padding: 0 7px;
   color: inherit;
   font: inherit;
+  text-transform: inherit;
 }
+.lv .utable th button:focus-visible { outline-offset: -2px; }
 /* The sorted column's mark: a brass triangle, turned up for ascending. */
 .lv .utable th button[data-dir]::after {
   content: '';
   width: 0;
   height: 0;
-  border-right: 4px solid transparent;
-  border-left: 4px solid transparent;
-  border-top: 5px solid var(--brass);
+  border-right: 5px solid transparent;
+  border-left: 5px solid transparent;
+  border-top: 6px solid var(--brass);
 }
 .lv .utable th button[data-dir="asc"]::after { transform: rotate(180deg); }
-/* A row 65 px tall, as the concept's: there the 36 px of its save button,
-   which is not built (extract §8.1), set the height. */
-.lv .utable td {
-  height: 65px;
-  padding-top: 14px;
-  padding-bottom: 14px;
-}
-.lv__empty {
+.lv .utable .lv__empty {
   padding: 48px 0;
+  border: 0;
   color: var(--stone);
   text-align: center;
+  white-space: normal;
 }
-.lv__note { margin-top: 14px; }
+.lv__note {
+  margin-top: 14px;
+  font-size: 15px;
+}
 
 /* The morph's mini plan, over the stage (z 51). */
 .ps__ghost {
@@ -1424,7 +1435,7 @@
     color: var(--ivory);
   }
   .lv .utable th button:hover { color: var(--ivory); }
-  .lv .utable tr.row:hover { background: rgba(184, 149, 74, .08); }
+  .lv .utable tr.row:hover { background: var(--card); }
   .seg button:not([aria-pressed="true"]):hover { color: var(--ivory); }
   .step button:hover:not(:disabled) { background: rgba(184, 149, 74, .12); }
   .ps__close:hover,
@@ -1515,13 +1526,10 @@
   .cap-phone { display: inline; }
   .fxp { display: none !important; }
 
-  /* The list: the pills wrap, the table shows .64 of the screen, without
-     Етаж and Изложение. */
+  /* The list: the filters closer, and a third of the screen left to the page,
+     so that a thumb finds it. */
   .lv__bar { gap: 16px; }
-  .lv__bar .pills { flex-wrap: wrap; }
   .lv__table { max-height: calc(var(--screen-h) * .64); }
-  .lv .utable .c-floor,
-  .lv .utable .c-expo { display: none; }
 
   /* The sheet: over the page at the bottom of the screen, above the header
      (z 45, spec §2.2); hidden until it opens. Its motion is
@@ -1767,49 +1775,125 @@
   .toggle { margin-bottom: 8px; }
 }
 
-/* Small phones: the list's cells closer. The first column keeps 5 px, not
-   the concept's 4 (its :902): the „Имот“ sort button's ring, 2 px at a 3 px
-   offset, then ends on the table box's edge, which clips what passes it
-   (ruling C8.12, spec §11). */
-@media (max-width: 560px) {
-  .lv .utable td,
-  .lv .utable th {
-    padding-right: 8px;
-    padding-left: 8px;
+/* The list's six columns take up to 630 px, and 717 with a reader's text
+   spacing, so up to here each row goes in two lines, with nothing left out:
+   its number and its status over „Тристаен · 101,48 м² · етаж 5 · Изток/Юг“,
+   which may wrap between its parts. The three sort buttons stay over them. */
+@media (max-width: 809px) {
+  /* At 360 px „Етаж“ then fits beside „Блок“. */
+  .lv__sel { min-width: 120px; }
+  .lv__table { scroll-padding-top: 95px; }
+  .lv .utable { font-variant-numeric: lining-nums; }
+  .lv .utable,
+  .lv .utable tbody,
+  .lv .utable tbody tr { display: block; }
+  .lv .utable thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: block;
+    padding: 10px 0 12px;
+    background: var(--onyx);
+    box-shadow: inset 0 -1.5px var(--ivory);
   }
-  .lv .utable td:first-child,
-  .lv .utable th:first-child { padding-left: 5px; }
-}
-
-/* Under 390 px the list's four columns take less room, so they read without
-   sideways scrolling from 360 px (spec §7.8): 13 px, 5 px apart, the last
-   none at its end; the first keeps its 5 px (ruling C8.12). */
-@media (max-width: 389px) {
-  .lv .utable { font-size: 13px; }
-  .lv .utable td,
-  .lv .utable th {
-    padding-right: 5px;
-    padding-left: 5px;
-  }
-  .lv .utable td:last-child,
-  .lv .utable th:last-child { padding-right: 0; }
-}
-
-/* Under 360 px (FR7; spec §11: 320 px holds) they fit the table's box, 280 px
-   wide at 320, with room to spare: 12 px, 3 px apart, and the status chips
-   closer and in 12 px. The first column keeps its 5 px and the last ends
-   with none (the rules above, which these do not outweigh). */
-@media (max-width: 359px) {
-  .lv .utable { font-size: 12px; }
-  .lv .utable td,
-  .lv .utable th {
-    padding-right: 3px;
-    padding-left: 3px;
-  }
-  .lv .utable .st {
+  .lv .utable thead tr {
+    display: flex;
+    flex-wrap: wrap;
     gap: 6px;
-    font-size: 12px;
   }
+  .lv .utable thead tr::before {
+    content: 'Подредете по';
+    flex-basis: 100%;
+    color: var(--stone);
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .lv .utable th {
+    position: static;
+    padding: 0;
+    box-shadow: none;
+    color: var(--ivory-2);
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  /* The three share the row: at 320 px a reader's text spacing leaves them
+     5 px at their sides. */
+  .lv .utable .c-sort {
+    flex: 1 1 auto;
+    max-width: 140px;
+  }
+  .lv .utable th button {
+    justify-content: center;
+    width: 100%;
+    margin: 0;
+    padding: 0 5px;
+    border: 1px solid var(--hair-ctl);
+  }
+  .lv .utable th button[data-dir] {
+    border-color: var(--ivory);
+    color: var(--ivory);
+  }
+  .lv .utable tr.row {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: .9em;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--hair);
+  }
+  /* The second line starts here. */
+  .lv .utable tr.row::after {
+    content: '';
+    order: 1;
+    flex-basis: 100%;
+  }
+  .lv .utable td {
+    position: relative;
+    display: block;
+    order: 2;
+    padding: 0;
+    border: 0;
+  }
+  .lv .utable .uid {
+    order: 0;
+    font-size: 20px;
+  }
+  .lv .utable .cst {
+    order: 0;
+    margin-left: auto;
+  }
+  .lv .utable .c-floor { order: 3; }
+  .lv .utable .c-expo { order: 4; }
+  .lv .utable .c-floor::before { content: 'етаж '; }
+  /* Each dot hangs in the gap before its part. Where the part starts a line
+     that is outside the table's box, which clips it. */
+  .lv .utable .c-area::after,
+  .lv .utable .c-floor::after,
+  .lv .utable .c-expo::after {
+    content: '·';
+    content: '·' / '';
+    position: absolute;
+    left: -.6em;
+  }
+  /* Out of sight, but there for a screen reader, which counts a row's cells:
+     the heads with nothing to sort by, and the „—“ of no exposure. */
+  .lv .utable th:not(.c-sort),
+  .lv .utable .is-none {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* On a short screen (a phone on its side, a page zoomed to 200 %) the sort
+   buttons scroll away with the rows: they would take half the box. */
+@media (max-width: 809px) and (max-height: 500px) {
+  .lv__table { scroll-padding-top: 0; }
+  .lv .utable thead { position: relative; }
 }
 
 /* A small phone, and the floor view's 372 px side: the table's four columns,

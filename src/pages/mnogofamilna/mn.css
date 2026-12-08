@@ -140,9 +140,9 @@
 /* ---------- the list (spec M3 §6.2 #3) ---------- */
 /* After a section, no padding of its own above its hinge. The list keeps
    its room before it loads, so nothing visible moves when it lands: its
-   filters' bar, as tall as it wraps at the screen's width (measured: 190 px
-   from 1024 px, two rows of filters), over its table's box, .68 of the
-   screen or 720 px at most (--list-table), .64 of it on a phone
+   filters' bar, as tall as it wraps at the screen's width (measured: 194 px
+   from 1050 px, two rows of filters; the steps below), over its table's box,
+   .68 of the screen or 720 px at most (--list-table), .64 of it on a phone
    (explorer.css). Once in, the table's box fills what its bar leaves of the
    room, so a bar on fewer rows leaves no gap under the list. A jump to the
    list (a ?view=list landing, „По критерии“) leaves its heading 28 px clear
@@ -157,7 +157,7 @@
 .mnl__list {
   display: flex;
   flex-direction: column;
-  min-height: calc(var(--list-table) + 190px);
+  min-height: calc(var(--list-table) + 194px);
 }
 .mnl .lv {
   display: flex;
@@ -169,8 +169,20 @@
   height: var(--list-table);
   max-height: none;
 }
-@media (max-width: 1023px) {
-  .mnl__list { min-height: calc(var(--list-table) + 238px); }
+@media (max-width: 1049px) {
+  .mnl__list { min-height: calc(var(--list-table) + 240px); }
+}
+@media (max-width: 909px) {
+  .mnl__list { min-height: calc(var(--list-table) + 331px); }
+}
+@media (max-width: 636px) {
+  .mnl__list { min-height: calc(var(--list-table) + 468px); }
+}
+@media (max-width: 374px) {
+  .mnl__list { min-height: calc(var(--list-table) + 518px); }
+}
+@media (max-width: 359px) {
+  .mnl__list { min-height: calc(var(--list-table) + 655px); }
 }
 
 /* ---------- the building (spec M3 §6.2 #4) ---------- */
@@ -331,10 +343,10 @@
   /* The blocks stack left-aligned (blockGrid.css), block А's way to its
      page with them. */
   .mnb .blk--a .blk__go { justify-self: start; }
-  /* The list's bar wraps onto more rows as the screen narrows (measured:
-     268 px at 768, 393 px at 600, 435 px from 360 to 480, 556 px at 320). */
+  /* The list's box fills its room only up to .8 of the screen, so that a
+     thumb finds the page. */
   .mnl { --list-table: calc(var(--screen-h) * .64); }
-  .mnl__list { min-height: calc(var(--list-table) + 268px); }
+  .mnl .lv__table { max-height: calc(var(--screen-h) * .8); }
   /* The building: the picture first, full-bleed at 4:3, the words under a
      brass rule. */
   .mns { padding-bottom: 88px; }
@@ -348,21 +360,14 @@
     border-top: 1px solid var(--brass);
   }
 }
-@media (max-width: 600px) {
-  .mnl__list { min-height: calc(var(--list-table) + 393px); }
-}
 /* The squares take the whole width on a small phone. */
 @media (max-width: 560px) {
   .mnb .blk__floors { width: 100%; }
-}
-@media (max-width: 480px) {
-  .mnl__list { min-height: calc(var(--list-table) + 435px); }
 }
 /* The two ways on stack below 360 px, where two labels side by side would
    wrap in a reader's text spacing. */
 @media (max-width: 359px) {
   .mnx__actions { grid-template-columns: 1fr; }
-  .mnl__list { min-height: calc(var(--list-table) + 556px); }
 }
 
 /* ---------- the opening's entrance (Diptych §5.5) ---------- */

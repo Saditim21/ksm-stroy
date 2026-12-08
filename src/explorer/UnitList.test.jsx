@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { rulesFor, rulesOf, valueOf } from '../test/css'
 import { buildModel } from './model'
 import { GR_PROJECT } from './projects/gr'
 import { snapshotData } from './testing'
@@ -30,7 +31,7 @@ describe('the filters', () => {
   it('offers Блок, Вид and Статус as pills, „Всички“ pressed in each', () => {
     renderList()
     expect(pills('Блок').map(text)).toEqual(['Всички', 'А', 'Б'])
-    expect(pills('Вид').map(text)).toEqual(['Всички', '2-стаен', '3-стаен', 'Ателие'])
+    expect(pills('Вид').map(text)).toEqual(['Всички', 'Двустаен', 'Тристаен', 'Ателие'])
     expect(pills('Статус').map(text)).toEqual(['Всички', 'Свободни', 'Резервирани', 'Продадени', 'Блокирани'])
     for (const group of ['Блок', 'Вид', 'Статус']) {
       expect(pills(group).map((each) => each.getAttribute('aria-pressed'))).toEqual(pills(group).map((_, i) => String(i === 0)))
@@ -121,12 +122,9 @@ describe('the empty list', () => {
 })
 
 describe('the table', () => {
-  it('has the columns Имот, Етаж, Вид, Обща площ, Изложение and Статус, Етаж and Изложение marked to hide on phones', () => {
+  it('has the columns Имот, Етаж, Вид, Обща площ, Изложение and Статус', () => {
     renderList()
-    const heads = screen.getAllByRole('columnheader')
-    expect(heads.map(text)).toEqual(['Имот', 'Етаж', 'Вид', 'Обща площ', 'Изложение', 'Статус'])
-    expect(heads[1]).toHaveClass('c-floor')
-    expect(heads[4]).toHaveClass('c-expo')
+    expect(screen.getAllByRole('columnheader').map(text)).toEqual(['Имот', 'Етаж', 'Вид', 'Обща площ', 'Изложение', 'Статус'])
   })
 
   it('starts by the unit’s id, ascending', () => {
@@ -188,13 +186,72 @@ describe('the table', () => {
   it('shows each unit’s type, area, exposure (or „—“) and status chip', () => {
     renderList()
     const cells = (label) => [...rows().find((row) => text(row.querySelector('td')) === label).children].map(text)
-    expect(cells('А 101')).toEqual(['А 101', '1', '2-стаен', '65,68 м²', '—', 'Свободен'])
-    expect(cells('Б 102')).toEqual(['Б 102', '1', '3-стаен', '111,74 м²', 'Юг/Изток', 'Свободен'])
+    expect(cells('А 101')).toEqual(['А 101', '1', 'Двустаен', '65,68 м²', '—', 'Свободен'])
+    expect(cells('Б 102')).toEqual(['Б 102', '1', 'Тристаен', '111,74 м²', 'Юг/Изток', 'Свободен'])
+  })
+})
+
+// Client feedback 2026-12, Task 12b: the site's readers are older. How the
+// rows lie on a phone is explorer.css.test.js's, and smoke's in Chrome.
+describe('for an older reader', () => {
+  // The filter still compares the sheet's own word.
+  it('names the types in words, in the pills and in the rows', () => {
+    renderList()
+    expect(pills('Вид').map(text)).toEqual(['Всички', 'Двустаен', 'Тристаен', 'Ателие'])
+    for (const [type, name] of [['2-стаен', 'Двустаен'], ['3-стаен', 'Тристаен'], ['Ателие', 'Ателие']]) {
+      fireEvent.click(pill('Вид', name))
+      expect(rows().map((row) => row.querySelector('.uid').textContent).sort()).toEqual(MODEL.units.filter((unit) => unit.type === type).map((unit) => unit.label).sort())
+      expect(new Set(rows().map((row) => text(row.querySelector('.c-type'))))).toEqual(new Set([name]))
+    }
   })
 
-  it('scrolls in a box of its own, which Lenis leaves alone', () => {
+  // In the page for every row, at every width. A phone leaves out the „—“ of
+  // an apartment with no exposure, so the cell is marked.
+  it('gives a phone each row’s floor and exposure too', () => {
     renderList()
-    expect(document.querySelector('.lv__table')).toHaveAttribute('data-lenis-prevent')
+    const units = new Map(MODEL.units.map((unit) => [unit.label, unit]))
+    expect(rows()).toHaveLength(192)
+    for (const row of rows()) {
+      const { label, floor, exposure } = units.get(row.querySelector('.uid').textContent)
+      const expo = row.querySelector('.c-expo')
+      expect([text(row.querySelector('.c-floor')), text(expo), expo.classList.contains('is-none')], label).toEqual([String(floor), exposure || '—', !exposure])
+    }
+  })
+
+  // The same three at every width: a phone's head shows them alone
+  // (explorer.css), so each is told apart from the heads with none.
+  it('keeps the three sort buttons, named, on a phone', () => {
+    renderList()
+    const heads = [...document.querySelectorAll('.lv thead th')]
+    const sorting = heads.filter((head) => within(head).queryByRole('button'))
+    expect(sorting.map((head) => text(within(head).getByRole('button')))).toEqual(['Имот', 'Етаж', 'Обща площ'])
+    expect(heads.filter((head) => head.classList.contains('c-sort'))).toEqual(sorting)
+  })
+
+  // Safari drops a table's own roles where a phone's rows are not laid out as
+  // a table's, as in the floor view (PlanStage.jsx).
+  it('says in the markup that it is a table, the empty list’s row included', () => {
+    renderList()
+    const roles = { table: 'table', thead: 'rowgroup', tbody: 'rowgroup', tr: 'row', th: 'columnheader', td: 'cell' }
+    const said = () => Object.fromEntries(Object.keys(roles).map((tag) => [tag, [...new Set([...document.querySelectorAll(`.lv ${tag}`)].map((part) => part.getAttribute('role')))].join(' ')]))
+    expect(said()).toEqual(roles)
+    fireEvent.click(pill('Блок', 'А'))
+    fireEvent.change(screen.getByLabelText('Изложение'), { target: { value: 'север' } })
+    expect(document.querySelector('.lv__empty')).toBeInTheDocument()
+    expect(said()).toEqual(roles)
+  })
+
+  // The box scrolls on its own, and at its ends the wheel and a finger go on
+  // to the page. Lenis leaves the wheel to a box that can still scroll that
+  // way (allowNestedScroll, src/utils/smoothScroll.js). data-lenis-prevent
+  // would keep it there, and src/index.css contains what carries it.
+  it('lets the page scroll on at the table’s ends', () => {
+    renderList()
+    expect(document.querySelector('.lv__table')).not.toHaveAttribute('data-lenis-prevent')
+    const box = ['src/explorer/explorer.css', 'src/pages/mnogofamilna/mn.css'].flatMap((css) => rulesOf(css)).filter((rule) => rule.selectors.some((selector) => /\.lv__table$/.test(selector)))
+    expect(box.length).toBeGreaterThan(2)
+    for (const rule of box) expect(valueOf(rule, 'overscroll-behavior'), rule.selector).toBeUndefined()
+    expect(valueOf(rulesFor(box, '.lv__table')[0], 'overflow')).toBe('auto')
   })
 })
 

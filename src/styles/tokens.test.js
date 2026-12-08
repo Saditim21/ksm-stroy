@@ -201,6 +201,14 @@ it('meets the contrast floors', () => {
   expect(contrast(brass, onyx)).toBeGreaterThanOrEqual(4.5)
 })
 
+// Client feedback 2026-12, Task 12b: a sold apartment's row in the list and the
+// floor view (src/explorer/explorer.css), as it lies and under the pointer.
+it('reads a sold row’s dimmed text in both themes', () => {
+  for (const palette of [LIGHT_PALETTE, PALETTE]) {
+    for (const ground of [palette.onyx, palette.card]) expect(contrast(blend(palette['ivory-3'], ground), ground), ground).toBeGreaterThanOrEqual(4.5)
+  }
+})
+
 // Spec §7.2: a floor's zero free count on the facade dims to stone at .65
 // (src/explorer/explorer.css), 3.36:1 on onyx. The count is never under
 // 24 px, so the large-text floor of 3:1 is the one that applies; the

@@ -208,3 +208,10 @@ Corrections to the spec (§5.6.2):
 - **The lit floor has the mockup's fill,** `rgba(255, 214, 120, .42)`, inside the brief's 2 px brass edge. The brief's brass at .22 hardly shows on the dark balconies, in either theme.
 - **The floor rows on narrow phones.** „12 апартамента“ ran into „Вижте етажа“ up to about 331 px wide (a 390 px phone zoomed to 120 % is 325), and with a reader's text spacing from 365 to 382. Now the button takes two lines where the two do not fit, below about 344 px or with that spacing. Smoke measures the rows at 320, 360, 375 and 390 px.
 - **For Tasks 14 and 15:** the picker's crop and mask are Golden Residence's. A project's facade class has to set its own `--vbx`, `--vby`, `--vbw` and `--vbh`, for `[data-block="Б"]` and in the media queries too, and its own `mask-image` on `.fx__pic` (5.9 % and 94.1 % are Golden Residence's outer walls).
+
+## Task 12b: the apartments' list and the header
+
+- **The list's rows take two lines in windows up to 809 px wide, not 560.** Its six columns need up to 630 px in 16.5 px type, and 717 with a reader's text spacing. Beside two classic scrollbars that fits from about 805 px, so an 810 px iPad gets the table.
+- **After a jump to the list at 1440 × 900** three whole apartments and most of a fourth are on the screen on Golden Residence, and five on Многофамилна. From about 1050 px wide the filters take two rows (194 px).
+- **Многофамилна keeps room for the filters as they wrap,** in steps in `mn.css`: 194 px from 1050 px wide, 240 from 910, 331 from 637, 468 from 375, 518 from 360 and 655 from 320. A longer word in a filter, or one more pill, changes them. Smoke fails where the list is taller than its room.
+- **The wheel at the table's ends.** `index.css` sets `overscroll-behavior: contain` on everything that has `data-lenis-prevent`, so the table's box has neither. Lenis (`allowNestedScroll`) leaves the box the wheel while it can scroll, and at its ends scrolls the page. Checked with a real wheel, with and without motion, and with touch events at 390 px.

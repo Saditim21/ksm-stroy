@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from 'react'
 import StatusChip from '../components/ui/StatusChip'
 import { statusWord } from '../components/ui/status'
 import { formatArea } from '../utils/format'
+import { typeName } from '../utils/roomTypes'
 import { filterUnits, sortUnitsBy } from './filterUnits'
 
 // „По критерии“ (spec §7.8; M3 §6.2 #3; extract §4.26; the concept's
@@ -11,12 +12,17 @@ import { filterUnits, sortUnitsBy } from './filterUnits'
 // - Filters: Блок, Вид and Статус as pills (aria-pressed), Етаж, Площ and
 //   Изложение as selects; each starts at its „all“, but Блок at `block`
 //   when given: a block page's list starts on its own block (spec §7.11).
-//   Вид offers the project's types, Етаж its floors.
+//   Вид offers the project's types, in words („Двустаен“), Етаж its floors.
 // - The table: Имот, Етаж, Вид, Обща площ, Изложение and Статус; Имот, Етаж
-//   and Обща площ sort (aria-sort), a second click turning the order; Етаж
-//   and Изложение hide on a phone (explorer.css). Rows are in the tab order,
-//   named by their unit first; a click, Enter or Space opens the unit
-//   (onUnit, with its label, ruling F10). Sold rows are dimmed.
+//   and Обща площ sort (aria-sort), a second click turning the order. Rows
+//   are in the tab order, named by their unit first; a click, Enter or Space
+//   opens the unit (onUnit, with its label, ruling F10). Sold rows are
+//   dimmed.
+// - It scrolls in a box of its own, and at the box's ends the page scrolls
+//   on: no data-lenis-prevent, which would keep the wheel there.
+// - On a phone each row takes two lines (explorer.css), under the three sort
+//   buttons. The table's roles are its elements' own: Safari drops them
+//   where the rows are no longer laid out as a table's.
 // - An empty list says so. Where the project has a word on its exposures
 //   (Golden Residence's), the footnote explains the sold rows and the
 //   exposures; Многофамилна's list has none, its section's lead saying the
@@ -54,7 +60,7 @@ function Pills({ label, options, value, onChange }) {
 function Select({ label, options, value, onChange }) {
   const id = useId()
   return (
-    <div className="lv__f">
+    <div className="lv__f lv__f--sel">
       <label htmlFor={id}>{label}</label>
       <select className="lv__sel" id={id} value={value ?? ''} onChange={(event) => onChange(event.target.value || ALL)}>
         {options.map(([option, words]) => (
@@ -69,10 +75,10 @@ function Select({ label, options, value, onChange }) {
 
 // A sortable column's head: its button turns the order, and the head says
 // how the table is sorted by it.
-function SortHead({ by, label, sort, onSort, className }) {
+function SortHead({ by, label, sort, onSort }) {
   const on = sort.key === by
   return (
-    <th scope="col" className={className} aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+    <th scope="col" role="columnheader" className="c-sort" aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
       <button type="button" data-dir={on ? sort.dir : undefined} onClick={() => onSort(by)}>
         {label}
       </button>
@@ -80,10 +86,11 @@ function SortHead({ by, label, sort, onSort, className }) {
   )
 }
 
-// The project's Вид and Етаж options, each with its „all“ first.
+// The project's Вид and Етаж options, each with its „all“ first; a type's
+// value is the sheet's, which filterUnits compares.
 function optionsOf({ types, floors: { min, max } }) {
   return {
-    types: [[ALL, 'Всички'], ...types.map((type) => [type, type])],
+    types: [[ALL, 'Всички'], ...types.map((type) => [type, typeName(type)])],
     floors: [['', 'Всички'], ...Array.from({ length: max - min + 1 }, (_, i) => [String(min + i), `етаж ${min + i}`])],
   }
 }
@@ -116,41 +123,42 @@ export default function UnitList({ project, model, block = ALL, onUnit }) {
           <b>{model ? rows.length : '—'}</b> от {project.total} · {free ?? '—'} {statusWord('available', free)}
         </p>
       </div>
-      <div className="lv__table" data-lenis-prevent="">
-        <table className="utable">
-          <thead>
-            <tr>
+      <div className="lv__table">
+        <table className="utable" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
               <SortHead by="id" label="Имот" sort={sort} onSort={sortBy} />
-              <SortHead by="floor" label="Етаж" sort={sort} onSort={sortBy} className="c-floor" />
-              <th scope="col">Вид</th>
+              <SortHead by="floor" label="Етаж" sort={sort} onSort={sortBy} />
+              <th scope="col" role="columnheader">Вид</th>
               <SortHead by="total" label="Обща площ" sort={sort} onSort={sortBy} />
-              <th scope="col" className="c-expo">Изложение</th>
-              <th scope="col">Статус</th>
+              <th scope="col" role="columnheader">Изложение</th>
+              <th scope="col" role="columnheader">Статус</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {rows.map((unit) => (
               <tr
                 key={unit.id}
+                role="row"
                 className={unit.status === 'sold' ? 'row is-sold' : 'row'}
                 data-status={unit.status}
                 tabIndex={0}
                 onClick={() => onUnit(unit.label)}
                 onKeyDown={rowKeys(unit)}
               >
-                <td className="uid">{unit.label}</td>
-                <td className="c-floor">{unit.floor}</td>
-                <td>{unit.type}</td>
-                <td>{formatArea(unit.totalArea)}</td>
-                <td className="c-expo">{unit.exposure || '—'}</td>
-                <td className="cst">
+                <td className="uid" role="cell">{unit.label}</td>
+                <td className="c-floor" role="cell">{unit.floor}</td>
+                <td className="c-type" role="cell">{typeName(unit.type)}</td>
+                <td className="c-area" role="cell">{formatArea(unit.totalArea)}</td>
+                <td className={unit.exposure ? 'c-expo' : 'c-expo is-none'} role="cell">{unit.exposure || '—'}</td>
+                <td className="cst" role="cell">
                   <StatusChip status={unit.status} text={unit.statusText} />
                 </td>
               </tr>
             ))}
             {model && rows.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="lv__empty">
+              <tr role="row">
+                <td colSpan={6} className="lv__empty" role="cell">
                   Няма апартаменти с&nbsp;тези условия. Махнете някой филтър.
                 </td>
               </tr>

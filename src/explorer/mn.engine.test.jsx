@@ -188,7 +188,7 @@ it('list options', () => {
   render(<UnitList project={MN_PROJECT} model={MODEL} onUnit={vi.fn()} />)
   const pills = (name) => within(screen.getByRole('group', { name })).getAllByRole('button').map(text)
 
-  expect(pills('Вид')).toEqual(['Всички', '2-стаен', '3-стаен'])
+  expect(pills('Вид')).toEqual(['Всички', 'Двустаен', 'Тристаен'])
   expect([...screen.getByLabelText('Етаж').options].map(text)).toEqual(['Всички', ...[2, 3, 4, 5, 6, 7, 8, 9, 10].map((floor) => `етаж ${floor}`)])
   expect(text(document.querySelector('.lv__meta'))).toBe('144 от 144 · 16 свободни')
   expect(document.querySelector('.lv').textContent).not.toMatch(/Изложение има само/)

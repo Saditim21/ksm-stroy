@@ -173,6 +173,13 @@ it('keeps the list’s room before it loads', () => {
   expect(declaredFor(page, '.mnl .lv__table')).toMatchObject({ height: 'var(--list-table)', flex: '1 0 auto' })
 })
 
+// Client feedback 2026-12, Task 12b: the box takes what its bar leaves of that
+// room, but a fifth of a phone's screen stays outside it, where a thumb finds
+// the page.
+it('leaves a fifth of a phone’s screen free of the list’s box', () => {
+  expect(declaredFor(page, '.mnl .lv__table', [PHONE])).toEqual({ 'max-height': 'calc(var(--screen-h) * .8)' })
+})
+
 // A jump to the list, a ?view=list landing's or „По критерии“'s, leaves its
 // heading 28 px clear of the header, as Контакти's landing leaves its own
 // (src/pages/contact/ContactInquiry.jsx, CLEAR): the section has no padding

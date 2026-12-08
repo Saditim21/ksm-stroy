@@ -499,72 +499,147 @@ describe('„Визуално“ and „По критерии“ (spec §7.8; ex
   })
 })
 
+// Client feedback 2026-12, Task 12b: the list in an older reader's sizes, its
+// table the floor view's. Smoke measures it in Chrome.
 describe('the list (spec §7.8; extract §4.26)', () => {
+  // Up to where the six columns fit, with a reader's text spacing beside two
+  // classic scrollbars.
+  const TWO_LINES = '@media (max-width: 809px)'
+  const ofList = rules.filter((rule) => rule.selectors.some((selector) => /\.(lv|pills|utable)(?![a-z-])/.test(selector) && !selector.includes('.ps')))
+  const px = (value) => Number.parseFloat(value)
+
   // The concept's diptych.css:723-725: up to 1100 px the meta starts its own
   // line, on the left.
   it('sets the filters in a ruled bar, the meta at its end, and at its line’s start up to 1100 px', () => {
     expect(declaredFor('.lv').padding).toBe('0 var(--gut)')
-    expect(declaredFor('.lv__bar')).toMatchObject({ display: 'flex', 'flex-wrap': 'wrap', gap: '18px 30px', padding: '22px 0', 'border-top': '1px solid var(--hair-2)', 'border-bottom': '1px solid var(--hair-2)' })
-    expect(declaredFor('.lv__meta')).toMatchObject({ 'margin-left': 'auto', 'align-self': 'flex-end', 'white-space': 'nowrap', 'text-align': 'right' })
+    expect(declaredFor('.lv__bar')).toMatchObject({ display: 'flex', 'flex-wrap': 'wrap', 'border-top': '1px solid var(--hair-2)', 'border-bottom': '1px solid var(--hair-2)' })
+    expect(declaredFor('.lv__meta')).toMatchObject({ 'margin-left': 'auto', 'align-self': 'flex-end', 'text-align': 'right' })
     expect(declaredFor('.lv__meta', ['@media (max-width: 1100px)'])).toMatchObject({ 'margin-left': '0', 'text-align': 'left' })
     expect(declaredFor('.lv__meta b')).toMatchObject({ font: '600 30px/1 var(--serif)', color: 'var(--ivory)' })
   })
 
-  // The concept's rows are 65 px, set there by its save button (not built).
-  it('sets each row 65 px tall', () => {
-    expect(declaredFor('.lv .utable td')).toMatchObject({ height: '65px', 'padding-top': '14px', 'padding-bottom': '14px' })
+  it('sets nothing under 14 px, the words around the table 15 px or more, the controls and the table 16 or more', () => {
+    const sizes = ofList.flatMap(({ selector, declarations }) => declarations
+      .filter(({ prop, value }) => (prop === 'font-size' || prop === 'font') && value !== 'inherit')
+      .map(({ value }) => [selector, Number(/(\d+(?:\.\d+)?)px/.exec(value)?.[1])]))
+    expect(sizes.length).toBeGreaterThan(8)
+    for (const [selector, size] of sizes) expect(size, selector).toBeGreaterThanOrEqual(14)
+    for (const selector of ['.lv__f > span', '.lv__f > label', '.lv__meta', '.lv__note']) expect(px(declaredFor(selector)['font-size']), selector).toBeGreaterThanOrEqual(15)
+    // Under 16 px an iPhone zooms the page to the select that takes the focus.
+    for (const selector of ['.pills button', '.lv__sel', '.lv .utable']) expect(px(declaredFor(selector)['font-size']), selector).toBeGreaterThanOrEqual(16)
+  })
+
+  it('makes every pill, select and sort button at least 44 px each way', () => {
+    const controls = ['.pills button', '.lv__sel', '.lv .utable th button']
+    for (const selector of controls) {
+      for (const side of ['min-height', 'min-width']) expect(px(declaredFor(selector)[side]), `${selector} { ${side} }`).toBeGreaterThanOrEqual(44)
+    }
+    // And no other rule makes one smaller.
+    const limits = ofList.filter((rule) => /(button|__sel)(\[[^\]]*\])*$/.test(rule.selector)).flatMap(({ selector, declarations }) => declarations
+      .filter(({ prop }) => /^(m..-)?(height|width)$/.test(prop))
+      .map(({ value }) => [selector, value]))
+    for (const [selector, value] of limits) expect(value === '100%' ? 44 : px(value), selector).toBeGreaterThanOrEqual(44)
   })
 
   // Spec §2.1: a control's border is hair-ctl, where the concept's hair gave
   // 1.6:1. The hover leaves a pressed pill alone: it comes later in the file
   // than the pressed rule, with the same weight, and would set ivory words on
   // the ivory pill.
-  it('sets the pills 36 px tall in hair-ctl, a pressed one ivory with onyx words', () => {
-    expect(declaredFor('.pills button')).toMatchObject({ height: '36px', padding: '0 13px', border: '1px solid var(--hair-ctl)', 'font-size': '13px', 'white-space': 'nowrap' })
+  it('borders the pills in hair-ctl, a pressed one ivory with onyx words', () => {
+    expect(declaredFor('.pills')['flex-wrap']).toBe('wrap')
+    expect(declaredFor('.pills button')).toMatchObject({ border: '1px solid var(--hair-ctl)', 'white-space': 'nowrap' })
     expect(declaredFor('.pills button[aria-pressed="true"]')).toMatchObject({ 'border-color': 'var(--ivory)', background: 'var(--ivory)', color: 'var(--onyx)' })
     expect(declaredFor('.pills button:not([aria-pressed="true"]):hover', [FINE])).toMatchObject({ 'border-color': 'var(--brass)', color: 'var(--ivory)' })
     expect(rulesFor(rules, '.pills button:hover')).toEqual([])
-    expect(declaredFor('.lv__bar .pills')['flex-wrap']).toBe('nowrap')
-    expect(declaredFor('.lv__bar .pills', [PHONE])['flex-wrap']).toBe('wrap')
   })
 
-  it('sets the selects 36 px tall, 132 px wide at least, in hair-ctl with a brass chevron', () => {
-    const select = declaredFor('.lv__sel')
-    expect(select).toMatchObject({ height: '36px', 'min-width': '132px', border: '1px solid var(--hair-ctl)', appearance: 'none' })
-    expect(select.background).toMatch(/%23B8954A/)
+  // The menus are the browser's own. The arrow is borders, not a picture,
+  // whose colour could not follow the theme.
+  it('borders the selects in hair-ctl, each with an arrow in the theme’s ink', () => {
+    expect(declaredFor('.lv__sel')).toMatchObject({ border: '1px solid var(--hair-ctl)', appearance: 'none', background: 'transparent' })
+    expect(declaredFor('.lv__f--sel::after')).toMatchObject({ position: 'absolute', 'pointer-events': 'none', border: 'solid var(--ivory)' })
   })
 
-  // Spec §2.2: sizes from the screen use --screen-h: min(70vh, 720px), and
-  // 64svh on a phone.
-  it('scrolls the table in a box of the screen’s .7, at most 720 px, and .64 on a phone', () => {
-    expect(declaredFor('.lv__table')).toMatchObject({ 'max-height': 'min(calc(var(--screen-h) * .7), 720px)', overflow: 'auto', 'overscroll-behavior': 'contain' })
-    expect(declaredFor('.lv__table', [PHONE])['max-height']).toBe('calc(var(--screen-h) * .64)')
-    expect(declaredFor('.lv .utable th').background).toBe('var(--onyx)')
+  it('has the floor view’s table: its type, its weights, its head’s rule, its hover', () => {
+    for (const part of ['.utable', '.utable th', '.utable td', '.utable .uid', '.utable .st']) expect(declaredFor(`.lv ${part}`), part).toMatchObject(declaredFor(`.ps ${part}`))
+    expect(declaredFor('.lv .utable tr.row:hover', [FINE])).toEqual(declaredFor('.ps .utable tr.row.is-hot'))
   })
 
-  it('hides Етаж and Изложение on a phone', () => {
-    expect(declaredFor('.lv .utable .c-floor', [PHONE]).display).toBe('none')
-    expect(declaredFor('.lv .utable .c-expo', [PHONE]).display).toBe('none')
+  // At 4.5:1 or more: src/styles/tokens.test.js.
+  it('dims a sold row, but not its chip', () => {
+    expect(declaredFor('.utable tr.is-sold td:not(.cst)')).toEqual({ color: 'var(--ivory-3)' })
+  })
+
+  // Spec §2.2: sizes from the screen use --screen-h. A fifth of a phone's
+  // screen or more stays outside the box, where a thumb finds the page.
+  it('scrolls the table in a box of the screen’s .7, at most 720 px, and never over .8 on a phone', () => {
+    expect(declaredFor('.lv__table')).toMatchObject({ 'max-height': 'min(calc(var(--screen-h) * .7), 720px)', overflow: 'auto' })
+    const [, share] = /^calc\(var\(--screen-h\) \* (\.\d+)\)$/.exec(declaredFor('.lv__table', [PHONE])['max-height'])
+    expect(Number(share)).toBeLessThanOrEqual(0.8)
+  })
+
+  // WCAG 2.4.11. The head is 48 px high, and 93 over two-line rows, with
+  // „Подредете по“.
+  it('stops what the keyboard reaches below the head', () => {
+    expect(px(declaredFor('.lv__table')['scroll-padding-top'])).toBeGreaterThanOrEqual(48)
+    expect(px(declaredFor('.lv__table', [TWO_LINES])['scroll-padding-top'])).toBeGreaterThanOrEqual(93)
   })
 
   // The sort's indicator: a brass triangle, turned up for ascending.
   it('marks the sorted column with a brass triangle', () => {
-    expect(declaredFor('.lv .utable th button[data-dir]::after')).toMatchObject({ 'border-top': '5px solid var(--brass)' })
+    expect(declaredFor('.lv .utable th button[data-dir]::after')).toMatchObject({ 'border-top': '6px solid var(--brass)' })
     expect(declaredFor('.lv .utable th button[data-dir="asc"]::after').transform).toBe('rotate(180deg)')
   })
 
-  // Ruling C8.12, spec §11: on a small phone the cells sit closer, but the
-  // first column keeps room for the „Имот“ sort button's ring, 2 px at a
-  // 3 px offset (src/index.css, which no rule here changes), inside the
-  // table's box, which clips what passes its edge.
-  it('keeps the „Имот“ button’s ring inside the table’s box on a small phone', () => {
-    const SMALL = ['@media (max-width: 560px)']
-    expect(declaredFor('.lv .utable th', SMALL)).toMatchObject({ 'padding-left': '8px', 'padding-right': '8px' })
-    const first = Number.parseFloat(declaredFor('.lv .utable th:first-child', SMALL)['padding-left'])
-    expect(first).toBeGreaterThanOrEqual(2 + 3)
-    // The rows' first cells stay in line with their head.
-    expect(declaredFor('.lv .utable td:first-child', SMALL)['padding-left']).toBe(`${first}px`)
-    expect(rules.filter((rule) => /th\b[^,]*button/.test(rule.selector) && rule.declarations.some(({ prop }) => prop.startsWith('outline')))).toEqual([])
+  // The table's box clips what passes its edge, where the first one starts.
+  it('rings a focused sort button inside itself', () => {
+    expect(declaredFor('.lv .utable th button:focus-visible')).toEqual({ 'outline-offset': '-2px' })
+  })
+
+  // „А 501“ and its chip; then „Тристаен · 101,48 м² · етаж 5 · Изток/Юг“,
+  // each part whole.
+  it('lays a narrow list’s rows in two lines', () => {
+    const of = (part) => declaredFor(`.lv .utable ${part}`, [TWO_LINES])
+    expect(of('tr.row')).toMatchObject({ display: 'flex', 'flex-wrap': 'wrap' })
+    expect(of('.uid')).toMatchObject({ order: '0', 'font-size': '20px' })
+    expect(of('.cst')).toMatchObject({ order: '0', 'margin-left': 'auto' })
+    // The second line starts after a break; what has no order of its own
+    // takes the cells'.
+    expect(of('tr.row::after')).toEqual({ content: "''", order: '1', 'flex-basis': '100%' })
+    expect([of('td'), of('.c-floor'), of('.c-expo')].map(({ order }) => order)).toEqual(['2', '3', '4'])
+    expect(declaredFor('.utable td')['white-space']).toBe('nowrap')
+    expect(of('.c-floor::before').content).toBe("'етаж '")
+    for (const part of ['.c-area', '.c-floor', '.c-expo']) expect(of(`${part}::after`)).toMatchObject({ content: "'·' / ''", position: 'absolute' })
+  })
+
+  // They share the row, so that a reader's text spacing leaves them in it at
+  // 320 px.
+  it('keeps the sort buttons over them in one row, under „Подредете по“', () => {
+    expect(declaredFor('.lv .utable thead', [TWO_LINES])).toMatchObject({ position: 'sticky', top: '0', background: 'var(--onyx)', 'box-shadow': declaredFor('.ps .utable th')['box-shadow'] })
+    expect(declaredFor('.lv .utable thead tr::before', [TWO_LINES])).toMatchObject({ content: "'Подредете по'", 'flex-basis': '100%' })
+    expect(declaredFor('.lv .utable .c-sort', [TWO_LINES])).toEqual({ flex: '1 1 auto', 'max-width': '140px' })
+    expect(declaredFor('.lv .utable th button', [TWO_LINES])).toMatchObject({ width: '100%', padding: '0 5px' })
+  })
+
+  // A phone on its side, or a page zoomed to 200 %: stuck, they would take
+  // half the box.
+  it('lets the sort buttons scroll away with the rows on a short screen', () => {
+    const SHORT = '@media (max-width: 809px) and (max-height: 500px)'
+    expect(declaredFor('.lv .utable thead', [SHORT])).toEqual({ position: 'relative' })
+    expect(declaredFor('.lv__table', [SHORT])).toEqual({ 'scroll-padding-top': '0' })
+  })
+
+  // Out of sight, the heads with nothing to sort by and the „—“ of no
+  // exposure: still there for a screen reader, which counts a row's cells.
+  it('hides nothing at any width', () => {
+    expect(ofList.filter((rule) => valueOf(rule, 'display') === 'none' || valueOf(rule, 'visibility') === 'hidden').map((rule) => rule.selector)).toEqual([])
+    const unseen = ofList.filter((rule) => rule.declarations.some(({ prop }) => /^clip/.test(prop)))
+    expect(unseen.flatMap((rule) => [rule.selectors, rule.atRules])).toEqual([['.lv .utable th:not(.c-sort)', '.lv .utable .is-none'], [TWO_LINES]])
+  })
+
+  // It may wrap: a table's cell does not.
+  it('wraps the empty list’s line on a phone', () => {
+    expect(declaredFor('.lv .utable .lv__empty')['white-space']).toBe('normal')
   })
 })
 
@@ -578,31 +653,6 @@ it('shows the facade’s picture and rails while the focus is inside it, over th
     expect(important(selector, [], 'opacity', '1'), selector).toBe(true)
     expect(important(selector, [], 'transform', 'none'), selector).toBe(true)
   }
-})
-
-// Spec §7.8: on a phone the list's four columns read without sideways
-// scrolling. Under 390 px the cells take less room: 13 px, 5 px apart, the
-// last none at its end; the first keeps its 5 px (ruling C8.12).
-it('fits the list’s table in its box on a small phone', () => {
-  const SMALL = '@media (max-width: 389px)'
-  expect(declaredFor('.lv .utable', [SMALL])).toEqual({ 'font-size': '13px' })
-  expect(declaredFor('.lv .utable td', [SMALL])).toEqual({ 'padding-right': '5px', 'padding-left': '5px' })
-  expect(declaredFor('.lv .utable th:last-child', [SMALL])).toEqual({ 'padding-right': '0' })
-  expect(declaredFor('.lv .utable td:first-child', ['@media (max-width: 560px)'])).toEqual({ 'padding-left': '5px' })
-})
-
-// FR7 (spec §11): from 360 px the four columns fit; under it, at 320 px,
-// they scrolled 21 px past the table's box. 12 px, 3 px apart, and the
-// status chips closer, fit them with 8 px to spare (measured in Chrome).
-// The first column's 5 px (ruling C8.12) and the last's none come from the
-// wider rules, whose selectors outweigh these, so they still hold.
-it('fits the list’s table in its box from 320 px', () => {
-  const NARROW = '@media (max-width: 359px)'
-  expect(declaredFor('.lv .utable', [NARROW])).toEqual({ 'font-size': '12px' })
-  expect(declaredFor('.lv .utable td', [NARROW])).toEqual({ 'padding-right': '3px', 'padding-left': '3px' })
-  expect(declaredFor('.lv .utable th', [NARROW])).toEqual({ 'padding-right': '3px', 'padding-left': '3px' })
-  expect(declaredFor('.lv .utable .st', [NARROW])).toEqual({ gap: '6px', 'font-size': '12px' })
-  expect(rulesFor(rules, '.lv .utable td:first-child').filter((rule) => rule.atRules.includes(NARROW))).toEqual([])
 })
 
 // Spec §2.1: a control's border is hair-ctl.

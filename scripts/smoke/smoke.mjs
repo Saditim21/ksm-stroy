@@ -109,6 +109,11 @@
 //   - floor rows, the same page 320 to 390 px wide (ROW_WIDTHS), as it is and
 //     then with TEXT_SPACING: no text of a floor's row reaches the row's
 //     „Вижте етажа“;
+//   - list, „По критерии“ on the same page (?view=list), LIST_WIDTHS wide, as
+//     it is and then with TEXT_SPACING: no text past the screen's edge, the
+//     table no wider than its box, its three sort buttons in one row;
+//   - list, wheel, at 1440×900: a real wheel over the table scrolls it, and
+//     at the table's two ends the page;
 //   - deep link at 320×568 and at 390×844, as it lands and then with
 //     TEXT_SPACING: the floor view, its „Към сградата“, its block switch, its
 //     zoom and all its text within the screen's width, but for the floors'
@@ -125,8 +130,10 @@
 // Етаж 9“, and only that, and a second opens the dialog; the deep link
 // ?floor=А-9 at 1440×900, its dialog open; text spacing at 320×568
 // (its #explorer holds the H1, the address, the facts, the actions and the
-// facade's caption); and that deep link at 320×568 and at 390×844, with and
-// without text spacing. Then text spacing at 320×568 on its block page
+// facade's caption); that deep link at 320×568 and at 390×844, with and
+// without text spacing; and its list, as Golden Residence's, which as it is
+// must also fit the room the page keeps for it (src/pages/mnogofamilna/mn.css).
+// Then text spacing at 320×568 on its block page
 // (/projects/mnogofamilna-sgrada/block-a), whose #explorer holds the block's
 // facade and its rows of floors (spec §4.5, WCAG 1.4.12).
 // Then Продажби's board (M3/M4 §7.1, §12; BOARD) at 1440×900: a real mouse
@@ -314,6 +321,9 @@ const EXPLORER = {
 // The phones whose floor rows are measured: 320 px is also a 390 px phone
 // zoomed to 120 %.
 const ROW_WIDTHS = [320, 360, 375, 390]
+// Phones, the last width of the list's two-line rows, the first of its table
+// (src/explorer/explorer.css), and two wider windows.
+const LIST_WIDTHS = [320, 360, 375, 390, 809, 810, 1024, 1280]
 // From the first width the list is 660 px wide, from the second the building
 // shows whole; the third is a common laptop's.
 const LAPTOP_WIDTHS = [1100, 1250, 1280]
@@ -1517,6 +1527,65 @@ async function pickerRows(page, problems) {
   }
 }
 
+// In the page: what of the list's table and of the room kept for the list
+// (Многофамилна's) does not fit.
+function listOverflows() {
+  const table = document.querySelector('.lv__table')
+  const room = document.querySelector('.mnl__list')
+  const rows = new Set([...table.querySelectorAll('th button')].map((button) => Math.round(button.getBoundingClientRect().top)))
+  return {
+    table: table.scrollWidth - table.clientWidth,
+    sortRows: rows.size,
+    room: room ? Math.round(room.offsetHeight - Number.parseFloat(getComputedStyle(room).minHeight)) : 0,
+  }
+}
+
+// The list at phones' and wider widths, as it is and then with text spacing.
+async function listFits(page, problems) {
+  await page.waitForSelector('.lv tr.row', { timeout: 10000 })
+  for (const spacing of ['', ', with text spacing']) {
+    if (spacing) await page.addStyleTag({ content: TEXT_SPACING })
+    for (const width of LIST_WIDTHS) {
+      await page.setViewport({ ...page.viewport(), width })
+      await delay(200)
+      const { table, sortRows, room } = await page.evaluate(listOverflows)
+      if (table > 0) problems.push(`at ${width} px${spacing}, the list's table is ${table} px wider than its box`)
+      if (sortRows !== 1) problems.push(`at ${width} px${spacing}, the sort buttons take ${sortRows} rows`)
+      if (!spacing && room > 1) problems.push(`at ${width} px the list is ${room} px taller than the room kept for it`)
+      for (const text of await page.evaluate(textPastScreen, '.lv')) problems.push(`at ${width} px${spacing}, ${text} runs past the screen's edge`)
+    }
+  }
+}
+
+// The wheel over the list's table: inside it, then at its end and its start.
+async function listWheel(page, problems) {
+  await page.waitForSelector('.lv tr.row', { timeout: 10000 })
+  const turn = async (edge, deltaY) => {
+    const { x, y } = await page.evaluate((to) => {
+      const table = document.querySelector('.lv__table')
+      table.scrollTop = to === 'end' ? table.scrollHeight : 0
+      table.scrollIntoView({ block: 'center', behavior: 'instant' })
+      const { left, top, width, height } = table.getBoundingClientRect()
+      return { x: left + width / 2, y: top + height / 2 }
+    }, edge)
+    await settled(page)
+    await page.mouse.move(x, y)
+    const at = () => page.evaluate(() => ({ table: document.querySelector('.lv__table').scrollTop, page: scrollY }))
+    const before = await at()
+    await page.mouse.wheel({ deltaY })
+    await delay(300)
+    await settled(page)
+    const after = await at()
+    return { table: Math.round(after.table - before.table), page: Math.round(after.page - before.page) }
+  }
+  const inside = await turn('start', 240)
+  if (inside.table <= 0 || inside.page !== 0) problems.push(`a wheel over the table scrolls it by ${inside.table} px and the page by ${inside.page}`)
+  const down = await turn('end', 240)
+  if (down.page <= 0) problems.push(`at the table's end the wheel scrolls the page by ${down.page} px`)
+  const up = await turn('start', -240)
+  if (up.page >= 0) problems.push(`at the table's start the wheel scrolls the page by ${up.page} px`)
+}
+
 // A deep link on a phone: the floor view as it lands, then with text spacing,
 // its controls and its text within the screen.
 async function explorerStageNarrow(page, problems, explorer) {
@@ -1658,6 +1727,8 @@ const EXPLORER_STEPS = [
   { name: 'deep link', size: VIEWPORTS[0], explorer: EXPLORER, path: EXPLORER.deepLink.path, run: explorerDeepLink },
   { name: 'text spacing', size: NARROW, explorer: EXPLORER, path: EXPLORER.path, run: explorerSpaced },
   { name: 'floor rows, with and without text spacing', size: NARROW, explorer: EXPLORER, path: EXPLORER.path, run: pickerRows },
+  { name: 'list, with and without text spacing', size: NARROW, explorer: EXPLORER, path: `${EXPLORER.path}?view=list`, run: listFits },
+  { name: 'list, wheel', size: VIEWPORTS[0], explorer: EXPLORER, path: `${EXPLORER.path}?view=list`, run: listWheel },
   { name: 'deep link on a phone, with and without text spacing', size: NARROW, explorer: EXPLORER, path: EXPLORER.deepLink.path, run: explorerStageNarrow },
   { name: 'deep link on a phone, with and without text spacing', size: VIEWPORTS[1], explorer: EXPLORER, path: EXPLORER.deepLink.path, run: explorerStageNarrow },
   { name: 'desktop mouse', size: VIEWPORTS[0], explorer: MN_EXPLORER, path: MN_EXPLORER.path, run: explorerMouse },
@@ -1667,6 +1738,7 @@ const EXPLORER_STEPS = [
   { name: 'text spacing', size: NARROW, explorer: MN_EXPLORER, path: MN_EXPLORER.path, run: explorerSpaced },
   { name: 'deep link on a phone, with and without text spacing', size: NARROW, explorer: MN_EXPLORER, path: MN_EXPLORER.deepLink.path, run: explorerStageNarrow },
   { name: 'deep link on a phone, with and without text spacing', size: VIEWPORTS[1], explorer: MN_EXPLORER, path: MN_EXPLORER.deepLink.path, run: explorerStageNarrow },
+  { name: 'list, with and without text spacing', size: NARROW, explorer: MN_EXPLORER, path: `${MN_EXPLORER.path}?view=list`, run: listFits },
   { name: 'text spacing', size: NARROW, explorer: MN_EXPLORER, path: MN_EXPLORER.blockPath, run: explorerSpaced },
   { name: 'floors of Продажби, mouse', size: VIEWPORTS[0], explorer: null, path: LEDGER.path, run: ledgerMouse },
   { name: 'works book, keyboard', size: VIEWPORTS[0], explorer: null, path: BOOK.path, run: bookKeyboard },
