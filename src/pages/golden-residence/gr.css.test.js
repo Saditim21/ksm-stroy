@@ -1,7 +1,7 @@
 import { firstViewportMotionProblems, NO_PREFERENCE, rulesFor, rulesOf, valueOf } from '../../test/css'
 
 // src/pages/golden-residence/gr.css: the Golden Residence page's hero, story,
-// blocks, gallery and parking (spec §5.5, §5.8, §6.14–6.18). jsdom applies no
+// gallery and parking (spec §5.5, §5.8, §6.14–6.18). jsdom applies no
 // CSS, so these read the rules (src/test/css.js).
 
 const GR = 'src/pages/golden-residence/gr.css'
@@ -129,34 +129,6 @@ describe('the story (spec §6.15, §5.8)', () => {
   })
 })
 
-// A block in numbers' own rules (the halves, the squares and their
-// patterns, the focus fix, the hover, the phone stacking) are its
-// component's, their pins with them (src/explorer/blockGrid.css.test.js);
-// here, this page's: its squares' size, its exposures and its note.
-describe('the blocks (spec §6.16; extract §4.27)', () => {
-  it('sets each block’s squares 12 across and 8 floors down, 500 px wide at most', () => {
-    expect(declaredFor('.blk__grid')).toEqual({ 'grid-template-columns': 'repeat(12, 1fr)' })
-    expect(declaredFor('.blk__floors')).toEqual({ width: 'min(100%, 500px)' })
-    expect(declaredFor('.blk__fl')).toEqual({ 'grid-template-rows': 'repeat(8, 1fr)' })
-  })
-
-  it('sets the exposures four across in the serif, two on a small phone, and the note', () => {
-    expect(declaredFor('.blk__expo')).toMatchObject({ display: 'grid', 'grid-template-columns': 'repeat(4, auto)', gap: '10px 22px' })
-    expect(declaredFor('.blk__expo b')).toMatchObject({ display: 'block', font: '600 26px/1 var(--serif)' })
-    expect(declaredFor('.blk__expo', ['@media (max-width: 560px)'])['grid-template-columns']).toBe('repeat(2, auto)')
-    expect(declaredFor('.blk__note')).toMatchObject({ 'font-size': '13px', color: 'var(--stone)', 'max-width': '30em' })
-  })
-
-  // Ruling C8.11: before the data, block Б's exposures (BlocksSection.jsx)
-  // keep the room their rows take once the data fills them, so nothing
-  // under the blocks moves: two rows of four, four of two on a small phone,
-  // each the count's 26 px over a 13 px line at the page's 1.6 leading.
-  it('keeps the room of block Б’s exposure rows while they wait for the data', () => {
-    expect(declaredFor('.blk__expo:empty')['min-height']).toBe('calc(2 * (26px + 1.6em) + 10px)')
-    expect(declaredFor('.blk__expo:empty', ['@media (max-width: 560px)'])['min-height']).toBe('calc(4 * (26px + 1.6em) + 3 * 10px)')
-  })
-})
-
 // The gallery's own rules are its component's, a gallery of spreads
 // (src/components/gallery/spreads.css.test.js); here, how this page frames
 // its renders.
@@ -173,6 +145,12 @@ it('hides the story’s seam wherever its halves are not side by side', () => {
 })
 
 describe('the garages and parking places (spec §6.18)', () => {
+  // The size the blocks' names had (src/explorer/blockGrid.css, which this
+  // page no longer loads).
+  it('sets each half’s name in the serif', () => {
+    expect(declaredFor('.blk__name')).toEqual({ 'font-family': 'var(--serif)', 'font-size': 'clamp(52px, 5.2vw, 88px)', 'font-weight': '500', 'line-height': '.9' })
+  })
+
   it('sets each half’s cells 11 px square, 3 px apart, at most 460 px wide', () => {
     expect(declaredFor('.park__cells')).toMatchObject({ gap: '3px', 'max-width': '460px' })
     expect(declaredFor('.park__cells i')).toMatchObject({ width: '11px', height: '11px' })

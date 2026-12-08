@@ -1,5 +1,5 @@
 /* The stale-data notice (spec §9; M3/M4 spec §5.2, §5.3; StaleNotice.jsx),
-   wherever a page carries it: under the explorer's facade, in Home's teaser,
+   wherever a page carries it: over the explorer's views, in Home's teaser,
    under Контакти's subjects. Its own stylesheet, which the component brings,
    so a page without the explorer has it too (moved from explorer.css as
    Контакти took the notice, M4 Task 2). A section places it with a class

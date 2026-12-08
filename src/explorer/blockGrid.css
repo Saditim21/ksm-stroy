@@ -5,14 +5,13 @@
    (:653-676, :834-839) with the tokens of src/index.css. Hover effects need
    a fine pointer; nothing takes the focus ring away.
 
-   The component's own stylesheet, loaded with the pages that show a block in
-   numbers (Golden Residence's, Многофамилна's), and only with them: plain
-   CSS, in no Tailwind layer. How many squares a floor, how many floors and
-   how wide the grid is are each page's own (gr.css: 12 × 8, 500 px;
-   mn.css: 8 × 9, 352 px), so nothing here sets the grid's columns, its
-   floors' rows or its width. The section's padding, the seam and the split
-   are the site's (src/styles/diptych.css), the status counts'
-   src/components/ui/status.css's. */
+   The component's own stylesheet, loaded with the page that shows a block in
+   numbers (Многофамилна's), and only with it: plain CSS, in no Tailwind
+   layer. How many squares a floor, how many floors and how wide the grid is
+   are the page's own (mn.css: 8 × 9, 352 px), so nothing here sets the
+   grid's columns, its floors' rows or its width. The section's padding, the
+   seam and the split are the site's (src/styles/diptych.css), the status
+   counts' src/components/ui/status.css's. */
 
 /* Блок А against the seam, right-aligned; Блок Б after it. */
 .blk {

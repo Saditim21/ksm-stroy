@@ -1,20 +1,18 @@
 /* The Golden Residence page (spec
    docs/superpowers/specs/2026-11-14-ksmstroy-diptych-design.md §5.5, §5.8,
-   §6.14–6.18, §8.2): the hero, the story, the two blocks' size and
-   exposures, the framing of the gallery's renders and the garages and
-   parking places, ported from the concept's css/diptych.css (:417-430 and
-   :799-807 the hero, :432-451, :808-814 and :906-914 the story, :898 the
-   blocks, :693-715 and :845-848 the parking) with the tokens of
-   src/index.css, --screen-h for vh, and the
-   spec's fixes: the hero's entrance is CSS from the first paint and names no
-   view transition (ruling F8); without motion the story stays in one column
-   with its pictures inline (spec §5.8); a control's border is hair-ctl;
-   hover effects need a fine pointer; nothing takes the focus ring away, and
-   no box that holds a control clips it (spec §11). The parking legend's
-   status counts are src/components/ui/status.css's, the blocks' halves and
-   squares src/explorer/blockGrid.css's, the gallery's
+   §6.14, §6.15, §6.17, §6.18, §8.2): the hero, the story, the framing of
+   the gallery's renders and the garages and parking places, ported from the
+   concept's css/diptych.css (:417-430 and :799-807 the hero, :432-451,
+   :808-814 and :906-914 the story, :693-715 and :845-848 the parking) with
+   the tokens of src/index.css, --screen-h for vh, and the spec's fixes: the
+   hero's entrance is CSS from the first paint and names no view transition
+   (ruling F8); without motion the story stays in one column with its
+   pictures inline (spec §5.8); a control's border is hair-ctl; hover effects
+   need a fine pointer; nothing takes the focus ring away, and no box that
+   holds a control clips it (spec §11). The parking legend's status counts
+   are src/components/ui/status.css's, the gallery's
    src/components/gallery/spreads.css's, the explorer's styles
-   src/explorer/explorer.css's.
+   src/explorer/explorer.css's and its floor picker's floorPicker.css's.
 
    The page's own stylesheet (src/routes/golden-residence.jsx), after the
    site's: plain CSS, in no Tailwind layer. A section's padding, the seam,
@@ -314,41 +312,6 @@
   }
 }
 
-/* ---------- the blocks (spec §6.16; extract §4.27) ---------- */
-/* A block in numbers is its component's (src/explorer/blockGrid.css): the
-   halves, the squares and their patterns, the counts and the types. Here,
-   this page's own: its section's ground, its squares 12 across and 8 floors
-   down, 500 px wide at most, and its exposures, four across, or the note. */
-.blocks { background: var(--onyx); }
-.blk__floors { width: min(100%, 500px); }
-.blk__fl { grid-template-rows: repeat(8, 1fr); }
-.blk__grid { grid-template-columns: repeat(12, 1fr); }
-.blk__expo {
-  display: grid;
-  grid-template-columns: repeat(4, auto);
-  justify-content: start;
-  gap: 10px 22px;
-  color: var(--ivory-2);
-  font-size: 13px;
-}
-.blk__expo b {
-  display: block;
-  font: 600 26px/1 var(--serif);
-  color: var(--ivory);
-  font-variant-numeric: lining-nums;
-}
-/* Block Б's exposures before the data: their rows' room, empty (ruling
-   C8.11), so nothing under the blocks moves when the data lands. The sheets'
-   seven exposures fill two rows of four here, four rows of two on a small
-   phone; a row is the count's 26 px over a line of the 13 px text at the
-   page's 1.6 leading. */
-.blk__expo:empty { min-height: calc(2 * (26px + 1.6em) + 10px); }
-.blk__note {
-  max-width: 30em;
-  color: var(--stone);
-  font-size: 13px;
-}
-
 /* ---------- the gallery (spec §6.17; extract §4.28) ---------- */
 /* The gallery is a gallery of spreads (src/components/gallery/Spreads.jsx),
    whose stylesheet is its own (spreads.css). Here, how this page frames its
@@ -371,6 +334,14 @@
 .park__half--a {
   justify-items: end;
   text-align: right;
+}
+/* A half's name, as the blocks' names are set (src/explorer/blockGrid.css,
+   which this page does not load). */
+.blk__name {
+  font-family: var(--serif);
+  font-size: clamp(52px, 5.2vw, 88px);
+  font-weight: 500;
+  line-height: .9;
 }
 .park__big {
   display: flex;
@@ -530,8 +501,7 @@
     background: var(--brass);
   }
 
-  /* The parking: left-aligned, the second half under a brass rule (the
-     blocks' halves stack in their component's stylesheet). */
+  /* The parking: left-aligned, the second half under a brass rule. */
   .park__half,
   .park__half--a {
     justify-items: start;
@@ -551,8 +521,6 @@
 
 @media (max-width: 560px) {
   .park__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .blk__expo { grid-template-columns: repeat(2, auto); }
-  .blk__expo:empty { min-height: calc(4 * (26px + 1.6em) + 3 * 10px); }
 }
 
 /* ---------- the hero's entrance (spec §5.5) ---------- */

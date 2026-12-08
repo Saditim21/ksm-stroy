@@ -36,49 +36,89 @@
    Tailwind layer, loaded with the page that shows the explorer, so the
    dialogs' chunk (surfaces.js) and the list's (loadUnitList.js) bring no
    stylesheet of their own. The status chips are
-   src/components/ui/status.css's. */
+   src/components/ui/status.css's, the floor picker floorPicker.css's. */
 
 /* ---------- the section (extract §4.19) ---------- */
-/* Its own padding, not a .sec's; clipped across, so a panel sliding in from
-   past the page's edge never widens the page. */
+/* Its own padding, not a .sec's; clipped across, so the list's wide table
+   never widens the page. */
 .explorer {
   position: relative;
   overflow-x: clip;
-  padding: clamp(80px, calc(var(--screen-h) * .13), 140px) 0 clamp(64px, calc(var(--screen-h) * .1), 110px);
+  padding: clamp(36px, 6.7vw, 96px) 0 clamp(64px, 7.6vw, 110px);
   background: var(--onyx);
 }
-/* The hinge (src/styles/diptych.css), closer to the legend, its seam within
-   the head. */
-.hinge.explorer__head { margin-bottom: 34px; }
-.hinge.explorer__head .seam { top: 0; bottom: 0; }
-/* The head's second half: the two ways in over the lead. */
-.explorer__head > div:nth-of-type(2) {
+/* The head (client feedback 2026-12, §5.3; the mockup's .sec-head): the
+   heading beside the help line and the key to the statuses, both ending on
+   one line. */
+.explorer__head {
   display: grid;
-  gap: 18px;
-  justify-items: start;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 60px;
+  margin: 0 var(--gut) 40px;
 }
-.explorer__head .lead { font-size: 15px; }
-.explorer__legend {
-  display: flex;
-  justify-content: center;
-  margin: 0 var(--gut) 18px;
+.explorer__head .h2 { font-size: clamp(44px, 4.72vw, 68px); }
+.explorer__head .lead {
+  max-width: 560px;
+  font-size: 18px;
+  line-height: 1.55;
 }
-.explorer__legend .legend { justify-content: center; }
+.explorer__head .legend {
+  gap: 10px 22px;
+  margin-top: 16px;
+}
+.explorer__head .st { font-size: 16px; }
+/* Two by two where the four do not fit on a line. */
+@media (max-width: 520px), (min-width: 901px) and (max-width: 1130px) {
+  .explorer__head .legend {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+  }
+}
+/* The stale-data notice (staleNotice.css) in the section's measure, its phone
+   a target 44 px tall. */
+.explorer .stale {
+  margin: 0 var(--gut) 24px;
+  padding: 0;
+  font-size: 16px;
+  text-align: left;
+}
+.explorer .stale__tel {
+  display: inline-block;
+  margin: -10px 0;
+  padding: 10px 0;
+}
 
 /* ---------- the two ways in (spec §7.8; extract §4.19) ---------- */
-/* Two tabs in the serif, the selected one ivory (ViewTabs.jsx). The 1 px
-   brass-l underline lies in the selected tab's column by the tablist's
-   data-view, so the prerendered HTML has it in place; Flip moves it on a
-   switch (ExplorerSection.jsx). */
+/* Two tabs in the serif, the selected one ivory (ViewTabs.jsx), in a row of
+   their own over the views. The 1 px brass-l underline lies in the selected
+   tab's column by the tablist's data-view, so the prerendered HTML has it in
+   place; Flip moves it on a switch (ExplorerSection.jsx). */
 .toggle {
-  display: inline-grid;
+  display: grid;
   grid-template-columns: auto auto;
   column-gap: 34px;
+  width: fit-content;
+  margin: 0 var(--gut) 20px;
+}
+/* From 1000 px they share a row with the floor picker's block tabs
+   (floorPicker.css), at its end, and the list starts under them. They come
+   before the views in the page, so they float over them: a float makes the
+   block tabs' row give way, whatever a reader's text spacing does to either.
+   Over the views, which are positioned and would take their clicks. */
+@media (min-width: 1000px) {
+  .toggle {
+    position: relative;
+    z-index: 1;
+    float: right;
+    margin: 8px var(--gut) 28px;
+  }
+  .views .lv { clear: both; }
 }
 .toggle button {
   grid-row: 1;
   padding: 8px 0 12px;
-  font: 500 clamp(28px, 2.2vw, 36px)/1 var(--serif);
+  font: 500 26px/1 var(--serif);
   color: var(--stone);
   transition: color .25s;
 }
@@ -98,9 +138,6 @@
 .toggle[data-view="list"] .toggle__bar { grid-column: 2; }
 /* The views: the facade's panel and the list's, one on show. */
 .views { position: relative; }
-
-/* The stale-data notice under the facade is the component's own
-   (staleNotice.css). */
 
 /* ---------- the facade (spec §7.2; extract §4.20) ---------- */
 /* The container the root's sizes measure. */
@@ -1376,6 +1413,9 @@
   font-size: 15px;
 }
 .bp + .explorer { padding-top: clamp(56px, calc(var(--screen-h) * .09), 104px); }
+/* The seam ends with the head: past it, its 18 px would hang over the
+   explorer, whose head has none. */
+.bp.hinge:has(+ .explorer) .seam { bottom: 0; }
 
 @media (hover: hover) and (pointer: fine) {
   .toggle button:hover { color: var(--ivory); }
@@ -1408,11 +1448,21 @@
 
 /* ---------- phones: one block at a time, and the sheet (spec §7.5) ---------- */
 @media (max-width: 900px) {
-  .explorer__legend { justify-content: flex-start; }
-  .explorer__legend .legend {
-    justify-content: flex-start;
-    gap: 8px 18px;
+  .explorer__head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-bottom: 14px;
   }
+  .explorer__head .lead {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .explorer__head .legend {
+    gap: 6px 18px;
+    margin-top: 12px;
+  }
+  .explorer__head .st { font-size: 15px; }
+  .toggle { margin-bottom: 12px; }
 
   /* The crop of the block on show (FACADE.vbPhone): its pitch on the stage,
      which spans the page between the gutters. */
@@ -1704,6 +1754,7 @@
     margin-top: 0;
   }
   .bp.hinge { margin-top: 40px; }
+  .bp + .explorer { padding-top: 48px; }
   .bp__id { justify-items: start; }
 }
 

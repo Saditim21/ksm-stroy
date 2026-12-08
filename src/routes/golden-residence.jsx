@@ -4,7 +4,6 @@ import { ExplorerProvider } from '../explorer/ExplorerContext'
 import ExplorerSection from '../explorer/ExplorerSection'
 import { GR_PROJECT } from '../explorer/projects/gr'
 import grImages from '../data/images/golden-residence.json'
-import BlocksSection from '../pages/golden-residence/BlocksSection'
 import GallerySection from '../pages/golden-residence/GallerySection'
 import GrHero from '../pages/golden-residence/GrHero'
 import ParkingSection from '../pages/golden-residence/ParkingSection'
@@ -14,15 +13,16 @@ import { preloadWithDocument } from '../utils/documentPreloads'
 import { DISPLAY_FONT_PRELOADS } from '../utils/fontLinks'
 import '../pages/golden-residence/gr.css'
 
-// The Golden Residence page, /projects/golden-residence (spec §8.2): the hero,
-// where Home's half lands; the building's story; the explorer, floor by
-// floor; the two blocks; the gallery; the garages and parking places; and
-// the inquiry, which КСМ Строй takes (decision A1). The page never names the
-// agency that sells through its own landing, nor links to it. The explorer's
-// provider, Golden Residence's (GR_PROJECT), wraps every section, from the
-// hero to the inquiry: it reads a deep link to a floor or a unit (?floor=А-5,
-// ?unit=А 501) once the page has hydrated, and renders the plan stage and the
-// unit panel over the page (src/explorer/ExplorerContext.jsx).
+// The Golden Residence page, /projects/golden-residence (spec §8.2; client
+// feedback 2026-12, §5.3): the hero, where Home's half lands; the explorer,
+// floor by floor; the building's story; the gallery; the garages and parking
+// places; and the inquiry, which КСМ Строй takes (decision A1). The page
+// never names the agency that sells through its own landing, nor links to it.
+// The explorer's provider, Golden Residence's (GR_PROJECT), wraps every
+// section, from the hero to the inquiry: it reads a deep link to a floor or a
+// unit (?floor=А-5, ?unit=А 501) once the page has hydrated, and renders the
+// plan stage and the unit panel over the page
+// (src/explorer/ExplorerContext.jsx).
 
 // How the site's shell frames this page (src/shell/handle.js): under the
 // see-through header, a page of the project, with the inquiry the header's
@@ -49,9 +49,8 @@ export default function GoldenResidence() {
   return (
     <ExplorerProvider project={GR_PROJECT} routeBlock={null}>
       <GrHero />
-      <StorySection />
       <ExplorerSection />
-      <BlocksSection />
+      <StorySection />
       <GallerySection />
       <ParkingSection />
       <InquirySection page="golden-residence" />

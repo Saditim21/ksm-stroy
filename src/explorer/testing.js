@@ -7,7 +7,8 @@
 // snapshot useAvailability() returns, with each Golden Residence slot's
 // origin `origin` ('live' by default, or { 'block-a': 'built-in', … } for
 // some slots). ExplorerTestProvider renders a project's explorer, as a
-// route's page does.
+// route's page does, and RailsExplorer is the explorer of a page whose facade
+// has rails.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cwd } from 'node:process'
@@ -15,6 +16,8 @@ import { createElement } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { apartmentRows, spotRows } from '../services/sheetsCore'
 import { ExplorerProvider } from './ExplorerContext'
+import Facade from './Facade'
+import useExplorer from './useExplorer'
 
 const read = (name) => readFileSync(join(cwd(), 'scripts/smoke/fixtures/sheets', name), 'utf8')
 
@@ -67,4 +70,13 @@ export const named = (expected) => (name) => name.replace(/\s+/g, ' ').trim() ==
 export function ExplorerTestProvider({ project, routeBlock = null, path = '/', children }) {
   const page = createElement(ExplorerProvider, { project, routeBlock }, children)
   return createElement(MemoryRouter, { initialEntries: [path] }, createElement(Routes, null, createElement(Route, { path: '*', element: page })))
+}
+
+/** #explorer with the full facade, its rails, edge panels and sheet, inside
+ * an ExplorerProvider, as Многофамилна's opening has it (MnHero.jsx). */
+export function RailsExplorer() {
+  const { project, model, openFloor, railFocus, railFocused } = useExplorer()
+  return createElement('section', { id: 'explorer' }, createElement(Facade, {
+    project, model, mode: 'full', focusRail: railFocus, onOpenFloor: openFloor, onRailFocused: railFocused,
+  }))
 }

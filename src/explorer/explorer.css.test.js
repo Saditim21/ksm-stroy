@@ -452,8 +452,9 @@ describe('the apartment view', () => {
 
 describe('„Визуално“ and „По критерии“ (spec §7.8; extract §4.19)', () => {
   it('sets the tabs in the serif, stone, the selected one ivory, 34 px apart', () => {
-    expect(declaredFor('.toggle')).toMatchObject({ display: 'inline-grid', 'grid-template-columns': 'auto auto', 'column-gap': '34px' })
-    expect(declaredFor('.toggle button')).toMatchObject({ padding: '8px 0 12px', font: '500 clamp(28px, 2.2vw, 36px)/1 var(--serif)', color: 'var(--stone)' })
+    expect(declaredFor('.toggle')).toMatchObject({ display: 'grid', 'grid-template-columns': 'auto auto', 'column-gap': '34px' })
+    // 46 px tall: a touch target.
+    expect(declaredFor('.toggle button')).toMatchObject({ padding: '8px 0 12px', font: '500 26px/1 var(--serif)', color: 'var(--stone)' })
     expect(declaredFor('.toggle button[aria-selected="true"]').color).toBe('var(--ivory)')
     expect(declaredFor('.toggle button:hover', [FINE]).color).toBe('var(--ivory)')
   })
@@ -470,8 +471,12 @@ describe('„Визуално“ and „По критерии“ (spec §7.8; ex
     expect(declaredFor('.toggle [role="tab"]:nth-of-type(2)')['grid-column']).toBe('2')
   })
 
-  it('stacks the tabs over the lead in the head’s second half, 18 px apart', () => {
-    expect(declaredFor('.explorer__head > div:nth-of-type(2)')).toMatchObject({ display: 'grid', gap: '18px', 'justify-items': 'start' })
+  // Client feedback 2026-12, Task 12: one row of controls on a desktop. The
+  // views are positioned, so the tabs need a layer over them to be clicked.
+  it('floats the tabs over the views at the end of the block tabs’ row from 1000 px, the list starting under them', () => {
+    const DESKTOP = ['@media (min-width: 1000px)']
+    expect(declaredFor('.toggle', DESKTOP)).toMatchObject({ position: 'relative', 'z-index': '1', float: 'right' })
+    expect(declaredFor('.views .lv', DESKTOP).clear).toBe('both')
     expect(declaredFor('.views').position).toBe('relative')
   })
 

@@ -2,7 +2,7 @@ import { plural } from './format'
 
 // The room types' words (the concept's core.js:56-62), by the sheets' Вид,
 // singular and plural: one table for every page that counts its rooms,
-// Golden Residence's blocks (BlocksSection.jsx), Многофамилна's
+// Golden Residence's floor picker (FloorPicker.jsx), Многофамилна's blocks
 // (MnBlocks.jsx) and Продажби's rows (BuildingRows.jsx), in Golden
 // Residence's order.
 export const TYPE_WORDS = {

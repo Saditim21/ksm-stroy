@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { goOffline, mainText, renderSiteAt } from '../../tests/contracts/site'
 
@@ -28,6 +28,7 @@ describe.each([
   ['block-a', 'А'],
   ['block-b', 'Б'],
 ])('/projects/golden-residence/%s', (id, letter) => {
+  const [otherId, other] = id === 'block-a' ? ['block-b', 'Б'] : ['block-a', 'А']
   beforeEach(() => {
     renderSiteAt(`/projects/golden-residence/${id}`)
   })
@@ -58,6 +59,15 @@ describe.each([
     expect(within(mains[0]).getByRole('heading', { level: 2, name: 'Запитване за Golden Residence' })).toBeInTheDocument()
   })
 
+  // Client feedback 2026-12, Task 12: as the floor view's switch does.
+  it('links the other block to its own page', async () => {
+    await screen.findByRole('heading', { level: 1 }, { timeout: 15000 })
+    const blocks = within(document.getElementById('explorer')).getByRole('group', { name: 'Блок' })
+    expect(within(blocks).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([`/projects/golden-residence/${otherId}`])
+    expect(text(within(blocks).getByRole('link'))).toMatch(new RegExp(`^Блок ${other} `))
+    expect(text(within(blocks).getByRole('button', { pressed: true }))).toMatch(new RegExp(`^Блок ${letter} `))
+  })
+
   // Without the facts line the H1 would run into the next text („…блок
   // АИзберете“), which the routes contract's pattern rejects.
   it('names its block as the routes contract reads the page', async () => {
@@ -68,13 +78,13 @@ describe.each([
 })
 
 // Spec §7.11, ruling FR3: „По критерии“ on a block page starts on that block,
-// as its facade does: 96 of the 192, its pill pressed.
+// as its floors do: 96 of the 192, its pill pressed.
 it.each([
   ['block-a', 'А'],
   ['block-b', 'Б'],
 ])('/projects/golden-residence/%s?view=list starts the list on its own block', async (id, letter) => {
   renderSiteAt(`/projects/golden-residence/${id}?view=list`)
-  const blocks = await screen.findByRole('group', { name: 'Блок' }, { timeout: 15000 })
+  const blocks = await waitFor(() => within(document.getElementById('ex-list')).getByRole('group', { name: 'Блок' }), { timeout: 15000 })
   expect(within(blocks).getByRole('button', { name: letter })).toHaveAttribute('aria-pressed', 'true')
   expect(text(document.querySelector('.lv__meta'))).toMatch(/^96 от 192 · /)
 })

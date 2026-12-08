@@ -2,14 +2,15 @@
    .floors): a row a floor, the whole row a link at least 64 px tall. Text is
    14 px or more, the words about the apartments 16 px or more. Nothing has a
    fixed height or width, so a reader's text spacing (WCAG 1.4.12) and a 320 px
-   screen only make a row taller. The bar's parts take the statuses' patterns
-   (blockGrid.css), so blocked is not told by colour alone. */
+   screen only make a row taller, or its first column wider. The bar's parts
+   take the statuses' patterns (blockGrid.css), so blocked is not told by
+   colour alone. */
 .flr-list {
   border-top: 1.5px solid var(--ivory);
 }
 .flr {
   display: grid;
-  grid-template-columns: 124px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(124px, max-content) minmax(0, 1fr) auto;
   grid-template-areas:
     'n bar go'
     'units words go';
@@ -123,10 +124,11 @@
 }
 
 /* A phone: „Етаж 5“ with the way in beside it, its apartments under it, then
-   the bar, then the words. */
+   the bar, then the words. „12 апартамента“ always has its room: below about
+   344 px, or with a reader's text spacing, the way in takes two lines. */
 @media (max-width: 640px) {
   .flr {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(min-content, 1fr) minmax(min-content, max-content);
     grid-template-areas:
       'n go'
       'units go'
@@ -135,5 +137,8 @@
     gap: 6px 12px;
     padding: 14px 4px;
   }
-  .flr__go { justify-self: end; }
+  .flr__go {
+    line-height: 1.25;
+    white-space: normal;
+  }
 }

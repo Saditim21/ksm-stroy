@@ -1,12 +1,10 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockMatchMedia } from '../test/media'
-import { ExplorerProvider } from './ExplorerContext'
-import ExplorerSection from './ExplorerSection'
 import { loadSurfaces } from './loadSurfaces'
 import { GR_PROJECT } from './projects/gr'
-import { named, snapshotAvailability } from './testing'
+import { ExplorerTestProvider, named, RailsExplorer, snapshotAvailability } from './testing'
 
 // Ruling C8.10, at the stage itself: a floor opened from a mini plan's unit
 // (the edge panel's, FloorPanel.jsx) opens the unit panel once the plan has
@@ -17,11 +15,11 @@ import { named, snapshotAvailability } from './testing'
 // the switch is on a block's page. ExplorerContext.test.jsx calls the
 // provider's setters directly; this goes through the stage's controls.
 //
-// The real facade, edge panel and dialogs (the surfaces' chunk is in), on
-// the sheets snapshot. Motion is a stand-in that takes any call
+// The real facade with its edge panel (RailsExplorer) and dialogs (the
+// surfaces' chunk is in), on the sheets snapshot. Motion is a stand-in that takes any call
 // (useMotionNow mocked), so the unit waits for the plan's growth as it does
-// with motion; the reveals and entrances, which would load the real engine
-// where motion is allowed, are out of the way.
+// with motion; the entrances, which would load the real engine where motion
+// is allowed, are out of the way.
 
 let availability
 vi.mock('../data/availability/useAvailability', () => ({ useAvailability: () => availability }))
@@ -31,7 +29,6 @@ const anything = new Proxy(function stand() {}, {
 })
 vi.mock('../motion/useMotionNow', () => ({ default: () => () => ({ gsap: anything, ScrollTrigger: anything }) }))
 vi.mock('../motion/useMotion', () => ({ default: () => {} }))
-vi.mock('../motion/useReveals', () => ({ default: () => {} }))
 
 function Where() {
   const { pathname, search } = useLocation()
@@ -46,11 +43,10 @@ const GR = '/projects/golden-residence'
 // stage at once, the unit to follow. On the project's page, or on block А's.
 function openFromMiniPlan({ path = GR, routeBlock = null } = {}) {
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="*" element={<ExplorerProvider project={GR_PROJECT} routeBlock={routeBlock}><ExplorerSection /><Where /></ExplorerProvider>} />
-      </Routes>
-    </MemoryRouter>,
+    <ExplorerTestProvider project={GR_PROJECT} routeBlock={routeBlock} path={path}>
+      <RailsExplorer />
+      <Where />
+    </ExplorerTestProvider>,
   )
   fireEvent.pointerOver(rail('А', 5), { pointerType: 'mouse' })
   fireEvent.click(document.querySelector('.fxp--a g[data-suffix="02"] .u-hit'))

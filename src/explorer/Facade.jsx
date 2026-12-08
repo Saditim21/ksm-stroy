@@ -24,10 +24,13 @@ import './explorer.css'
 // page's facade of one block (blockFacade.jsx), whose rows show its floors;
 // only compact mode takes Home's look (fx--compact). The caption under the
 // facade is its page's (`caption(floor)`, of the hot floor or null): the
-// explorer's (ExplorerSection.jsx), Многофамилна's opening's, or Home's
+// floor picker's (FloorPicker.jsx), Многофамилна's opening's, or Home's
 // teaser's, a live region in compact mode; so each page's words stay out of
 // the code the others load. A block page sets its own words under its
 // facade, and leaves the caption out (mn-block.css).
+//
+// Picker mode, the building beside the floor list, is a component of its own
+// (PickerFacade, below): it has none of the rails, the lens and the panels.
 //
 // `project` is the building's (projects/gr.js, projects/mn.js; useExplorer.js
 // gives its shape), a prop because Home's teaser has no explorer around its
@@ -68,10 +71,6 @@ import './explorer.css'
 // are off screen, so the facade turns to that floor's block first. A rail
 // that still takes no focus leaves it on the block switch, never on the
 // page's body. onRailFocused() says it is done.
-//
-// `active` is false while the facade's panel is hidden (the list on show,
-// ExplorerSection.jsx): no floor stays hot then, so neither its edge panel
-// nor the phone's sheet, a portal at the foot of the screen, stays open.
 
 const BLOCKS = ['А', 'Б']
 // How far below the screen the facade starts to load its surfaces.
@@ -88,7 +87,88 @@ const readLens = (node) => node && Object.fromEntries(['x', 'y', 'width', 'heigh
 // A floor of the model, or its placeholder until the data reaches it.
 const floorOf = (model, facade, key) => model?.floors.get(key) ?? facade.placeholders.get(key)
 
-export default function Facade({ project, model, mode = 'full', caption, initialBlock = 'А', active = true, focusRail = null, hotState, onOpenFloor, onRailFocused }) {
+// The floor a pointer is on: the nearest element that names one.
+const keyOf = (event) => event.target.closest?.('[data-k]')?.dataset.k
+
+// A block comes on show: the stage comes back up from .4 over 0.4 s.
+const showBlock = (motion, stage) => motion?.gsap.fromTo(stage, { opacity: 0.4 }, { opacity: 1, duration: 0.4, ease: 'power2.out', clearProps: 'opacity' })
+
+// The building beside the floor list (FloorPicker.jsx; client feedback
+// 2026-12, §5.3): `block`'s floors, numbered beside it, the other block under
+// a veil. It is the pointer's alone, hidden from assistive technology and out
+// of the tab order, for the list says and opens every floor. A hovering mouse
+// makes a floor hot (`hotState`, the picker's useHotFloor()), a click or a
+// tap opens it at once, and one on the veil asks for the other block
+// (`onOtherBlock`). A floor answers from the picture's outer edge, its
+// number included, to the seam; the top floor with the sky over it, the
+// first, the lowest band, with the ground under it. The box, its crops and
+// what a narrow screen leaves out are floorPicker.css's.
+function PickerFacade({ project, block, caption, sizes, hotState, onOpenFloor, onOtherBlock }) {
+  const { map, picture, className, seam } = project.facade
+  const { imageWidth: width, imageHeight: height } = map
+  const facade = facadeOf(map)
+  const floors = facade.rails[block]
+  const { hot, setHot, scheduleClose } = hotState
+  const hotClass = (key, base) => [base, hot?.key === key && 'is-hot'].filter(Boolean).join(' ') || undefined
+
+  const stageRef = useRef(null)
+  const motionNow = useMotionNow()
+  const shown = useRef(block)
+  useLayoutEffect(() => {
+    if (shown.current === block) return
+    shown.current = block
+    showBlock(motionNow(), stageRef.current)
+  }, [block, motionNow])
+
+  const onPointerOver = (event) => {
+    const key = keyOf(event)
+    if (key && event.pointerType !== 'touch' && event.pointerType !== 'pen') setHot(key, 'mouse')
+  }
+  const onPointerLeave = (event) => {
+    if (event.pointerType === 'mouse') scheduleClose()
+  }
+  const onClick = (event) => {
+    const floor = facade.shape.get(keyOf(event))
+    if (floor) onOpenFloor(floor.block, floor.floor)
+  }
+
+  return (
+    <div className={['fx fx--picker', className].filter(Boolean).join(' ')} data-block={block} style={{ '--seam': seam.x }} aria-hidden="true">
+      <div ref={stageRef} className="fx__stage" onPointerOver={onPointerOver} onPointerLeave={onPointerLeave} onClick={onClick}>
+        <div className="fx__clip">
+          <div className="fx__frame">
+            <ResponsivePicture image={picture} alt="" sizes={sizes ?? project.facade.sizes} className="fx__pic" />
+            <svg className="fx__svg" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" focusable="false">
+              {floors.map(({ key, d, bbox }, i) => {
+                const top = i > 0 ? bbox.y : 0
+                const foot = i < floors.length - 1 ? bbox.y + bbox.h : height
+                return (
+                  <g key={key} data-k={key} className={hotClass(key)}>
+                    <rect className="fx__hit" x={block === 'А' ? -width : seam.x} y={top} width={block === 'А' ? width + seam.x : width} height={foot - top} />
+                    <path className="fx__floor" d={d} />
+                  </g>
+                )
+              })}
+            </svg>
+          </div>
+          <div className="fx__veil" data-block={block === 'А' ? 'Б' : 'А'} onClick={onOtherBlock} />
+        </div>
+        {floors.map(({ key, floor, bbox }) => (
+          <span key={key} className={hotClass(key, 'fx__no')} style={{ '--cy': bbox.y + bbox.h / 2 }}>
+            {floor}
+          </span>
+        ))}
+      </div>
+      {caption ? <p className="fx__cap">{caption()}</p> : null}
+    </div>
+  )
+}
+
+export default function Facade(props) {
+  return props.mode === 'picker' ? <PickerFacade {...props} /> : <RailFacade {...props} />
+}
+
+function RailFacade({ project, model, mode = 'full', caption, initialBlock = 'А', focusRail = null, hotState, onOpenFloor, onRailFocused }) {
   // The panels and the sheet are full mode's alone; Home's look and its live
   // caption, compact mode's.
   const bare = mode !== 'full'
@@ -108,11 +188,6 @@ export default function Facade({ project, model, mode = 'full', caption, initial
   const isFloor = useCallback((key) => facade.shape.has(key), [facade])
   const own = useHotFloor({ compact: bare, isFloor })
   const { hot, lens, setHot, clearHot, scheduleClose, cancelClose, giveWay } = hotState ?? own
-
-  // Hidden, the facade lets its hot floor go.
-  useEffect(() => {
-    if (!active) clearHot()
-  }, [active, clearHot])
 
   // A rail asked to take the focus back: its block on show, in this render,
   // so the rail is on screen by the time the focus moves.
@@ -235,8 +310,6 @@ export default function Facade({ project, model, mode = 'full', caption, initial
     open(key, undefined, { fromRect: plan?.getBoundingClientRect() ?? null, opener: railRefs.current.get(key) })
   }
 
-  const keyOf = (event) => event.target.closest?.('[data-k]')?.dataset.k
-
   const onPointerDown = (event) => {
     stagePress.current = { pointer: event.pointerType || 'mouse', hot: hot?.key ?? null }
     needSurfaces()
@@ -321,13 +394,13 @@ export default function Facade({ project, model, mode = 'full', caption, initial
   }
 
   // A phone shows one block: the switch keeps the floor that was hot, in the
-  // other block, and the stage comes back up from .4 over 0.4 s.
+  // other block.
   const switchBlock = (block) => {
     if (block === phoneBlock) return
     const keep = hot ? facade.shape.get(hot.key).floor : null
     setPhoneBlock(block)
     clearHot()
-    motionNow()?.gsap.fromTo(stageRef.current, { opacity: 0.4 }, { opacity: 1, duration: 0.4, ease: 'power2.out', clearProps: 'opacity' })
+    showBlock(motionNow(), stageRef.current)
     if (keep && isPhone()) setHot(floorKey(block, keep), 'tap')
   }
 

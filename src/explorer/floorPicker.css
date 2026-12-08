@@ -1,0 +1,235 @@
+/* The floor picker (FloorPicker.jsx; client feedback 2026-12, §5.3; the
+   mockup's .blocktabs, .avail__grid and .facade): the block tabs with the
+   selected block's room types, then the building beside the floor list.
+
+   - From 1180 px the building shows both blocks, the other one veiled, with
+     its caption. Below that, the selected block's half alone, so its floors
+     stay far enough apart to number and to hit.
+   - From 1000 px, where the list keeps its 560 px, the two stand side by
+     side, and the building stays under the header while the list scrolls.
+   - Below that it is a strip over the rows, 440 px wide at most, so 257 px
+     tall: from 560 px the tabs and the room types stand beside it; on a
+     phone it takes the page's width.
+
+   Text is 14 px or more. Nothing but the building has a fixed size, so a
+   reader's text spacing (WCAG 1.4.12) only makes a tab taller. */
+.fp { margin: 0 var(--gut); }
+
+/* ---------- the block tabs ---------- */
+/* A flex box makes room for the two ways in, which float at the end of its
+   row from 1000 px (explorer.css). */
+.fp__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+  margin-bottom: 28px;
+}
+.fp__tabs {
+  display: flex;
+  border: 1.5px solid var(--ivory);
+}
+/* The name and the count share a baseline, on two lines where they do not
+   fit on one. */
+.fp__tab {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 10px;
+  min-height: 58px;
+  padding: 6px 28px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  transition: background-color .2s;
+}
+/* As wide before the data as „42 свободни“ after it: the tabs stay put. */
+.fp__tab span {
+  min-width: 92px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.fp__tab .fp__free { color: var(--status-free-ink); }
+.fp__tab[aria-pressed="true"] {
+  background: var(--ivory);
+  color: var(--onyx);
+}
+/* On the selected tab's ground, the other theme's. */
+.fp__tab[aria-pressed="true"] .fp__free { color: #9EDDB7; }
+:root[data-theme="dark"] .fp__tab[aria-pressed="true"] .fp__free { color: #17673D; }
+/* The ring lies inside the tab: outside, the next one would cover it. */
+.fp__tab:focus-visible { outline-offset: -6px; }
+.fp__tab[aria-pressed="true"]:focus-visible { outline-color: var(--onyx); }
+.fp__types {
+  color: var(--ivory-2);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.fp__types b { font-weight: 600; }
+
+/* ---------- the building and the list ---------- */
+/* From 1366 px the list has the 660 px that keep three statuses on a line. */
+.fp__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(clamp(560px, 100vw - 690px, 660px), 1.08fr);
+  align-items: start;
+  gap: clamp(28px, 3vw, 44px);
+  clear: both;
+}
+
+/* Room for a row's ring, outside it, where the row ends up at the screen's
+   edge (showRow, ExplorerDialogs.jsx). */
+.fp .flr { scroll-margin: 8px; }
+
+/* The facade's picture and crop are explorer.css's (.fx__clip, .fx__frame):
+   here the part of the map's grid the box shows, both blocks from the roof to
+   the street, and the box itself, a pale sky over the page's ground. */
+.fx.fx--picker {
+  --vbx: -8;
+  --vby: 130;
+  --vbw: 1216;
+  --vbh: 392;
+  --sky: linear-gradient(#EAF1F6, var(--onyx) 70%);
+  position: sticky;
+  top: calc(var(--bar-h) + 24px);
+  height: auto;
+  padding: 0;
+}
+:root[data-theme="dark"] .fx.fx--picker { --sky: linear-gradient(#1B2126, var(--onyx) 70%); }
+.fx--picker .fx__stage {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: auto;
+  height: auto;
+  margin: 0;
+  aspect-ratio: var(--vbw) / var(--vbh);
+  border: 1px solid var(--hair-2);
+  background: var(--sky);
+}
+/* The ground fades out at the outer walls, 71 of the picture's 1200 px from
+   its sides: past them, the numbers stand on the sky alone. */
+.fx--picker .fx__pic {
+  -webkit-mask-image: linear-gradient(90deg, transparent calc(5.9% - 12px), #000 5.9% 94.1%, transparent calc(94.1% + 12px));
+  mask-image: linear-gradient(90deg, transparent calc(5.9% - 12px), #000 5.9% 94.1%, transparent calc(94.1% + 12px));
+}
+/* A floor answers from the box's outer edge, its number included, to the
+   seam. */
+.fx__hit {
+  fill: transparent;
+  cursor: pointer;
+}
+/* The mockup's warm light: brass at .22 does not show on the dark
+   balconies. */
+.fx--picker .is-hot .fx__floor {
+  fill: rgba(255, 214, 120, .42);
+  stroke: var(--brass);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+/* The other block's half under the box's own ground, so only the building
+   pales, not the sky. */
+.fx__veil {
+  position: absolute;
+  inset: 0 0 0 calc((var(--seam) - var(--vbx)) / var(--vbw) * 100%);
+  background: var(--sky);
+  opacity: .7;
+  cursor: pointer;
+  transition: opacity .2s;
+}
+.fx__veil[data-block="А"] { inset: 0 calc(100% - (var(--seam) - var(--vbx)) / var(--vbw) * 100%) 0 0; }
+/* The numbers, each at its floor's height (--cy, on the grid), in the box's
+   outer margin. At 1180 px two stand 13 px apart: 16 px is as tall as the hot
+   one's ground can be without reaching the next digit. */
+.fx__no {
+  position: absolute;
+  top: calc((var(--cy) - var(--vby)) / var(--vbh) * 100%);
+  left: 6px;
+  width: 26px;
+  height: 16px;
+  margin-top: -8px;
+  color: var(--stone);
+  font-size: 14.5px;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 16px;
+  text-align: center;
+  pointer-events: none;
+}
+.fx--picker[data-block="Б"] .fx__no {
+  right: 6px;
+  left: auto;
+}
+.fx__no.is-hot {
+  background: color-mix(in srgb, var(--brass) 20%, transparent);
+  color: var(--ivory);
+  font-weight: 700;
+}
+.fx--picker .fx__cap {
+  position: static;
+  margin: 14px 4px 0;
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: left;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a.fp__tab:hover,
+  .fp__tab[aria-pressed="false"]:hover { background: var(--umber-2); }
+  .fx__veil:hover { opacity: .5; }
+}
+
+/* The selected block's half, cut at the seam. */
+@media (max-width: 1179px) {
+  .fx.fx--picker { --vbw: 613; }
+  .fx.fx--picker[data-block="Б"] { --vbx: 605; }
+  .fx--picker .fx__cap { display: none; }
+}
+
+/* A strip over the rows. */
+@media (max-width: 999px) {
+  .fx.fx--picker {
+    --vby: 138;
+    --vbh: 356;
+    position: relative;
+    top: auto;
+    width: 100%;
+    max-width: 440px;
+  }
+}
+@media (min-width: 560px) and (max-width: 999px) {
+  .fp {
+    display: grid;
+    grid-template-columns: minmax(230px, 1fr) minmax(0, 440px);
+    align-items: center;
+    gap: 24px 28px;
+  }
+  .fp__bar {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0;
+  }
+  .fp__tabs { flex-direction: column; }
+  .fp__grid { display: contents; }
+  .fp .flr-list { grid-column: 1 / -1; }
+}
+@media (max-width: 559px) {
+  .fp__bar {
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .fp__tabs { width: 100%; }
+  .fp__tab {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 6px 8px;
+  }
+  .fp__types { font-size: 15px; }
+  .fp__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+}

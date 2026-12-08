@@ -1,13 +1,12 @@
 import useExplorer from './useExplorer'
 
-// The facade's captions, in a module of their own, so that the Многофамилна
-// pages, which say them without the explorer's section, never load
-// ExplorerSection.jsx (M3 ruling T6d). The build keeps the explorer's shared
-// modules in one chunk whichever page imports which (scripts/client-chunks.mjs).
+// The captions of Многофамилна's facades, whose rails its opening and its
+// block pages still show. The build keeps the explorer's shared modules in
+// one chunk whichever page imports which (scripts/client-chunks.mjs).
 
 /** The facade's caption (Facade.jsx): what its rails count, and how to open
  * a floor, in a desktop's words and a phone's (explorer.css shows one).
- * Многофамилна's opening says it too, after its lights (MnHero.jsx). */
+ * Многофамилна's opening says it after its lights (MnHero.jsx). */
 export function FacadeCaption() {
   return (
     <>

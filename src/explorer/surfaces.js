@@ -6,9 +6,10 @@ import { loadFlip } from '../motion/flip'
 // stage and the unit panel), and the reading of a project's plans they draw
 // (plans.js; the plans themselves are the project's, M3 §6.4). A chunk of
 // their own, which only loadSurfaces.js imports, so none of it travels with a
-// route's first-load JS (ruling C7.7, M3 §10): the full facade loads it as it
-// nears the screen or is first touched, the explorer's provider when the
-// address opens a dialog, and Home's compact facade, which has neither
+// route's first-load JS (ruling C7.7, M3 §10): the floor picker
+// (FloorPicker.jsx, which has the dialogs alone) and the full facade load it
+// as they near the screen or are first touched, the explorer's provider when
+// the address opens a dialog, and Home's compact facade, which has neither
 // panels nor dialogs, never loads it at all.
 //
 // It also loads what the views' switch shows (ExplorerSection.jsx): the

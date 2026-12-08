@@ -51,31 +51,29 @@ it('prerenders the free counts as —', () => {
   const doc = parse(prerender())
 
   expect(textOf(doc.querySelector('#top .fact--r'))).toMatch(/^— свободни в момента$/)
-  for (const id of ['blk-a', 'blk-b']) {
-    expect([...doc.querySelectorAll(`#${id} .blk__stats .legend li`)].map(textOf)).toEqual(['— свободни', '— резервирани', '— продадени', '— блокирани'])
-  }
   expect(textOf(doc.querySelector('#park-g .park__big'))).toMatch(/^— свободни от 113$/)
   expect(textOf(doc.querySelector('#park-g summary'))).toBe('Свободните гаражи (—)')
-  expect(textOf(doc.querySelector('#explorer .lead'))).toMatch(/: — от 192\.$/)
-  expect([...doc.querySelectorAll('#explorer .legend li')].map(textOf)).toEqual(['— свободни', '— резервирани', '— продадени', '— блокирани'])
-  expect([...doc.querySelectorAll('#explorer .fx__cnt .n')].map(textOf)).toEqual(Array(16).fill('—'))
+  expect([...doc.querySelectorAll('#explorer .fp__tabs button')].map(textOf)).toEqual(['Блок А — свободни', 'Блок Б — свободни'])
+  expect(textOf(doc.querySelector('#explorer .fp__types'))).toBe('— двустайни · — тристайни · — ателиета')
+  expect([...doc.querySelectorAll('#explorer .flr__words')].map(textOf)).toEqual(Array(8).fill('— свободни'))
 })
 
-// The explorer's facade is in the HTML at rest: its rails, the picture and
-// the floors. No edge panel and no sheet: their chunk loads in the browser,
-// and only a hot floor shows them. No notice, which only the browser's data
-// can call for (spec §9).
+// The floor picker is in the HTML at rest: the building, and the floors as
+// links, which work without script. No floor view: its chunk loads in the
+// browser. No notice, which only the browser's data can call for (spec §9).
 it('prerenders the explorer at rest', () => {
   const doc = parse(prerender())
   const explorer = doc.querySelector('#explorer')
 
-  expect(explorer.querySelectorAll('.fx__floor')).toHaveLength(16)
+  expect([...explorer.querySelectorAll('a.flr')].map((row) => row.getAttribute('href')))
+    .toEqual([8, 7, 6, 5, 4, 3, 2, 1].map((floor) => `/projects/golden-residence/block-a?floor=${floor}`))
+  expect(explorer.querySelectorAll('.fx [data-k]')).toHaveLength(8)
   expect(explorer.querySelector('.fx picture img').getAttribute('loading')).toBe('lazy')
   // Its picture's whole ladder for every screen: Многофамилна's phone cap
   // (projects/mn.js) is that project's alone.
   expect([...explorer.querySelectorAll('.fx picture source')].map((source) => source.getAttribute('media'))).toEqual([null, null])
   expect(explorer.querySelector('.fx').getAttribute('data-block')).toBe('А')
-  expect(doc.querySelectorAll('.fxp, .sheet')).toHaveLength(0)
+  expect(doc.querySelectorAll('.is-hot, .fxp, .sheet, .ps')).toHaveLength(0)
   expect(explorer.textContent).not.toMatch(/Наличността не се зареди/)
 })
 
@@ -83,8 +81,8 @@ it('prerenders the explorer at rest', () => {
 // underline under it by CSS alone; the list's panel is there for the tabs
 // to name, hidden and empty, for ?view=list is read once the page has
 // hydrated (gr.hydration.test.jsx) and the list loads only then (ruling
-// C8.5). The list's „етаж 3“ thus comes after the facade's rails, whose own
-// „етаж 3“ the availability contract finds first.
+// C8.5). The list's „етаж 3“ thus comes after the floor list's „Етаж 3“,
+// which the availability contract finds first.
 it('prerenders the ways in at „Визуално“, the list’s panel hidden and empty', () => {
   const doc = parse(prerender())
   const tabs = doc.querySelector('#explorer [role="tablist"]')
@@ -95,40 +93,10 @@ it('prerenders the ways in at „Визуално“, the list’s panel hidden 
     .toEqual([['Визуално', 'true'], ['По критерии', 'false']])
   const [visual, list] = doc.querySelectorAll('#explorer [role="tabpanel"]')
   expect(visual.hasAttribute('hidden')).toBe(false)
-  expect(visual.querySelector('.fx')).not.toBeNull()
+  expect(visual.querySelector('.fp')).not.toBeNull()
   expect(list.hasAttribute('hidden')).toBe(true)
   expect(list.children).toHaveLength(0)
   expect(doc.getElementById(tabs.querySelector('[role="tab"]').getAttribute('aria-controls'))).toBe(visual)
-})
-
-// Each block's squares are in the HTML before the data, in a neutral outline
-// and named by their unit alone, so nothing moves when the statuses arrive.
-it('prerenders each block’s 96 squares before the data', () => {
-  const doc = parse(prerender())
-  for (const id of ['blk-a', 'blk-b']) {
-    const cells = doc.querySelectorAll(`#${id} .blk__grid button`)
-    expect(cells).toHaveLength(96)
-    expect([...cells].every((cell) => cell.className === 's-none')).toBe(true)
-  }
-  expect(doc.querySelector('#blk-a .blk__grid button').getAttribute('aria-label')).toBe('А 801')
-})
-
-// Ruling T8a: each grid is one tab stop, its first square until another is
-// focused. Ruling C8.11: before the data the room types read `—`, and block
-// А's note and block Б's exposures' (empty) list are in place, so nothing
-// under the blocks moves when the data lands.
-it('prerenders one tab stop per grid, and the blocks’ stats with their room kept', () => {
-  const doc = parse(prerender())
-  for (const id of ['blk-a', 'blk-b']) {
-    const cells = [...doc.querySelectorAll(`#${id} .blk__grid button`)]
-    expect(cells.filter((cell) => cell.getAttribute('tabindex') === '0')).toEqual([cells[0]])
-    expect(cells.filter((cell) => cell.getAttribute('tabindex') === '-1')).toHaveLength(95)
-    expect(textOf(doc.querySelector(`#${id} .blk__types`))).toBe('— двустайни · — тристайни · — ателиета')
-  }
-  expect(textOf(doc.querySelector('#blk-a .blk__note'))).toBe('Изложението на блок А не е попълнено в таблицата.')
-  expect(doc.querySelector('#blk-a .blk__expo')).toBeNull()
-  expect(doc.querySelector('#blk-b .blk__expo').outerHTML).toBe('<ul class="blk__expo"></ul>')
-  expect(doc.querySelector('#blk-b .blk__note')).toBeNull()
 })
 
 // What an entrance's first frame would write, kept out of the hero: an

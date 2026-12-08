@@ -3,14 +3,14 @@ import { rulesFor, rulesOf } from '../test/css'
 // src/explorer/blockGrid.css, a block in numbers (BlockGrid.jsx; Diptych spec
 // §6.16, §7.9; M3 §4.4): the halves, the squares, their statuses' patterns,
 // the counts and the types, in one stylesheet that only the pages with a
-// block in numbers load. Their pins moved here from the Golden Residence
-// page's stylesheet's, unchanged; each page keeps its own size (gr.css 12 ×
-// 8, 500 px; mn.css 8 × 9, 352 px), pinned in its own test. jsdom applies no
-// CSS, so these read the rules (src/test/css.js).
+// block in numbers load: Многофамилна's, since Golden Residence's took the
+// floor list (client feedback 2026-12). The page keeps its own size (mn.css 8
+// × 9, 352 px), pinned in its own test. jsdom applies no CSS, so these read
+// the rules (src/test/css.js).
 
 const GRID = 'src/explorer/blockGrid.css'
 const rules = rulesOf(GRID)
-const PAGES = ['src/pages/golden-residence/gr.css', 'src/pages/mnogofamilna/mn.css']
+const PAGES = ['src/pages/mnogofamilna/mn.css']
 const PHONE = '@media (max-width: 900px)'
 const FINE = '@media (hover: hover) and (pointer: fine)'
 
@@ -95,10 +95,9 @@ describe('a block in numbers (spec §6.16; extract §4.27)', () => {
 })
 
 // Spec M3 §4.4: one copy. A page's stylesheet sizes its grid and adds what
-// is its own (Golden Residence's exposures, Многофамилна's way to each
-// block's page), and copies none of the component's rules: no status
-// pattern, no focus fix, no hover, and nothing but the size on the grid,
-// its floors and their box.
+// is its own (Многофамилна's way to each block's page), and copies none of
+// the component's rules: no status pattern, no focus fix, no hover, and
+// nothing but the size on the grid, its floors and their box.
 describe('the pages’ own block rules', () => {
   const SIZE = { '.blk__grid': ['grid-template-columns'], '.blk__fl': ['grid-template-rows'], '.blk__floors': ['width'] }
   for (const page of PAGES) {

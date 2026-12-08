@@ -12,7 +12,7 @@ import { named } from './testing'
 // written with replace, so a dialog closes in the commit its parameter goes.
 // Opened as a visitor opens the page (tests/contracts/site.jsx), offline, so
 // the units come from the data built into the site. The stage's chunk is in
-// already, as on a page whose facade has come near the screen.
+// already, as on a page whose floor picker has come near the screen.
 
 // presetInquiry as it is, watched: its glide is Task 4's to pin.
 vi.mock('../components/inquiry/inquiryStore', async (importOriginal) => {
@@ -24,7 +24,7 @@ const params = () => new URLSearchParams(window.location.search)
 // The address's query as a reader sees it, decoded.
 const query = () => decodeURIComponent(window.location.search)
 const findStage = (name, options) => screen.findByRole('dialog', { name: named(name), ...options }, { timeout: 15000 })
-const rail = (block, floor) => screen.getByRole('button', { name: new RegExp(`^Блок ${block}, етаж ${floor}[:.]`) })
+const floorRow = (block, floor) => document.querySelector(`#explorer .flr[data-k="${block}-${floor}"]`)
 const rowOf = (dialog, label) => within(dialog.querySelector('tbody')).getByRole('row', { name: new RegExp(`^${label}\\b`) })
 
 // The surfaces with Golden Residence's plans, as its pages load them.
@@ -104,7 +104,7 @@ describe('?floor and ?unit on a block page', () => {
     const errors = vi.spyOn(console, 'error')
     renderSiteAt('/projects/golden-residence/block-a?floor=9')
 
-    await waitFor(() => expect(rail('А', 3).querySelector('.n')).toHaveTextContent(/^\d+$/), { timeout: 15000 })
+    await waitFor(() => expect(floorRow('А', 3).querySelector('.flr__words')).toHaveTextContent(/^(\d+|няма) /), { timeout: 15000 })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(errors).not.toHaveBeenCalled()
   }, 30000)
@@ -128,9 +128,9 @@ describe('?floor on the Golden Residence page', () => {
 
 // Spec §7.10: a URL that opens the stage on arrival first jumps the page to
 // #explorer, with no glide, so closing the stage leaves the reader at the
-// facade; with no opener to return to, the focus goes to the floor's rail.
+// floor list, the focus on the floor's row.
 describe('a deep link', () => {
-  it('jumps to #explorer, at once, before the stage opens; closing it focuses the floor’s rail', async () => {
+  it('jumps to #explorer, at once, before the stage opens; closing it focuses the floor’s row', async () => {
     const jumps = []
     const shown = () => document.querySelector('.ps') !== null
     vi.spyOn(window, 'scrollTo').mockImplementation((...args) => {
@@ -157,20 +157,20 @@ describe('a deep link', () => {
 
     fireEvent.click(within(stage).getByRole('button', { name: 'Към сградата' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(document.activeElement).toBe(rail('А', 3))
+    expect(document.activeElement).toBe(floorRow('А', 3))
   }, 30000)
 
   // Ruling C8.1, spec §11: a unit panel the address opened alone (?unit with
   // no ?floor) has no opener and no stage under it; as it closes, the focus
-  // goes to its unit's floor's rail, never to the page's body.
-  it('gives the focus to the unit’s floor’s rail as a unit panel with no stage closes', async () => {
+  // goes to its unit's floor's row, never to the page's body.
+  it('gives the focus to the unit’s floor’s row as a unit panel with no stage closes', async () => {
     renderSiteAt('/projects/golden-residence/block-a?unit=%D0%90%20301')
     await screen.findByRole('dialog', { name: 'А 301' }, { timeout: 15000 })
     expect(document.querySelector('.ps')).toBeNull()
 
     fireEvent.keyDown(document.activeElement, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(document.activeElement).toBe(rail('А', 3))
+    expect(document.activeElement).toBe(floorRow('А', 3))
   }, 30000)
 
   // Spec §1.9, §14.1: the EU line is in view on landing. The jump slides the
@@ -214,7 +214,7 @@ describe('a deep link', () => {
     // A unit the sheets do not have, and no floor: once the data is in, the
     // link opens nothing, and holds nothing.
     renderSiteAt('/projects/golden-residence/block-a?unit=А%20999')
-    await waitFor(() => expect(rail('А', 3).querySelector('.n')).toHaveTextContent(/^\d+$/), { timeout: 15000 })
+    await waitFor(() => expect(floorRow('А', 3).querySelector('.flr__words')).toHaveTextContent(/^(\d+|няма) /), { timeout: 15000 })
     expect(screen.queryByRole('dialog')).toBeNull()
     await waitFor(() => expect(held()).toBe(false))
   }, 30000)

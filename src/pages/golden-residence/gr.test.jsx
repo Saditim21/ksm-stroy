@@ -1,36 +1,18 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { goOffline, mainText, renderSiteAt } from '../../../tests/contracts/site'
 import { resetInquiry } from '../../components/inquiry/inquiryStore'
 import { mapsUrl } from '../../config/site'
-import { loadSurfaces } from '../../explorer/loadSurfaces'
-import { GR_PROJECT } from '../../explorer/projects/gr'
-import { snapshotAvailability } from '../../explorer/testing'
 import * as grModule from '../../routes/golden-residence'
 import { setLenis } from '../../utils/lenis'
 import { EXPO_IN_OUT } from '../../utils/motion'
 
-// The Golden Residence page (spec §8.2): the hero, the story, the explorer,
-// the two blocks, the gallery, the garages and parking places, and the
-// inquiry, opened as a visitor opens it (tests/contracts/site.jsx), offline,
-// so the counts come from the data built into the site. The explorer's own
-// cases are src/explorer/ExplorerSection.test.jsx's, on the sheets snapshot.
-//
-// Ruling F6: the blocks' cases see the sheets snapshot (snapshotAvailability,
-// src/explorer/testing.js) instead, as ExplorerSection.test does: their room
-// types, exposures and block А's note hold for it alone. The store still
-// loads (offline) beneath it; only what the page reads is the snapshot.
-let snapshot = null
-vi.mock('../../data/availability/useAvailability', async (importOriginal) => {
-  const actual = await importOriginal()
-  return {
-    ...actual,
-    useAvailability: function useAvailabilityOrSnapshot() {
-      const live = actual.useAvailability()
-      return snapshot ?? live
-    },
-  }
-})
+// The Golden Residence page (spec §8.2; client feedback 2026-12, §5.3): the
+// hero, the explorer, the story, the gallery, the garages and parking places,
+// and the inquiry, opened as a visitor opens it (tests/contracts/site.jsx),
+// offline, so the counts come from the data built into the site. The
+// explorer's own cases are src/explorer/FloorPicker.test.jsx's and
+// ExplorerSection.test.jsx's, on the sheets snapshot.
 
 const text = (element) => element.textContent.replace(/\s+/g, ' ').trim()
 const section = (id) => document.getElementById(id)
@@ -99,9 +81,9 @@ describe('the story (spec §6.15)', () => {
 
   // Spec §3.3: a one-letter word never ends a line; a no-break space binds
   // it to the word after it (final review F8).
-  it('binds each one-letter word to the word after it, in the story and the blocks’ lead', () => {
-    const copy = `${section('sgradata').textContent} ${section('blokove').querySelector('.hinge').textContent}`
-    for (const bound of ['е\u00a0новострояща', 'в\u00a0Google Maps', 'А\u00a0и\u00a0Б', 'входът и\u00a0градината', 'е\u00a0апартамент']) {
+  it('binds each one-letter word to the word after it, in the story and the explorer’s lead', () => {
+    const copy = `${section('sgradata').textContent} ${section('explorer').querySelector('.lead').textContent}`
+    for (const bound of ['е\u00a0новострояща', 'в\u00a0Google Maps', 'А\u00a0и\u00a0Б', 'входът и\u00a0градината', 'с\u00a0всеки', 'и\u00a0площите', 'е\u00a0от']) {
       expect(copy).toContain(bound)
     }
   })
@@ -110,8 +92,7 @@ describe('the story (spec §6.15)', () => {
   // the client's name, in any browser (text-wrap: pretty does it in Chrome
   // and Safari only, and not for a long last word on a phone): its last two
   // words are bound, and „КСМ Строй“ is.
-  it('binds the blocks’ and the parking’s leads at their ends, the client’s name whole', () => {
-    expect(section('blokove').querySelector('.hinge .lead').textContent).toMatch(/отворите\u00a0апартамента\.\s*$/)
+  it('binds the parking’s lead at its end, the client’s name whole', () => {
     expect(section('garazhi').querySelector('.hinge .lead').textContent).toMatch(/КСМ\u00a0Строй\.\s*$/)
   })
 
@@ -149,70 +130,6 @@ describe('the story (spec §6.15)', () => {
     expect(document.body.textContent).not.toMatch(/Диана/)
     expect(document.querySelectorAll('a[href*="dianahomes"]')).toHaveLength(0)
   })
-})
-
-// Spec §6.16, §8.2 #4: each block's 96 apartments as a grid of squares that
-// open the unit panel, then its counts by status, its room types, and its
-// exposures, or block А's note. On the sheets snapshot (ruling F6).
-describe('the blocks (spec §6.16)', () => {
-  beforeAll(async () => {
-    snapshot = snapshotAvailability()
-    await loadSurfaces(GR_PROJECT)
-  })
-  afterAll(() => {
-    snapshot = null
-  })
-
-  it('still names both blocks, „Блок А“ and „Блок Б“, each with its facts', () => {
-    expect(mainText()).toMatch(BLOCK_A)
-    expect(mainText()).toMatch(BLOCK_B)
-    const blocks = within(section('blokove'))
-    expect(blocks.getAllByText('96 апартамента · 8 етажа · 12 на етаж')).toHaveLength(2)
-    expect(within(section('blk-a')).getByRole('heading', { level: 3 })).toHaveTextContent(/^Блок\sА$/)
-    expect(within(section('blk-b')).getByRole('heading', { level: 3 })).toHaveTextContent(/^Блок\sБ$/)
-  })
-
-  it('draws each block’s 96 apartments as squares, the way to each block’s page gone', () => {
-    for (const [id, block] of [['blk-a', 'А'], ['blk-b', 'Б']]) {
-      const grid = within(section(id)).getByRole('group', { name: (name) => name.replace(/\s+/g, ' ') === `Апартаментите на блок ${block}` })
-      expect(within(grid).getAllByRole('button')).toHaveLength(96)
-    }
-    expect(within(section('blokove')).queryByRole('link')).toBeNull()
-    expect(section('blokove').querySelector('.blk__free')).toBeNull()
-  })
-
-  it('counts each block’s apartments by status', () => {
-    const counts = (id) => [...section(id).querySelectorAll('.blk__stats .legend > li')].map(text)
-    expect(counts('blk-a')).toEqual(['42 свободни', '6 резервирани', '48 продадени', '0 блокирани'])
-    expect(counts('blk-b')).toEqual(['27 свободни', '2 резервирани', '67 продадени', '0 блокирани'])
-  })
-
-  it('reads „56 двустайни · 32 тристайни · 8 ателиета“ in both halves', () => {
-    expect(text(section('blk-a').querySelector('.blk__types'))).toBe('56 двустайни · 32 тристайни · 8 ателиета')
-    expect(text(section('blk-b').querySelector('.blk__types'))).toBe('56 двустайни · 32 тристайни · 8 ателиета')
-  })
-
-  it('counts block Б’s exposures, the largest first', () => {
-    const exposures = [...section('blk-b').querySelectorAll('.blk__expo > li')].map(text)
-    expect(exposures).toEqual(['24 юг', '24 запад', '16 изток', '8 юг/изток', '8 север', '8 север/запад', '8 запад/юг'])
-    const counts = exposures.map((each) => Number(each.split(' ')[0]))
-    expect(counts).toEqual([...counts].sort((a, b) => b - a))
-    expect(section('blk-b').querySelector('.blk__note')).toBeNull()
-  })
-
-  it('says „Изложението на блок А не е попълнено в таблицата.“ for block А, whose sheet has none', () => {
-    expect(text(section('blk-a').querySelector('.blk__note'))).toBe('Изложението на блок А не е попълнено в таблицата.')
-    expect(section('blk-a').querySelector('.blk__expo')).toBeNull()
-  })
-
-  // Spec §6.16: a click opens the unit panel, through the address (?unit),
-  // with no stage under it.
-  it('opens a square’s unit in the unit panel', async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'А 501, Продаден' }))
-    expect(await screen.findByRole('dialog', { name: 'А 501' }, { timeout: 15000 })).toBeInTheDocument()
-    expect(new URLSearchParams(window.location.search).get('unit')).toBe('А 501')
-    expect(document.querySelector('.ps')).toBeNull()
-  }, 30000)
 })
 
 // Spec §7.10: ?view=list opens „По критерии“, read once the page has
@@ -346,9 +263,18 @@ describe('the inquiry (spec §6.12, decision A1)', () => {
 })
 
 // Spec §8.2's order.
-it('runs the hero, the story, the explorer, the blocks, the gallery, parking and the inquiry, in that order', () => {
+it('runs the hero, the explorer, the story, the gallery, parking and the inquiry, in that order', () => {
   expect([...document.querySelectorAll('main section[id]')].map(({ id }) => id))
-    .toEqual(['top', 'sgradata', 'explorer', 'blokove', 'galeriya', 'garazhi', 'kontakti'])
+    .toEqual(['top', 'explorer', 'sgradata', 'galeriya', 'garazhi', 'kontakti'])
+})
+
+// Client feedback 2026-12, ask 3: the squares confused the client, so the
+// floor list replaces them.
+it('has no grid of squares, and still names both blocks', () => {
+  expect(document.querySelectorAll('.bgrid, .blk__grid')).toHaveLength(0)
+  expect(mainText()).not.toMatch(/Два блока|квадрат/)
+  expect(mainText()).toMatch(BLOCK_A)
+  expect(mainText()).toMatch(BLOCK_B)
 })
 
 // The route module (spec §8.2): under the see-through header, a page of the

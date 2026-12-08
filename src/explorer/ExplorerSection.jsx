@@ -1,43 +1,34 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import RollingNumber from '../components/ui/RollingNumber'
-import Seam from '../components/ui/Seam'
-import StatusCount from '../components/ui/StatusCount'
-import { STATUS_ORDER } from '../components/ui/status'
+import StatusLegend from '../components/ui/StatusLegend'
 import useMotionNow from '../motion/useMotionNow'
 import useReveals from '../motion/useReveals'
-import { Dated, FacadeCaption } from './captions'
-import Facade from './Facade'
+import FloorPicker from './FloorPicker'
 import { loadSurfaces } from './loadSurfaces'
 import { loadedUnitList, loadUnitList } from './loadUnitList'
 import StaleNotice from './StaleNotice'
 import useExplorer from './useExplorer'
 import ViewTabs from './ViewTabs'
 
-// The explorer's section, #explorer (spec §7, §8.2 #3; extract §4.19): the
-// hinged head, „Изберете *апартамент*“ against the seam and, beside it, the
-// two ways in, „Визуално“ and „По критерии“ (ViewTabs), over the free
-// apartments now; the counts of the four statuses, the stale-data notice
-// where spec §9 calls for it, then the views: the facade in full mode, or the
-// list (UnitList). Every count is `—` until the data arrives (the free count
-// rolls in once, through RollingNumber), never a zero. The heading rises line
-// by line as the section comes into view (useReveals); the markup is the
-// final state.
+// The explorer's section, #explorer (spec §7, §8.2 #3; client feedback
+// 2026-12, §5.3): the head, „Изберете *етаж*“ with a line of help and the
+// key to the statuses, the stale-data notice where spec §9 calls for it, then
+// the two ways in, „Визуално“ and „По критерии“ (ViewTabs), and their views:
+// the floor picker (FloorPicker.jsx) or the list (UnitList). The heading
+// rises line by line and the copy fades in as the section comes into view
+// (useReveals); the markup is the final state.
 //
 // It sits inside the page's ExplorerProvider (ExplorerContext.jsx), whose
-// project and model it shows: the facade's floors open their plan stage in
-// place (openFloor), the list's rows their unit (openUnit), and the facade
-// takes the floor whose rail the provider asks to focus as a stage closes
-// (railFocus).
+// project and model it shows: the picker opens its floors in place
+// (openFloor), the list's rows their unit (openUnit).
 //
 // - The view is the address's ?view (useExplorerState), read once the page
 //   has hydrated: the prerendered HTML is „Визуално“'s.
-// - Both panels are in the page, the facade's first, so the list's „етаж 3“
-//   comes after the rails' own (the availability contract clicks the first).
-//   The panel not on show is hidden; the facade keeps its state there, with
-//   no floor hot.
-// - `initialBlock` is a block page's letter (spec §7.11): its facade and its
+// - Both panels are in the page, the picker's first, so the list's „етаж 3“
+//   comes after the picker's own (the availability contract clicks the
+//   first). The panel not on show is hidden, and keeps its state.
+// - `routeBlock` is a block page's letter (spec §7.11): its picker and its
 //   list start on that block. On the Golden Residence page there is none:
-//   the facade starts on А, the list on both.
+//   the picker starts on А, the list on both.
 // - The list is a lazy chunk (loadUnitList.js, ruling C8.5): it loads on the
 //   first switch to it, or on a ?view=list landing, and usually before
 //   either, as the surfaces' chunk preloads it (surfaces.js, ruling C8.6). It
@@ -58,15 +49,10 @@ import ViewTabs from './ViewTabs'
 // it has one #explorer.
 const ID = 'ex'
 
-// The facade's captions live in captions.jsx, which the Многофамилна pages
-// import without this section; they stay exported from here too.
-export { Dated, FacadeCaption }
-const caption = () => <FacadeCaption />
-
-export default function ExplorerSection({ headingLevel = 2, initialBlock }) {
+export default function ExplorerSection({ headingLevel = 2, routeBlock }) {
   const ref = useRef(null)
   useReveals(ref)
-  const { project, model, view, setView, openFloor, openUnit, railFocus, railFocused } = useExplorer()
+  const { project, model, view, setView, openUnit } = useExplorer()
   const motionNow = useMotionNow()
   const Heading = `h${headingLevel}`
 
@@ -149,53 +135,26 @@ export default function ExplorerSection({ headingLevel = 2, initialBlock }) {
 
   return (
     <section ref={ref} className="explorer" id="explorer" aria-labelledby="ex-h">
-      {/* The hinge's halves are boxes of their own, as the concept's are
-          (golden-residence.html:131-144): the lead keeps its measure inside
-          the half's padding, under the two ways in. */}
-      <div className="hinge explorer__head">
-        <div>
-          <Heading className="h2" id="ex-h" data-split="">
-            Изберете <em>апартамент</em>
-          </Heading>
-        </div>
-        <div>
-          <ViewTabs value={view} onChange={switchTo} idBase={ID} />
+      <div className="explorer__head">
+        <Heading className="h2" id="ex-h" data-split="">
+          Изберете <em>етаж</em>
+        </Heading>
+        <div data-fade="">
           <p className="lead">
-            Свободните апартаменти в&nbsp;момента, по данни от таблиците на КСМ&nbsp;Строй:{' '}
-            <b>
-              <RollingNumber value={model ? model.totals.available : null} />
-            </b>{' '}
-            от {project.total}.
+            Изберете блок, после етаж: ще видите плана на етажа с&nbsp;всеки апартамент и&nbsp;площите на стаите.
+            Наличността е&nbsp;от таблиците на КСМ&nbsp;Строй.
           </p>
+          <StatusLegend />
         </div>
-        <Seam />
       </div>
-      <div className="explorer__legend">
-        <ul className="legend" aria-label="Всички апартаменти по статус">
-          {STATUS_ORDER.map((status) => (
-            <li key={status}>
-              <StatusCount status={status} count={model ? model.totals[status] : null} />
-            </li>
-          ))}
-        </ul>
-      </div>
-      <StaleNotice project={project} className="explorer__notice" />
+      <StaleNotice project={project} />
+      <ViewTabs value={view} onChange={switchTo} idBase={ID} />
       <div className="views">
         <div id={`${ID}-visual`} role="tabpanel" aria-labelledby={`${ID}-tab-visual`} data-view="visual" hidden={view !== 'visual'}>
-          <Facade
-            project={project}
-            model={model}
-            mode="full"
-            initialBlock={initialBlock}
-            active={view === 'visual'}
-            focusRail={railFocus}
-            onOpenFloor={openFloor}
-            onRailFocused={railFocused}
-            caption={caption}
-          />
+          <FloorPicker routeBlock={routeBlock} />
         </div>
         <div id={`${ID}-list`} role="tabpanel" aria-labelledby={`${ID}-tab-list`} data-view="list" hidden={view !== 'list'}>
-          {UnitList ? <UnitList project={project} model={model} block={initialBlock} onUnit={openUnit} /> : null}
+          {UnitList ? <UnitList project={project} model={model} block={routeBlock ?? undefined} onUnit={openUnit} /> : null}
         </div>
       </div>
     </section>

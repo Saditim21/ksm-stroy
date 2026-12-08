@@ -23,13 +23,14 @@ import useExplorerState from './useExplorerState'
 //
 // - The opening's { fromRect, opener } (ruling F5) stays here, never in the
 //   address: the stage grows from fromRect, and closing gives the focus back
-//   to the opener. A floor opened from a mini plan's unit opens the unit panel
-//   once the plan has grown (820 ms, at once without motion; extract §4.23).
-//   Any other change of the floor, the block, the unit or the stage calls
-//   that unit off (ruling C8.2), so the stage's floor buttons, PageUp and
-//   PageDown and its block switch get the provider's setFloor and setBlock,
-//   and its link to the other block's page callOff: while that page loads,
-//   the unit's own navigation would cancel the link's.
+//   to the opener, or, in a floor picker, to the row of the floor it showed
+//   last (ExplorerDialogs.jsx). A floor opened from a mini plan's unit opens
+//   the unit panel once the plan has grown (820 ms, at once without motion;
+//   extract §4.23). Any other change of the floor, the block, the unit or the
+//   stage calls that unit off (ruling C8.2), so the stage's floor buttons,
+//   PageUp and PageDown and its block switch get the provider's setFloor and
+//   setBlock, and its link to the other block's page callOff: while that page
+//   loads, the unit's own navigation would cancel the link's.
 // - openUnit keeps the element that opened the unit panel, for its close:
 //   the one it is given (a block's square, BlockGrid.jsx: Safari and Firefox
 //   on a Mac do not focus a button they click), else the focused element.
@@ -63,9 +64,9 @@ import useExplorerState from './useExplorerState'
 //   restored: the page stays there and holds nothing, and the dialogs the
 //   address asks for open over it, as a floor opened in place does.
 // - The dialogs are the surfaces' chunk (surfaces.js), loaded with the
-//   project's plans when the address asks for one; the full facade has
-//   usually loaded both before, as it neared the screen. Until they are in,
-//   nothing shows.
+//   project's plans when the address asks for one; the floor picker, or the
+//   full facade, has usually loaded both before, as it neared the screen.
+//   Until they are in, nothing shows.
 
 const UNIT_AFTER_MS = 820
 

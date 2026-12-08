@@ -15,7 +15,8 @@ import { createContext, useContext } from 'react'
 // the focused one), neither of which goes into the address.
 // `railFocus` ({ block, floor } or null) is the floor whose rail the facade
 // is to focus as a stage closes, once it shows that floor's block, and
-// railFocused() says it has (Facade.jsx).
+// railFocused() says it has (Facade.jsx). In a floor picker (FloorPicker.jsx)
+// the floor's row takes the focus instead, and neither is used.
 //
 // A project (spec M3 §6.4; projects/gr.js, projects/mn.js), the one place the
 // explorer reads a building from:

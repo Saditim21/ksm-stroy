@@ -7,7 +7,7 @@
 //
 // The surfaces' chunk imports it (surfaces.js): the list's rows open their
 // units in the unit panel there, and on the Golden Residence page that chunk
-// is in by the time the tabs are (the facade loads it as it nears the
+// is in by the time the tabs are (the floor picker loads it as it nears the
 // screen), so the list is then one request.
 import { loadSurfaces } from './loadSurfaces'
 
