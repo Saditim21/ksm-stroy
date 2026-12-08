@@ -2,7 +2,7 @@
    §7.6; Diptych §5.5, §11), ported from the concept's css/404.css (:92-128
    the page and its arrival, :130-138 its phones) with the tokens of
    src/index.css, --screen-h for vh and svh, and the system's type: the
-   heading at Home's slogan size (M3/M4 §4.1). The shell, the seam and the
+   heading at --fs-slogan (M3/M4 §4.1). The shell, the seam and the
    links are the site's (src/shell, src/styles/diptych.css).
 
    The page's own stylesheet (src/routes/not-found.jsx), after the site's:

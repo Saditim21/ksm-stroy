@@ -100,8 +100,8 @@
    stays out of the doors and the crossfade: it takes the new page's look at
    once, and stays on top. The browser stacks the transition's groups as the
    view being left painted them, and puts a name only the new view has, such
-   as the arriving page's, above them all: an arriving page that runs under
-   the header (Home's hero, under the see-through bar) would cover the bar for
+   as the arriving page's, above them all: a page that lands scrolled, as a
+   link to its form does, runs under the header, and would cover the bar for
    the whole transition. */
 ::view-transition-group(site-header) { z-index: 1; }
 ::view-transition-old(site-header) { display: none; }

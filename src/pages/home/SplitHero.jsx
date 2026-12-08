@@ -51,12 +51,12 @@ const MN_NAME = `Многофамилна сграда, ж.к. Връбница-
 const MOVE_MS = 800
 const FINE_POINTER = '(hover: hover) and (pointer: fine)'
 const SIDE_BY_SIDE = 901
-const AT_THE_TOP = 8
 
 // Whether a click on the Golden Residence half makes the move (ruling F12): a
 // plain left click (a modifier opens a tab or a window), with a fine pointer
 // that hovers, the halves side by side, under the motion gate's `js`, and the
-// page at its top, where the opening fills the screen. And no reduced-motion
+// page at its very top: the next one lands there, and from a pixel further
+// down the picture would jump by that pixel. And no reduced-motion
 // preference now: the gate's class stays on <html> when the visitor switches
 // reduced motion on after the page has loaded, and the move's CSS (inside
 // no-preference, ruling F3) would then stand still for 0.8 s before the page
@@ -68,7 +68,7 @@ function makesTheMove(event) {
     && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     && window.innerWidth >= SIDE_BY_SIDE
     && document.documentElement.classList.contains('js')
-    && window.scrollY <= AT_THE_TOP
+    && window.scrollY <= 0
 }
 
 // Where the photograph's frame stands in the opening, from its left, top,
@@ -94,8 +94,10 @@ function Part({ side, children }) {
 }
 
 // One building: its photograph (in a box of its own, which grows under the
-// pointer), then its words.
-function Half({ side, name, picture, count, place, ...link }) {
+// pointer), then its words: the name, the count and its neighbourhood (`at`),
+// with a dot between the two while they share a line (home.css), and the
+// place.
+function Half({ side, name, picture, count, at, place, ...link }) {
   return (
     <Link prefetch="intent" className={`half half--${side}`} {...link}>
       <div className="half__media">
@@ -103,7 +105,13 @@ function Half({ side, name, picture, count, place, ...link }) {
       </div>
       <div className="half__info">
         <h2 className="half__name">{name}</h2>
-        <p className="half__count">{count}</p>
+        <p className="half__count">
+          <span>{count}</span>
+          <span className="half__at">
+            <span className="half__dot"> · </span>
+            {at}
+          </span>
+        </p>
         <p className="half__place">{place}</p>
         <span className="btn btn--solid half__cta">
           Изберете апартамент
@@ -181,9 +189,10 @@ export default function SplitHero() {
             <b>
               <RollingNumber value={free} /> {plural(free, 'свободен', 'свободни')}
             </b>{' '}
-            от {GR_FACTS.apartments} · {LEVSKI}
+            от {GR_FACTS.apartments}
           </>
         }
+        at={LEVSKI}
         place="ул. Ген. Климент Бояджиев, София"
       />
       <Half
@@ -197,9 +206,10 @@ export default function SplitHero() {
             <b>
               {MNOGO_DATED.free} {plural(MNOGO_DATED.free, 'свободен', 'свободни')}
             </b>{' '}
-            от {MNOGO_DATED.total} · {VRABNITSA}
+            от {MNOGO_DATED.total}
           </>
         }
+        at={VRABNITSA}
         place={`По данни към ${MNOGO_DATED.date}`}
       />
 

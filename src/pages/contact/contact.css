@@ -2,7 +2,7 @@
    §7.3; Diptych §5.5, §11), ported from the concept's css/kontakti.css
    (:104-152 the opening, :154-222 the inquiry, :224-241 the offices and the
    closing, :243-300 their phones) with the tokens of src/index.css,
-   --screen-h for vh, and the system's type: the H1 at Home's slogan size,
+   --screen-h for vh, and the system's type: the H1 at --fs-slogan,
    the cities no larger than their section's h2 (M3/M4 §4.1). The shell, the
    seam, the section's padding, the hinge, the actions and the ways are the
    site's (src/shell, src/styles/diptych.css, src/components/ui/ways.css),

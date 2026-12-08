@@ -54,8 +54,9 @@
     --serif: "KSM Display", "KSM Display Fallback Georgia", "KSM Display Fallback Times", "KSM Display Fallback Noto", serif;
     --sans: "KSM Text", "KSM Text Fallback Segoe", "KSM Text Fallback Arial", "KSM Text Fallback Roboto", sans-serif;
 
-    /* The display sizes: Home's slogan, Golden Residence's title, h2, h3, the
-       motto and the lead (phone sizes come with each component). */
+    /* The display sizes: the title of Контакти, the EU page, Многофамилна and
+       the 404, Обекти's title, h2, h3, the motto and the lead (phone sizes
+       come with each component). Home and Golden Residence size their own. */
     --fs-slogan: clamp(46px, 5.7vw, 98px);
     --fs-title: clamp(54px, 8.6vw, 148px);
     --fs-h2: clamp(40px, 4.6vw, 76px);
@@ -315,10 +316,10 @@
 
 :root {
   /* The header (src/shell/SiteHeader.jsx, spec §2.2, §4): the bar, 76 px
-     and 64 px on a phone. A page starts below it, or at the top under an
-     overlay header (root.jsx). The EU row that sat over the bar is gone (the
-     owner's call, 2026-11-19): its height is 0, and every place set below it
-     sits at the bar. 36px brings the row's place back with the row. */
+     and 64 px on a phone. Every page starts below it (root.jsx). The EU row
+     that sat over the bar is gone (the owner's call, 2026-11-19): its height
+     is 0, and every place set below it sits at the bar. 36px brings the row's
+     place back with the row. */
   --eu-h: 0px;
   --bar-h: 76px;
   --header-h: calc(var(--eu-h) + var(--bar-h));

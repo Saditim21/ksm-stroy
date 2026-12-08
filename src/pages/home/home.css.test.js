@@ -118,6 +118,14 @@ describe('the opening', () => {
     expect(declaredFor('.half__count b')).toEqual({ color: 'var(--status-free-ink)', 'font-weight': '700' })
   })
 
+  // Where the place takes a line of its own, the dot before it falls outside
+  // the count's box, which clips it: no line starts or ends on a loose dot.
+  it('drops the dot between the count and the place where the line breaks there', () => {
+    expect(declaredFor('.half__count')).toMatchObject({ display: 'flex', 'flex-wrap': 'wrap', 'column-gap': '.62em', 'clip-path': 'inset(-1em 0)' })
+    expect(declaredFor('.half__at').position).toBe('relative')
+    expect(declaredFor('.half__dot')).toMatchObject({ position: 'absolute', right: '100%', width: '.62em', 'text-align': 'center' })
+  })
+
   it('stacks on a phone, each photograph giving way on a short screen', () => {
     expect(declaredFor('.hero', [PHONE])).toMatchObject({ 'grid-template-columns': 'minmax(0, 1fr)', 'min-height': '0' })
     expect(declaredFor('.half__media', [PHONE]).height).toMatch(/^clamp\(max\(170px, 26cqw\), calc\(var\(--screen-h\) - var\(--header-h\) - \d+px\), 62cqw\)$/)
@@ -173,6 +181,12 @@ describe('the hero move', () => {
     expect(valueOf(frames[0], 'transform')).toMatch(/scale\(var\(--k\)\)$/)
     expect(declaredFor(':root.js .hero[data-moving] .half--gr .half__media', MOVE)).toMatchObject({ position: 'absolute', inset: '0', animation: 'home-open .8s var(--e-io) backwards' })
     expect(declaredFor(':root.js .hero[data-moving] .half--gr .half__zoom', MOVE)).toMatchObject({ transform: 'none', transition: 'transform .8s var(--e-io)' })
+  })
+
+  // An ended animation that still fills holds the opacity it animated, and the
+  // words would vanish at the click. The smoke run reads the fade in Chrome.
+  it('leaves the words’ opacity free once they have come in', () => {
+    expect(declaredFor(':root.js .half__info', [NO_PREFERENCE]).animation).toBe('home-info 1s var(--e-out) backwards')
   })
 
   it('fades the slogan and the words over 0.3 s, and brings the wash in', () => {

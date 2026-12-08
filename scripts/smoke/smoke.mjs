@@ -155,6 +155,10 @@
 // Home's slogan and its whole Golden Residence half, and the Golden Residence
 // page's words down to „Вижте свободните апартаменти“; and at 320×568 with
 // TEXT_SPACING no text past the screen's edge, where an opening would cut it.
+// And the move from Home into Golden Residence at 1440×900: a real click on
+// its photograph, the entrance over. FADE_AT_MS into their fade the slogan and
+// both halves' words still show, and the page that follows arrives as the
+// hero.
 // No step may log a console error or warning, or a page error.
 //
 // Visits wait for hydration and then until 4.5 s after the load event, so
@@ -181,7 +185,7 @@ import config from '../../react-router.config.js'
 import { BUILD_DIR, DEFAULT_PORT, createStaticServer } from './static-server.mjs'
 
 // The functions handed to page.evaluate() run in the page, with its globals.
-/* global document, getComputedStyle, innerHeight, innerWidth, NodeFilter, scrollY, window */
+/* global document, getComputedStyle, innerHeight, innerWidth, NodeFilter, requestAnimationFrame, scrollY, window */
 
 const ORIGIN = `http://127.0.0.1:${DEFAULT_PORT}`
 const SHOTS = path.resolve(process.env.SMOKE_SHOTS || path.join(os.tmpdir(), 'ksmstroy-smoke'))
@@ -373,6 +377,8 @@ const OPENING_SIZES = {
   sideBySide: [[1440, 900], [1366, 641], [901, 700]],
   phones: [[390, 844], [390, 664]],
 }
+// Where in their 0.3 s fade the move from Home is held, to read what shows.
+const FADE_AT_MS = 100
 // Продажби's board (M3/M4 §7.1): the Golden Residence square the mouse
 // points at, its floor's words in the caption, and the page whose unit panel
 // a click opens, the apartment's label its name.
@@ -1806,6 +1812,40 @@ async function openingFits(page, problems, { whole, onPhone }) {
   for (const text of await page.evaluate(textPastScreen, whole)) problems.push(`with text spacing, ${text} runs past the screen's edge`)
 }
 
+// In the page, at the next click: its opening's fades, held `at` ms in, and
+// the opacity each of `parts` shows there. The transitions are sought, not
+// timed, so a slow machine reads the same. A part that vanished at once, with
+// no fade, shows 0.
+function fadingAtClick(parts, at) {
+  return new Promise((resolve) => {
+    document.addEventListener('click', () => requestAnimationFrame(() => {
+      const fades = document.querySelector('.hero').getAnimations({ subtree: true }).filter(({ transitionProperty }) => transitionProperty === 'opacity')
+      for (const fade of fades) {
+        fade.pause()
+        fade.currentTime = at
+      }
+      const shown = parts.map((selector) => ({ selector, opacity: Number(getComputedStyle(document.querySelector(selector)).opacity) }))
+      for (const fade of fades) fade.play()
+      resolve(shown)
+    }), { once: true })
+  })
+}
+
+// The move from Home into Golden Residence (src/pages/home/SplitHero.jsx).
+async function heroMove(page, problems) {
+  await page.evaluate(() => Promise.all(document.querySelector('.hero').getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => {}))))
+  const photo = await page.evaluate(targetCentre, '.half--gr .half__media')
+  await page.mouse.move(photo.x, photo.y, { steps: 4 })
+  const fading = page.evaluate(fadingAtClick, ['.hero__title', '.half--gr .half__info', '.half--mn .half__info'], FADE_AT_MS)
+  await page.mouse.click(photo.x, photo.y)
+  for (const { selector, opacity } of await fading) {
+    if (opacity <= 0 || opacity >= 1) problems.push(`${FADE_AT_MS} ms into the fade ${selector} has opacity ${opacity}: it does not fade`)
+  }
+  await page.waitForFunction((pathname) => window.location.pathname === pathname, { timeout: 5000 }, EXPLORER.path)
+  const arrival = await page.waitForSelector('#top', { timeout: 5000 }).then(() => page.evaluate(() => document.querySelector('#top').closest('[data-arrive]')?.dataset.arrive))
+  if (arrival !== 'hero') problems.push(`the page arrives as „${arrival}“, not as the hero`)
+}
+
 const EXPLORER_STEPS = [
   { name: 'desktop mouse', size: VIEWPORTS[0], explorer: EXPLORER, path: EXPLORER.path, run: pickerMouse },
   { name: 'keyboard', size: VIEWPORTS[0], explorer: EXPLORER, path: EXPLORER.path, run: pickerKeyboard },
@@ -1837,6 +1877,7 @@ const EXPLORER_STEPS = [
     { name: 'opening on the first screen', size: VIEWPORTS[0], explorer: opening, path: opening.path, run: openingFits },
     { name: 'opening on the first screen, with text spacing too', size: IPHONE, explorer: opening, path: opening.path, run: openingFits },
   ]),
+  { name: 'move into Golden Residence', size: VIEWPORTS[0], explorer: null, path: '/', run: heroMove },
 ]
 
 // One step of the explorer's, in a fresh profile: its problems.

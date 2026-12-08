@@ -62,7 +62,7 @@ describe('the opening’s motion (Diptych §5.5, M3/M4 §4.2)', () => {
   })
 })
 
-// Spec §4.1: the H1 reads across the seam at Home's slogan size; no heading
+// Spec §4.1: the H1 reads across the seam at --fs-slogan; no heading
 // outsizes its section's h2, so the cities stand at the h2's own size.
 it('sets the H1 at the slogan’s size, and the cities at their section’s h2’s', () => {
   expect(declaredFor('.reach__h1')['font-size']).toBe('var(--fs-slogan)')

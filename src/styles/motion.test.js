@@ -150,8 +150,8 @@ describe('without the doors', () => {
   // The header (src/shell/SiteHeader.jsx) is a group of its own: it takes the
   // new page's look at once, and stays on top (spec §5.6). The browser stacks
   // a name only the new view has, such as the arriving page's, above the
-  // others, so an arriving page that runs under the header (Home's hero, under
-  // the see-through bar) would cover it for the whole transition.
+  // others, so a page that lands scrolled, as a link to its form does, would
+  // cover it for the whole transition.
   it('switches the header at once, on top', () => {
     expect(valueOf(only('::view-transition-old(site-header)'), 'display')).toBe('none')
     expect(valueOf(only('::view-transition-new(site-header)'), 'animation')).toBe('none')

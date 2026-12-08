@@ -2,7 +2,7 @@
    §7.5; Diptych §5.5, §11), ported from the concept's css/eu-proekt.css
    (:92-155 the page and its arrival, :157-191 its phones) with the tokens
    of src/index.css, --screen-h for vh, and the system's type: the title at
-   Home's slogan size (M3/M4 §4.1). The shell, the seam, the hinge, the
+   --fs-slogan (M3/M4 §4.1). The shell, the seam, the hinge, the
    logos' light plate and the actions are the site's (src/shell,
    src/styles/diptych.css, src/styles/shell.css).
 

@@ -208,14 +208,13 @@ function PageFrame({ arrive: arrival }) {
   )
 }
 
-// The site's shell (src/shell) around every page: the fixed header with the
-// EU row, the page, the footer, and the grain over them. The header is out of
-// the flow, so the page starts below it, or, under an overlay header (the
-// route's handle, src/shell/handle.js), at the top, its hero running under
-// the see-through header (spec §4). The shell is at least one screen tall.
+// The site's shell (src/shell) around every page: the fixed header, the page,
+// the footer, and the grain over them. The header is out of the flow, and
+// <main>'s padding starts every page below it. The shell is at least one
+// screen tall.
 //
-// The site is dark (spec §2.1), with a breath of grain over every page
-// (.grain, src/styles/shell.css).
+// The site is light, or dark where the visitor chose it (src/utils/theme.js),
+// with a breath of grain over every page (.grain, src/styles/shell.css).
 //
 // SmoothScroll runs Lenis once the motion engine has loaded, after the page
 // has (src/motion/runtime.js); until then, and without motion, the page

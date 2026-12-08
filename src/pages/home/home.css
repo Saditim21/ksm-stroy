@@ -20,10 +20,11 @@
    The first viewport moves by CSS from first paint (spec §5.5), and only
    under the motion gate (`:root.js`, src/utils/motionGate.js) inside
    @media (prefers-reduced-motion: no-preference). The markup is the final
-   state: each entrance's starting state lives in its keyframes, held by a
-   `both` fill, so reduced motion switched on mid-page leaves nothing hidden,
-   moved or covered. Every entrance waits --arrive (src/styles/motion.css):
-   .95s under the intro, .52s behind the doors, 0s otherwise. */
+   state: each entrance's starting state lives in its keyframes, held by its
+   fill (`both` or `backwards`), so reduced motion switched on mid-page
+   leaves nothing hidden, moved or covered. Every entrance waits --arrive
+   (src/styles/motion.css): .95s under the intro, .52s behind the doors, 0s
+   otherwise. */
 
 /* ---------- the seam intro (spec §5.5) ---------- */
 /* Shown only on the first page the app renders, under the gate's
@@ -181,7 +182,7 @@
   left: -5.5cqw;
   width: calc(var(--k) * 100cqw);
   height: calc(var(--k) * var(--h));
-  object-position: 62% 17%;
+  object-position: 62% 10%;
 }
 .half--mn .half__media img { object-position: 75% 0; }
 
@@ -206,10 +207,26 @@
   font-weight: 500;
   line-height: 1.1;
 }
+/* The count and its neighbourhood, a dot between them. Where the second takes
+   a line of its own, the dot falls outside the box, which clips it (by
+   clip-path: the phones narrow enough for it can be too old for
+   overflow: clip). */
 .half__count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: .62em;
+  clip-path: inset(-1em 0);
   color: var(--ivory-2);
   font-size: 17px;
   line-height: 1.5;
+}
+.half__at { position: relative; }
+.half__dot {
+  position: absolute;
+  right: 100%;
+  width: .62em;
+  text-align: center;
 }
 .half__count b {
   color: var(--status-free-ink);
@@ -847,7 +864,6 @@
     left: 0;
     width: 100%;
     height: 100%;
-    object-position: 62% 10%;
   }
   .hero__seam {
     grid-area: 3 / 1;
@@ -941,7 +957,9 @@
      --arrive + .45s. A mask clips only while its part rises: then it is
      gone, and nothing cuts a glyph (spec §3.3). Each motion of a photograph
      has a box of its own: this one the <picture>, the pointer's .half__zoom,
-     the hero move's the <img>. */
+     the hero move's the <img>. The words' fill only backwards: an ended
+     animation that still fills holds their opacity, and the hero move could
+     not fade them. */
   :root.js .half__media picture {
     animation: home-settle 1.4s var(--e-out) both;
     animation-delay: var(--arrive);
@@ -955,7 +973,7 @@
     animation-delay: calc(var(--arrive) + .25s + var(--n, 0) * .1s);
   }
   :root.js .half__info {
-    animation: home-info 1s var(--e-out) both;
+    animation: home-info 1s var(--e-out) backwards;
     animation-delay: calc(var(--arrive) + .45s + var(--n, 0) * .1s);
   }
 

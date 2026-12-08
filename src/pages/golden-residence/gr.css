@@ -65,12 +65,12 @@
   width: 100%;
   height: 100%;
 }
-/* 17 % down keeps the whole roof under the header, on a wide, low window
-   too. */
+/* 10 % down keeps the whole roof under the header in any window, however
+   wide and low. */
 .grhero__media img {
   max-width: none;
   object-fit: cover;
-  object-position: 62% 17%;
+  object-position: 62% 10%;
 }
 /* The wash: the theme's ground at the left, under the text, clear from 60 %.
    Home's hero move brings in the same one (home.css). */
@@ -82,8 +82,8 @@
   background: linear-gradient(90deg, color-mix(in srgb, var(--onyx) 97%, transparent) 0%, color-mix(in srgb, var(--onyx) 93%, transparent) 30%, color-mix(in srgb, var(--onyx) 55%, transparent) 46%, transparent 60%);
 }
 /* How far the text may run (--w): over the picture's darkest and brightest
-   pixels the small text and the title's brass hold 4.5:1 up to 34 % of the
-   hero, ivory up to 48 %, in both themes. */
+   pixels the small text holds 4.5:1 up to 34 % of the hero, and ivory up to
+   48 %, in both themes. The title's brass does with its halo (below). */
 .grhero__in {
   --w: calc(34cqw - var(--gut));
   position: relative;
@@ -113,11 +113,14 @@
   line-height: .95;
   letter-spacing: -.01em;
 }
-/* The halo is the ground's: unseen at the site's spacing, it keeps the word
-   readable where a reader's wider spacing takes it past --w. */
-.grhero__title em {
-  color: var(--brass-l);
-  text-shadow: 0 0 .05em var(--onyx), 0 0 .08em var(--onyx), 0 0 .12em var(--onyx), 0 0 .12em var(--onyx), 0 0 .3em var(--onyx), 0 0 .3em var(--onyx);
+.grhero__title em { color: var(--brass-l); }
+/* A halo of the ground round „Residence“. At the site's spacing the word ends
+   by --w, and in light the halo lifts it there from 4.4:1 to over 4.8:1 at
+   some sizes. A reader's wider spacing takes the word past --w, and the halo
+   keeps it readable there. Over the picture only: on a phone the word stands
+   on the plain ground, where the halo would show. */
+@media (min-width: 901px) {
+  .grhero__title em { text-shadow: 0 0 .05em var(--onyx), 0 0 .08em var(--onyx), 0 0 .12em var(--onyx), 0 0 .12em var(--onyx), 0 0 .3em var(--onyx), 0 0 .3em var(--onyx); }
 }
 .grhero__title .split-line { display: block; }
 .grhero__title .line-mask + .line-mask { --n: 1; }
@@ -147,8 +150,8 @@
 .fact--free .num { color: var(--status-free-ink); }
 
 /* The apartments by status: a bar, and the same in words, which carry it.
-   Three statuses take one line or two, four always two, so the words keep
-   two lines' room, before the data too. */
+   Three or four statuses take one line or two, by the width, so the words
+   keep two lines' room, before the data too. */
 .grhero__mix { margin-top: 20px; }
 .grhero__bar {
   display: flex;
@@ -220,7 +223,6 @@
   .grhero__facts { margin-top: 16px; }
   .fact .num { font-size: 44px; }
   .grhero__mix { margin-top: 14px; }
-  .grhero__actions { margin-top: 16px; }
   .grhero__actions .btn { min-height: 52px; }
 }
 
@@ -535,7 +537,6 @@
     inset: auto;
     height: clamp(max(180px, 26cqw), calc(var(--screen-h) - var(--header-h) - 510px), 78cqw);
   }
-  .grhero__media img { object-position: 62% 10%; }
   .grhero__in {
     --w: 100%;
     padding: 18px var(--gut) 32px;

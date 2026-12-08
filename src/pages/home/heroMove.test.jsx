@@ -125,7 +125,7 @@ it('takes the Многофамилна half to its page through the doors, never
 // Each of the move's other conditions, one at a time: the link as any other.
 it.each([
   ['a window narrower than 901 px', () => setWindow('innerWidth', 900)],
-  ['a page scrolled past 8 px', () => setWindow('scrollY', 9)],
+  ['a page scrolled by a pixel', () => setWindow('scrollY', 1)],
   ['no motion gate', () => html().classList.remove('js')],
   ['reduced motion switched on since the page loaded', () => { restore(); restore = mockMatchMedia({ fine: true, reduce: true }) }],
 ])('follows the link through the doors with %s', async (_, unmet) => {

@@ -82,6 +82,8 @@ const MOVING = [NO_PREFERENCE, '@media (hover: hover) and (pointer: fine) and (m
 const home = rulesOf('src/pages/home/home.css')
 const homeValue = (selector, prop, atRules = []) =>
   valueOf(rulesFor(home, selector).find((rule) => rule.atRules.join() === atRules.join() && valueOf(rule, prop) !== undefined), prop)
+// Every object-position a stylesheet gives the picture, whatever the screen.
+const framingsOf = (sheet, selector) => rulesFor(sheet, selector).map((rule) => valueOf(rule, 'object-position')).filter(Boolean)
 
 describe('the hero (client feedback 2026-12)', () => {
   it('washes the picture light under the text, with the theme’s ground', () => {
@@ -100,10 +102,18 @@ describe('the hero (client feedback 2026-12)', () => {
   it('frames the picture as Home’s half does, at the same height', () => {
     expect(declaredFor('.grhero')['min-height']).toBe('calc(max(640px, var(--screen-h)) - var(--header-h))')
     expect(homeValue('.hero', '--h')).toBe('calc(max(640px, var(--screen-h)) - var(--header-h))')
-    for (const at of [[], [PHONE]]) {
-      const framing = declaredFor('.grhero__media img', at)['object-position']
-      expect(framing, at.join()).toBe(at.length ? '62% 10%' : '62% 17%')
-      expect(homeValue('.half--gr .half__media img', 'object-position', at), at.join()).toBe(framing)
+    expect(framingsOf(rules, '.grhero__media img')).toEqual(['62% 10%'])
+    expect(framingsOf(home, '.half--gr .half__media img')).toEqual(['62% 10%'])
+  })
+
+  // The picture is 2222 × 1728, its roof's top 164 px down. It covers the
+  // opening, so a wide, low window hides the most of it: the share framed
+  // away above never reaches the roof.
+  it('keeps the whole roof under the header in any window', () => {
+    const down = parseFloat(framingsOf(rules, '.grhero__media img')[0].split(' ')[1]) / 100
+    for (const width of [901, 1440, 1920, 2560, 3440, 5120]) {
+      const drawn = width * 1728 / 2222
+      expect(down * (drawn - (640 - 76)), `${width} × 640`).toBeLessThan(drawn * 164 / 1728)
     }
   })
 
@@ -118,17 +128,28 @@ describe('the hero (client feedback 2026-12)', () => {
     expect(declaredFor('.grhero')['container-type']).toBe('inline-size')
   })
 
-  // A reader's letter spacing (WCAG 1.4.12) takes „Residence“ further right
-  // than --w: the ground's halo keeps it readable there.
-  it('holds the title’s brass word on a halo of the ground', () => {
-    expect(declaredFor('.grhero__title em')['text-shadow']).toMatch(/^(0 0 [\d.]+em var\(--onyx\)(, )?)+$/)
+  // „Residence“ ends by --w, at 4.4:1 in places, and a reader's letter spacing
+  // (WCAG 1.4.12) takes it further: the ground's halo keeps it readable over
+  // the picture. On a phone it stands on the plain ground, where a halo would
+  // show.
+  it('holds the title’s brass word on a halo of the ground, over the picture only', () => {
+    expect(declaredFor('.grhero__title em')['text-shadow']).toBeUndefined()
+    expect(declaredFor('.grhero__title em', ['@media (min-width: 901px)'])['text-shadow']).toMatch(/^(0 0 [\d.]+em var\(--onyx\)(, )?)+$/)
   })
 
-  // Three statuses take one line or two, four always two: the words keep
+  // Three or four statuses take one line or two, by the width: the words keep
   // two lines' room before the data, and after it.
   it('keeps the status words’ room, so nothing moves when the data arrives', () => {
     expect(declaredFor('.grhero__words')).toMatchObject({ 'line-height': '24px', 'min-height': '50px', 'row-gap': '2px' })
     expect(declaredFor('.grhero__bar').height).toBe('8px')
+  })
+
+  it('repeats none of the hero’s own values in a low window', () => {
+    const low = rules.filter(({ atRules }) => atRules.join() === '@media (min-width: 901px) and (max-width: 1240px) and (max-height: 780px)')
+    expect(low.length).toBeGreaterThan(0)
+    for (const { selector, declarations } of low) {
+      for (const { prop, value } of declarations) expect(value, `${selector} { ${prop} }`).not.toBe(declaredFor(selector)[prop])
+    }
   })
 
   it('sets the actions 58 px tall, in 17 px', () => {

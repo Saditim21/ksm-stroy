@@ -4,7 +4,7 @@
    gallery's photos. Ported from the concept's css/mnogofamilna.css (:98-115
    the opening, :146-169 the blocks, the list and the building, :201-233
    their phones) with the tokens of src/index.css, --screen-h for vh, and the
-   system's type: the name reads across the seam at Home's slogan size (M3
+   system's type: the name reads across the seam at --fs-slogan (M3
    §4.1). The blocks' squares and halves are a block in numbers'
    (src/explorer/blockGrid.css), sized here for this building.
 
