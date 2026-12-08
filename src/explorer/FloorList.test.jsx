@@ -195,4 +195,12 @@ describe('FloorList', () => {
     for (const pointerType of ['pen', 'touch']) fireEvent.pointerEnter(rowOf(6), { pointerType })
     expect(hotState.setHot).not.toHaveBeenCalled()
   })
+
+  it('lights nothing where a pointer’s press gives the row the focus', () => {
+    const hotState = { hot: null, setHot: vi.fn(), scheduleClose: vi.fn(), cancelClose: vi.fn() }
+    renderList({ hotState })
+    fireEvent.pointerDown(rowOf(4), { pointerType: 'touch' })
+    act(() => rowOf(4).focus())
+    expect(hotState.setHot).not.toHaveBeenCalled()
+  })
 })

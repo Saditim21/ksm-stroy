@@ -18,8 +18,9 @@ import './floorList.css'
 // With `onOpen` (the explorer's openFloor) a plain click opens the floor in
 // place, handing it the row to give the focus back to; a click with a
 // modifier is the browser's. With `hotState` (useHotFloor) a row is the hot
-// floor while a hovering pointer or the focus is on it, as FloorRows.jsx's
-// rows are, and takes the hot class while the facade's band is hot.
+// floor while a hovering mouse is on it or the keyboard's focus is (a focus
+// a tap or a click gives lights nothing, as Facade.jsx's rails), and takes
+// the hot class while the facade's band is hot.
 
 const plainClick = (event) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 
@@ -90,7 +91,9 @@ export default function FloorList({ project, model, block, onOpen = null, hotSta
             onPointerLeave={(event) => {
               if (hotState && event.pointerType === 'mouse') hotState.scheduleClose()
             }}
-            onFocus={() => hotState?.setHot(key, lastPress.current.keyboard ? 'kbd' : 'mouse')}
+            onFocus={() => {
+              if (hotState && lastPress.current.keyboard) hotState.setHot(key, 'kbd')
+            }}
             onBlur={() => hotState?.scheduleClose()}
           >
             <span className="flr__n">
