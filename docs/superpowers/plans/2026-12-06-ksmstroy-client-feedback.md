@@ -1106,6 +1106,22 @@ it('lets the page scroll on at the table’s ends')                      // the 
     - the parking cells keep their squares (spec G3 names three grids, not parking);
     - `gr-dusk` stays a gallery plate and the share image (§5.8 names neither).
 
+**Rulings of 2026-12-08** (they override everything above where they differ):
+- **Golden Residence's opening follows the approved mockup in full:** `C:/ksm-stroy/design/2026-12-06-client-feedback/1-golden-residence.html`, `shots/1-hero.png`, `css/mock.css:49-70`.
+  - The address, then the title on two lines at the left, 104 px.
+  - The two counts, the free one in the free status's ink.
+  - The status bar, with its words under it (a status with no apartments has neither a piece of the bar nor words).
+  - The buttons, 58 px tall with 17 px text.
+  - Until the data arrives the counts read `—`, and the bar and its words keep their room, so nothing moves.
+  - The roof is whole under the header: move the picture's `object-position` a little if 62 % 38 % cuts it.
+- **Home's opening has a sketch of its own:** `4-home.html` in the same folder, `shots/4-home.png`, `shots/4-home-phone.png`. It replaces "the same wash" for Home, which would cover all of Golden Residence's half.
+  - On paper, across the seam: the slogan in one row, „Създаваме пространства | за *мечтания* живот“. On phones, two lines.
+  - Under it, the two photographs, clear: no wash, no text on them.
+  - Under each, on paper: the name, the free count in green and bold, the place, and „Изберете апартамент“ as a solid button. Each half stays one link.
+  - The seam runs the opening's whole height. The whole opening fits the first screen from 901 px wide, at 1366 × 641 too.
+- **Nothing moves under the pointer on Home.** The halves no longer widen. Pointing at a half, or focusing it, grows its photograph to 1.03 and pales the other one a little; the seam, the slogan and the words stay still.
+- **The move from Home into Golden Residence stays, and lands seamlessly.** Golden Residence's photograph on Home is that page's opening picture, at its size and framing, scaled down into the half. A click scales it up over the whole opening as the words fade and the wash comes in, and the page lands on that very frame. Only where it plays today (a fine pointer, 901 px and up, motion on, at the top).
+
 ### Task 14a: Многофамилна's block Б, the right way round
 
 Added on 2026-12-08; runs right after Gate B, before Task 14. KSM's own drawings show that block Б is the mirror image of block А: Б2 and Б6 mirror А2 and А6, with the same room areas (`C:/ksm-stroy/design/2026-12-06-client-feedback/shots/mn-block-b-mirrors-a.png`). The site shows block Б's floor plan unmirrored, with block А's labels („А7“) and half-legible areas. That is wrong data, which the client asked us never to show.
