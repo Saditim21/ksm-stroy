@@ -202,6 +202,9 @@ describe('the opening', () => {
     expect(declaredFor('.half__foot')).toMatchObject({ display: 'flex', padding: '110px var(--gut) clamp(24px, calc(var(--screen-h) * .044), 48px)' })
     expect(declaredFor('.half--mn .half__foot')['justify-content']).toBe('flex-end')
     expect(declaredFor('.half__info')['max-width']).toMatch(/^calc\(38cqw - var\(--gut\) - \d+px\)$/)
+    // One column, no wider than the cap: what a reader spaces wider wraps
+    // in it rather than widen it past the seam or the opening's edge.
+    expect(declaredFor('.half__info')['grid-template-columns']).toBe('minmax(0, 1fr)')
     expect(declaredFor('.half--mn .half__info')).toMatchObject({ 'justify-items': 'end', 'text-align': 'right' })
   })
 
@@ -213,9 +216,52 @@ describe('the opening', () => {
     expect(declaredFor('.half__count')).toMatchObject({ display: 'flex', 'align-items': 'center' })
     expect(declaredFor('.half__count .num')).toMatchObject({ color: 'var(--status-free-ink)', 'font-family': 'var(--serif)', 'font-size': 'clamp(50px, 4.2vw, 68px)' })
     expect(declaredFor('.half__of')).toMatchObject({ display: 'block', 'font-size': '18px', 'font-weight': '600' })
-    expect(declaredFor('.half__place')).toMatchObject({ display: 'block', 'font-size': '16px' })
+    expect(declaredFor('.half__place')).toMatchObject({ 'font-size': '16px' })
     expect(declaredFor('.half__cta')['min-height']).toBe('52px')
     expect(declaredFor('.half__short').display).toBe('none')
+  })
+
+  // The action keeps its one line as the site sets its text, at every
+  // desktop width and wherever the seam stands: the words' column is
+  // narrowest at 901 px beside a 17 px scrollbar, and under 1000 px the
+  // action's padding and gap close up to fit it. The label is
+  // „Изберете апартамент“ at 17 px and 600 in the site's sans, as Chrome
+  // sets it; the arrow is 18 px, the border 1 px. A reader's spacing (WCAG
+  // 1.4.12) makes the label wider than the column: it wraps there, its
+  // lines centred, as a phone's buttons do (src/styles/diptych.css).
+  it('keeps the action on one line from 901 px, and wraps it in the words’ column when a reader spaces it wider', () => {
+    const LABEL_PX = 214
+    const ARROW_PX = 18
+    const cta = declaredFor('.half__cta')
+    expect(cta).toMatchObject({ 'white-space': 'normal', 'text-align': 'center', 'line-height': '1.25', padding: '8px 24px' })
+    const narrow = declaredFor('.half__cta', ['@media (min-width: 901px) and (max-width: 999px)'])
+    const [, share, room] = declaredFor('.half__info')['max-width'].match(/^calc\((\d+)cqw - var\(--gut\) - (\d+)px\)$/).map(Number)
+    const gut = (width) => Math.min(60, Math.max(20, width * 0.036))
+    const column = (width) => ((width - 17) * share) / 100 - gut(width) - room
+    const line = (padding, gap) => LABEL_PX + gap + ARROW_PX + 2 * padding + 2
+    expect(line(parseFloat(narrow['padding-inline']), parseFloat(narrow.gap))).toBeLessThanOrEqual(column(901))
+    expect(line(24, 12)).toBeLessThanOrEqual(column(1000))
+    // The wider padding and gap would not fit at 901 px.
+    expect(line(24, 12)).toBeGreaterThan(column(901))
+  })
+
+  // The place and its date (SplitHero.jsx), each whole, as the floor list
+  // sets its statuses (src/explorer/floorList.css): the „·“ hangs in the gap
+  // before the date, and where the date has to start a line of its own, the
+  // dot falls outside the place's clipped box, so no line starts or ends
+  // with it. The place's lines start at its left edge in both halves (the
+  // count's text-align), so a date that starts a line starts there.
+  it('sets the date after its place, its „·“ in the gap, gone where the date starts a line', () => {
+    const place = declaredFor('.half__place')
+    expect(place).toMatchObject({ display: 'flex', 'flex-wrap': 'wrap', 'column-gap': '.9em', overflow: 'clip' })
+    expect(place).not.toHaveProperty('justify-content')
+    expect(declaredFor('.half__count')['text-align']).toBe('left')
+    expect(declaredFor('.half__place > span').position).toBe('relative')
+    const dot = declaredFor('.half__dot')
+    expect(dot).toMatchObject({ position: 'absolute', left: '-.6em' })
+    expect(-parseFloat(dot.left)).toBeLessThan(parseFloat(place['column-gap']))
+    // A phone changes only its size.
+    expect(Object.keys(declaredFor('.half__place', [PHONE]))).toEqual(['font-size'])
   })
 })
 

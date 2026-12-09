@@ -216,9 +216,13 @@
 /* The words: the name; the free count in the serif, green, beside how many
    there are of all and the place; the action. Golden Residence's at the
    left gutter, Многофамилна's at the right one, each within what shows of
-   its half when the other one widens to .62, 24 px off the seam. */
+   its half when the other one widens to .62, 24 px off the seam. Their one
+   column is no wider than that: words a reader spaces wider (WCAG 1.4.12,
+   spec §11) wrap in it rather than run past the seam or the opening's
+   edge. */
 .half__info {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   max-width: calc(38cqw - var(--gut) - 24px);
 }
@@ -257,18 +261,47 @@
   line-height: 1.35;
 }
 .half__of i { font-style: normal; }
+/* The place in its parts (SplitHero.jsx), set as the floor list sets its
+   statuses (src/explorer/floorList.css). The „·“ hangs in the gap before
+   the date; where the date has to start a line of its own, at the place's
+   left edge, the dot falls outside the clipped box. No line starts or ends
+   with it. A part keeps its words together by its no-break spaces, not by
+   nowrap: where a reader's spacing leaves no room, Golden Residence's place
+   breaks after its comma rather than be clipped. */
 .half__place {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: .9em;
+  overflow: clip;
   color: var(--ivory-2);
   font-size: 16px;
   line-height: 1.4;
 }
+.half__place > span { position: relative; }
+.half__dot {
+  position: absolute;
+  left: -.6em;
+}
+/* The action on one line as the site sets its text, at every desktop
+   width; spaced wider by a reader, it wraps in the words' column, its lines
+   centred, as a phone's buttons do (src/styles/diptych.css). */
 .half__cta {
   min-height: 52px;
   margin-top: 18px;
-  padding: 0 24px;
+  padding: 8px 24px;
   font-size: 17px;
   font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+}
+/* Below 1000 px the column is narrower than the action's 294 px line, down
+   to 280 px at 901 px: a closer padding and gap make it 270 px. */
+@media (min-width: 901px) and (max-width: 999px) {
+  .half__cta {
+    padding-inline: 14px;
+    gap: 8px;
+  }
 }
 .half__short { display: none; }
 

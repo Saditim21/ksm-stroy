@@ -51,6 +51,9 @@ it('links Golden Residence to its page, named by the words it shows', async () =
   expect(within(half).getByRole('heading', { level: 2 })).toHaveTextContent('Golden Residence')
   // „от“ stays with its number where a narrow phone breaks the count's line.
   expect(half.querySelector('.half__of').textContent).toBe('свободни от 192')
+  // A place of one part, with no „·“.
+  expect([...half.querySelector('.half__place').children].map((part) => part.textContent)).toEqual(['жк Левски Г, София'])
+  expect(half.querySelector('.half__dot')).toBeNull()
 })
 
 // Spec M3 §6.6: the Многофамилна half takes the Golden Residence half's
@@ -62,6 +65,12 @@ it('links the Многофамилна half to its page with „Изберете
   expect(half).not.toHaveAttribute('aria-label')
   expect(half.querySelector('.half__count').textContent.replace(/\s+/g, ' ').trim()).toBe('16 свободни от 144 ж.к. Връбница-1 · към 01.12.2025')
   expect(half.querySelector('.half__of').textContent).toBe('свободни от 144')
+  // The place and its date, each whole. The „·“ between them stands in the
+  // date's part, so a date that starts a line takes it out of sight with it
+  // (home.css): no line starts or ends with it.
+  const parts = [...half.querySelector('.half__place').children]
+  expect(parts.map((part) => part.textContent.replace(/\s+/g, ' ').trim())).toEqual(['ж.к. Връбница-1', '· към 01.12.2025'])
+  expect(parts[1].querySelector('.half__dot')).toHaveTextContent(/^·$/)
 
   fireEvent.click(half)
   await waitFor(() => expect(address()).toBe('/projects/mnogofamilna-sgrada'))

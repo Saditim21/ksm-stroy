@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Link } from 'react-router'
 import RollingNumber from '../../components/ui/RollingNumber'
 import ThemePicture from '../../components/ui/ThemePicture'
@@ -27,7 +28,10 @@ import { plural } from '../../utils/format'
 // Многофамилна's is dated (MNOGO_DATED) and prerendered, drawn the same way,
 // so the two blocks of words are as tall and their names stand on one line.
 // A place keeps its words together (spec §3.3), and „от“ its number, where
-// a narrow phone breaks the count's line.
+// a narrow phone breaks the count's line. A place comes in parts, each one
+// whole: Многофамилна's address and its date, „·“ between them. Where the
+// two do not fit on one line, the date takes a line of its own, and its „·“
+// is gone (home.css), as the floor list sets its statuses (FloorList.jsx).
 //
 // On a phone held upright each half shows its building's phone crop, which
 // frames the roof and the floors larger (UPRIGHT; home.css frames it).
@@ -72,7 +76,18 @@ function Half({ side, to, name, free, total, place, picture }) {
               <span className="half__of">
                 <i>{plural(free, 'свободен', 'свободни')}</i> от&nbsp;{total}
               </span>{' '}
-              <span className="half__place">{place}</span>
+              <span className="half__place">
+                {place.map((part, i) => (
+                  <Fragment key={part}>
+                    {i > 0 ? ' ' : null}
+                    <span>
+                      {i > 0 ? <span className="half__dot">·</span> : null}
+                      {i > 0 ? ' ' : null}
+                      {part}
+                    </span>
+                  </Fragment>
+                ))}
+              </span>
             </span>
           </p>{' '}
           <span className="btn btn--solid half__cta">
@@ -99,7 +114,7 @@ export default function SplitHero() {
         name="Golden Residence"
         free={free}
         total={GR_FACTS.apartments}
-        place={'жк\u00a0Левски\u00a0Г, София'}
+        place={['жк\u00a0Левски\u00a0Г, София']}
         picture={{ priority: true }}
       />
       <Half
@@ -108,7 +123,7 @@ export default function SplitHero() {
         name="Многофамилна сграда"
         free={MNOGO_DATED.free}
         total={MNOGO_DATED.total}
-        place={`ж.к.\u00a0Връбница-1\u00a0· към\u00a0${MNOGO_DATED.date}`}
+        place={['ж.к.\u00a0Връбница-1', `към\u00a0${MNOGO_DATED.date}`]}
         picture={{ eager: true, fetchPriority: 'low' }}
       />
       <div className="hero__seam" aria-hidden="true" />
