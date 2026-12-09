@@ -117,13 +117,15 @@ describe('the photos', () => {
   // at a lower quality, of photos the site already has, for its 34 dimmed
   // tiles, whose own ladders start at 480 to 720 px. The 404's drawing (group
   // `lost`) is a small copy of a floor sheet (gr-sheet-a5), which the explorer
-  // shows at full print; the 404 shows it as a decoration.
+  // shows at full print; the 404 shows it as a decoration. A crop of a
+  // source is a picture of its own: Home's phone crops of the two buildings
+  // (group `buildings`) frame part of the same renders as the wide ones.
   it('come from the pipeline, each source once, no rung wider than it', () => {
     const works = sources.filter(({ group }) => group === 'works')
     expect(works.map(({ id }) => id).sort()).toEqual(Object.keys(worksImages).sort())
     const photo = (src) => src.replace(/\.(webp|jpe?g)$/i, '').toLowerCase()
     const copies = ['wall', 'lost']
-    const all = sources.filter(({ group }) => !copies.includes(group)).map(({ src }) => photo(src))
+    const all = sources.filter(({ group }) => !copies.includes(group)).map(({ src, crop }) => `${photo(src)} ${JSON.stringify(crop ?? null)}`)
     expect(new Set(all).size).toBe(all.length)
     for (const { id } of sources.filter(({ group }) => group === 'wall')) {
       expect(sources.some((each) => !copies.includes(each.group) && `wall-${each.id}` === id), id).toBe(true)

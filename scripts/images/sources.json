@@ -276,6 +276,116 @@
     }
   },
   {
+    "id": "gr-light",
+    "group": "buildings",
+    "src": "src/assets/buildings/gr-light-2400.webp",
+    "widths": [
+      800,
+      1400,
+      1600,
+      1920,
+      2400
+    ],
+    "quality": {
+      "avif": 46
+    }
+  },
+  {
+    "id": "mn-light",
+    "group": "buildings",
+    "src": "src/assets/buildings/mn-light-2400.webp",
+    "widths": [
+      800,
+      1400,
+      1600,
+      1920,
+      2400
+    ],
+    "quality": {
+      "avif": 46
+    }
+  },
+  {
+    "id": "gr-light-m",
+    "group": "buildings",
+    "src": "src/assets/buildings/gr-light-2400.webp",
+    "crop": {
+      "left": 737,
+      "top": 51,
+      "width": 1560,
+      "height": 1200
+    },
+    "widths": [
+      720,
+      1000,
+      1280,
+      1560
+    ],
+    "quality": {
+      "avif": 46
+    }
+  },
+  {
+    "id": "gr-dusk-m",
+    "group": "buildings",
+    "src": "C:/ksm-stroy/design/2026-11-14-concepts/c2-diptych/img/gr-dusk-2400.webp",
+    "crop": {
+      "left": 737,
+      "top": 51,
+      "width": 1560,
+      "height": 1200
+    },
+    "widths": [
+      720,
+      1000,
+      1280,
+      1560
+    ],
+    "quality": {
+      "avif": 46
+    }
+  },
+  {
+    "id": "mn-light-m",
+    "group": "buildings",
+    "src": "src/assets/buildings/mn-light-2400.webp",
+    "crop": {
+      "left": 857,
+      "top": 206,
+      "width": 1491,
+      "height": 1149
+    },
+    "widths": [
+      720,
+      1000,
+      1280,
+      1491
+    ],
+    "quality": {
+      "avif": 46
+    }
+  },
+  {
+    "id": "mn-dusk-m",
+    "group": "buildings",
+    "src": "C:/ksm-stroy/design/2026-11-14-concepts/c2-diptych/img/mn-dusk-2400.webp",
+    "crop": {
+      "left": 857,
+      "top": 206,
+      "width": 1491,
+      "height": 1149
+    },
+    "widths": [
+      720,
+      1000,
+      1280,
+      1491
+    ],
+    "quality": {
+      "avif": 46
+    }
+  },
+  {
     "id": "mn-front",
     "group": "mnogofamilna",
     "src": "src/assets/продажби/project 1/photos/photo-1.png",

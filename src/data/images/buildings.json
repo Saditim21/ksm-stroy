@@ -1,0 +1,76 @@
+{
+  "gr-dusk-m": {
+    "path": "/img/gr-dusk-m",
+    "w": 1560,
+    "h": 1200,
+    "widths": [
+      720,
+      1000,
+      1280,
+      1560
+    ],
+    "color": "#494034"
+  },
+  "gr-light": {
+    "path": "/img/gr-light",
+    "w": 2400,
+    "h": 1380,
+    "widths": [
+      800,
+      1400,
+      1600,
+      1920,
+      2400
+    ],
+    "color": "#AAA8A2"
+  },
+  "gr-light-m": {
+    "path": "/img/gr-light-m",
+    "w": 1560,
+    "h": 1200,
+    "widths": [
+      720,
+      1000,
+      1280,
+      1560
+    ],
+    "color": "#B3B1AC"
+  },
+  "mn-dusk-m": {
+    "path": "/img/mn-dusk-m",
+    "w": 1491,
+    "h": 1149,
+    "widths": [
+      720,
+      1000,
+      1280,
+      1491
+    ],
+    "color": "#494234"
+  },
+  "mn-light": {
+    "path": "/img/mn-light",
+    "w": 2400,
+    "h": 1465,
+    "widths": [
+      800,
+      1400,
+      1600,
+      1920,
+      2400
+    ],
+    "color": "#9FA397"
+  },
+  "mn-light-m": {
+    "path": "/img/mn-light-m",
+    "w": 1491,
+    "h": 1149,
+    "widths": [
+      720,
+      1000,
+      1280,
+      1491
+    ],
+    "color": "#9FA199"
+  }
+}
