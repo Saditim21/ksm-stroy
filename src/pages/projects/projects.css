@@ -180,7 +180,8 @@
 }
 /* The count in the green serif, „свободни от 192“ under it. A RollingNumber,
    `—` until the data, at the right edge, so nothing else moves when the
-   number comes. */
+   number comes: three digits are narrower than the words under them, which
+   keep their room (below). */
 .gw__count {
   grid-area: count;
   display: grid;
@@ -188,12 +189,14 @@
   font-size: 17px;
   font-weight: 600;
   line-height: 1.35;
+  text-align: right;
   white-space: nowrap;
 }
 .gw__count .num {
   color: var(--status-free-ink);
   font: 600 clamp(46px, 4vw, 66px)/.86 var(--serif);
 }
+.gw__of { min-width: 8.4em; }
 
 /* The bar of a building's statuses: each segment its share. */
 .gw .sbar {
@@ -213,8 +216,7 @@
    in the gap before it. A part that starts a line leaves its dot outside the
    clipped line, so no line starts with one, as the floor list sets its
    statuses (src/explorer/floorList.css). The line is there before the data,
-   one line tall; the areas' part as wide as the data's, so the dashes take
-   the room the numbers will. */
+   one line tall, and each part a line tall, said or not. */
 .gw__rest,
 .gw__types {
   display: flex;
@@ -223,9 +225,13 @@
   min-height: 1.4em;
   overflow: clip;
   line-height: 1.4;
+  font-variant-numeric: tabular-nums;
 }
 .gw__rest > span,
-.gw__types > span { position: relative; }
+.gw__types > span {
+  position: relative;
+  min-height: 1.4em;
+}
 .gw__dot {
   position: absolute;
   left: -.6em;
@@ -241,7 +247,27 @@
   font-size: 16.5px;
 }
 .gw__types b { font-weight: 700; }
-.gw__area { min-width: 10.5em; }
+
+/* Nothing in the opening moves when the data comes (B3's review): each part
+   keeps the room of the most it can say, so the dashes and whatever numbers
+   come take the same, and no line wraps anew. That is three digits a count
+   (a type's free apartments, up to Golden Residence's 112 двустайни; the
+   reserved and the sold, up to 192) with its plural, the longer word; areas
+   of three digits either side; Многофамилна's date, whose part stays, empty,
+   once its sheets are live; and „свободни от 192“, which „свободен“ would
+   narrow. The digits are tabular, so three 8s are as wide as any three. The
+   widths are KSM Text's in Chrome, at each line's size, with a pixel to
+   spare: „888 ателиета“ 117.2 px, „888 двустайни“ 123.2, „888 тристайни“
+   129.2, „от 888,88 до 888,88 м²“ 185.6; „888 резервирани, 888 продадени“
+   261.3, „по данни към 00.00.0000“ 190.8; „свободни от 192“ 141.6. Smoke's
+   still opening measures the page before the data and after. The rest keeps
+   no room for a blocked count: one would lengthen its line. */
+.gw__types > [data-type="Ателие"] { min-width: 7.2em; }
+.gw__types > [data-type="2-стаен"] { min-width: 7.55em; }
+.gw__types > [data-type="3-стаен"] { min-width: 7.9em; }
+.gw__area { min-width: 11.3em; }
+.gw__tally { min-width: min(16.4em, 100%); }
+.gw__dated { min-width: 12em; }
 
 .gw__act {
   display: flex;
@@ -626,7 +652,19 @@
   }
   .fl__id { grid-area: id; font-size: 24px; }
   .fl__b { grid-area: b; }
-  .fl__meta { display: block; grid-area: meta; color: var(--stone); font-size: 15px; }
+  .fl__meta { display: block; grid-area: meta; color: var(--stone); font-size: 16px; }
   .fl__go { grid-area: go; }
   .fl__row > .fl__c { display: none; }
+}
+
+/* Below 360 px „Вижте“ goes under the text (ruling, B3's review): beside the
+   number and „Вижте“, a 320 px phone left the text 108 px, so a row grew to
+   187 px and an exposure broke at its slash („Юг/|Изток“). Under it, the
+   text has the row's width beside the number. */
+@media (max-width: 359px) {
+  .fl__row {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'id b' 'id meta' 'id go';
+  }
+  .fl__go { justify-self: start; }
 }

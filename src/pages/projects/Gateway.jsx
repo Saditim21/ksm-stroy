@@ -25,9 +25,11 @@ import { typeWord } from '../../utils/roomTypes'
 // when the data comes. A line of parts („3 ателиета · 26 двустайни · …“)
 // keeps each part whole, its „·“ in the gap before it, and hides the dot of
 // a part that starts a line (projects.css), as the floor list sets its
-// statuses (src/explorer/FloorList.jsx). The entrance is projects.css's, CSS
-// from the first paint; nothing here reads the pointer, the screen or the
-// theme.
+// statuses (src/explorer/FloorList.jsx). Each part keeps the room of the most
+// it can say (projects.css, by its class or its type), so no data moves a
+// part, and Многофамилна's date, once its sheets are live, leaves its part
+// empty in its place (B3's review). The entrance is projects.css's, CSS from
+// the first paint; nothing here reads the pointer, the screen or the theme.
 
 // A phone (up to 900 px) shows each building's crop of its render, so it
 // never loads a desktop picture (B1's crops, src/data/images/buildings.json).
@@ -60,6 +62,8 @@ const LOOK = {
     alt: 'Многофамилна сграда, визуализация',
     place: 'ж.к.\u00a0Връбница-1, София',
     types: ['2-стаен', '3-стаен'],
+    // Its numbers are its snapshot's, dated, until its sheets are live.
+    dated: true,
   },
 }
 
@@ -87,10 +91,11 @@ export function StatusBar({ counts }) {
 }
 
 /** One part of a line of parts: after the first, its „·“ in the gap before
- * it, which projects.css hides where the part starts a line. */
-function Part({ first, className, children }) {
+ * it, which projects.css hides where the part starts a line. Its class or
+ * its type (`type`, a room type of the sheets') gives it its room. */
+function Part({ first, className, type, children }) {
   return (
-    <span className={className}>
+    <span className={className} data-type={type}>
       {first ? null : (
         <>
           {' '}
@@ -130,14 +135,15 @@ function Half({ building, model, dated, total, onOnly }) {
         </div>
         <StatusBar counts={counts} />
         <p className="gw__rest">
-          <Part first>{rest}</Part>
-          {dated ? <Part>по данни към {dated}</Part> : null}
+          <Part first className="gw__tally">{rest}</Part>
+          {dated ? <Part className="gw__dated">по данни към {dated}</Part> : null}
+          {look.dated && !dated ? <span className="gw__dated" data-gone="" /> : null}
         </p>
         <p className="gw__types">
           {look.types.map((type, i) => {
             const n = freeUnits ? freeUnits.filter((unit) => unit.type === type).length : null
             return (
-              <Part key={type} first={i === 0}>
+              <Part key={type} first={i === 0} type={type}>
                 <b>{n ?? '—'}</b>&nbsp;{typeWord(type, n ?? 0)}
               </Part>
             )

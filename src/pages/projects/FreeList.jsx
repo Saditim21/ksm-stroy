@@ -53,7 +53,7 @@ function Row({ entry, buildings }) {
       <span className="fl__c">етаж&nbsp;{unit.floor}</span>
       <span className="fl__c">{exposure}</span>
       <span className="fl__meta">
-        {[type, area, `етаж\u00a0${unit.floor}`, unit.exposure].filter(Boolean).join(', ')}
+        {[type, area, `етаж\u00a0${unit.floor}`, unit.exposure?.replaceAll('/', '/\u2060')].filter(Boolean).join(', ')}
       </span>
       <span className="fl__go" aria-hidden="true">
         Вижте

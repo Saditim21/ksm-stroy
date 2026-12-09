@@ -226,6 +226,18 @@ describe('#svobodni, the free apartments', () => {
     expect(textOf(rows[types.indexOf('Тристаен')].querySelector('.fl__meta'))).toMatch(/^Тристаен, /)
   }, 30000)
 
+  // A phone shows a row's type, area, floor and exposure as one text, which
+  // wraps: the exposure stays whole, as „етаж 1“ does, never „Юг/“ over
+  // „Изток“ (B3's review), a word joiner after its slash.
+  it('keeps each exposure whole in a row’s text on a phone', async () => {
+    await openPage()
+    await userEvent.click(within(list()).getByRole('button', { name: 'Покажете още 133' }))
+
+    const texts = rowsOf(list()).map((row) => row.querySelector('.fl__meta').textContent)
+    expect(texts.filter((text) => text.includes('/\u2060'))).not.toEqual([])
+    expect(texts.filter((text) => /\/(?!\u2060)/.test(text))).toEqual([])
+  }, 30000)
+
   it('filters by building, rooms and floor, each choice with its count', async () => {
     await openPage()
     const choice = (name) => within(list()).getByRole('button', { name })

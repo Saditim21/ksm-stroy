@@ -83,6 +83,18 @@
 // within the screen; and the live count's digits whole in their one-digit
 // window. jsdom lays out no text; Chrome does.
 //
+// And Продажби's opening holding still (client feedback 2026-12, B3's
+// review): on /projects, with reduced motion and the availability API held
+// back, every box of the opening at each layout width from 320 to 1920 px,
+// 1 px apart (STILL_OPENING): each building's picture, name, place and
+// count, its bar, its rest and types lines and each of their parts, its two
+// actions, and the top of the floors' section below. Then the API answers,
+// and once the counts are in, every box must stand where it stood, within
+// half a pixel. Twice: in the light theme with the local API's answer
+// (Golden Residence's rows; Многофамилна stays on its dated snapshot), and
+// in the dark with Многофамилна's rows in that answer too, as its live
+// sheets will give them, so its date goes.
+//
 // And the explorer (spec §7.2–7.6, §7.10; client feedback 2026-12, §5.3),
 // each step failing with its name:
 //   - desktop mouse, /projects/golden-residence at 1440×900: #explorer
@@ -176,11 +188,12 @@
 // <os tmpdir>/ksmstroy-smoke). Chrome is $CHROME_PATH, else its usual place
 // on Windows and macOS, else `google-chrome` on the PATH.
 //
-// usage: node scripts/smoke/smoke.mjs [path …] [--scroll-lock] [--focus-ring] [--phone-hero] [--explorer]
+// usage: node scripts/smoke/smoke.mjs [path …] [--scroll-lock] [--focus-ring] [--phone-hero] [--still-opening] [--explorer]
 //   with arguments, only the paths given (a path not listed below is
 //   expected to answer 200), the scroll lock only with --scroll-lock, the
 //   focus ring only with --focus-ring, the phone opening only with
-//   --phone-hero and the explorer only with --explorer.
+//   --phone-hero, Продажби's opening holding still only with
+//   --still-opening and the explorer only with --explorer.
 
 import fs from 'node:fs'
 import http from 'node:http'
@@ -188,6 +201,8 @@ import os from 'node:os'
 import path from 'node:path'
 import puppeteer from 'puppeteer-core'
 import config from '../../react-router.config.js'
+import { MN_SNAPSHOT_DATA } from '../../src/data/mnogofamilna/snapshot.js'
+import { THEME_KEY } from '../../src/utils/theme.js'
 import { BUILD_DIR, DEFAULT_PORT, createStaticServer } from './static-server.mjs'
 
 // The functions handed to page.evaluate() run in the page, with its globals.
@@ -260,7 +275,7 @@ const VISITS = [
   { path: '/index.html', redirect: { status: 308, to: '/' } },
   { path: '/About', status: 404, text: NOT_FOUND_TEXT },
 ]
-const CHECKS = ['--scroll-lock', '--focus-ring', '--phone-hero', '--explorer']
+const CHECKS = ['--scroll-lock', '--focus-ring', '--phone-hero', '--still-opening', '--explorer']
 const ARGS = process.argv.slice(2)
 const FULL_RUN = ARGS.length === 0
 const ONLY = ARGS.filter((arg) => !CHECKS.includes(arg))
@@ -268,6 +283,7 @@ const RUN = FULL_RUN ? VISITS : ONLY.map((only) => VISITS.find((v) => v.path ===
 const RUN_SCROLL_LOCK = FULL_RUN || ARGS.includes('--scroll-lock')
 const RUN_FOCUS_RING = FULL_RUN || ARGS.includes('--focus-ring')
 const RUN_PHONE_HERO = FULL_RUN || ARGS.includes('--phone-hero')
+const RUN_STILL_OPENING = FULL_RUN || ARGS.includes('--still-opening')
 const RUN_EXPLORER = FULL_RUN || ARGS.includes('--explorer')
 
 // The scroll lock check: where the page is scrolled to when the menu opens.
@@ -316,6 +332,24 @@ const PHONE_HERO = {
 const PHONE_HALF_PX = 248
 const PHONE_ACTION_PX = 44
 const PHONE_FOOT_PX = 16
+// Продажби's opening holding still when the data comes (client feedback
+// 2026-12, B3's review): its layout widths, every px from the narrowest
+// phone to a wide desktop, in a window as low as the opening is designed for
+// (it is one screen tall from 620 px, so the pictures give way first); and
+// its two runs. Многофамилна's live answer is its snapshot's rows with every
+// sold apartment free, so its counts change too, its free count to three
+// digits.
+const STILL_OPENING = {
+  path: '/projects',
+  widths: [320, 1920],
+  height: 620,
+  runs: [
+    { theme: 'light', mn: 'dated', label: 'light theme, Многофамилна dated' },
+    { theme: 'dark', mn: 'live', label: 'dark theme, Многофамилна live' },
+  ],
+}
+// How far a box may stand from where it stood before the data, for rounding.
+const STILL_PX = 0.5
 // WCAG 1.4.12's text spacing as a reader's stylesheet sets it: line height
 // 1.5, letter spacing 0.12 em, word spacing 0.16 em, paragraphs 2 em apart.
 const TEXT_SPACING = '* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-bottom: 2em !important; }'
@@ -1145,6 +1179,199 @@ async function phoneHero(browser, userAgents) {
     } finally {
       await context.close()
     }
+  }
+  return problems
+}
+
+// Продажби's opening holding still (STILL_OPENING): each box it holds, by
+// name, as [left, top, width, height] in the page, to a tenth of a px.
+function openingBoxes() {
+  const box = (element) => {
+    if (!element) return null
+    const { left, top, width, height } = element.getBoundingClientRect()
+    return [left, top + scrollY, width, height].map((value) => Math.round(value * 10) / 10)
+  }
+  const boxes = {}
+  for (const half of document.querySelectorAll('.gw__half')) {
+    const name = half.querySelector('.gw__name')?.textContent.trim() ?? half.className
+    const parts = [
+      ['picture', '.gw__ph'], ['name', '.gw__name'], ['place', '.gw__place'], ['count', '.gw__count'], ['bar', '.sbar'],
+      ['rest line', '.gw__rest'], ['types line', '.gw__types'], ['„Изберете етаж“', '.gw__act .btn'], ['„Само свободните“', '.gw__only'],
+    ]
+    for (const [what, selector] of parts) boxes[`${name}'s ${what}`] = box(half.querySelector(selector))
+    for (const line of ['rest', 'types']) {
+      half.querySelectorAll(`.gw__${line} > *`).forEach((part, i) => {
+        boxes[`${name}'s ${line}, part ${i + 1}`] = box(part)
+      })
+    }
+  }
+  // The section below only by its top: its own numbers come with the data.
+  const below = box(document.getElementById('etazhi'))
+  boxes['the floors below'] = below && [below[0], below[1], 0, 0]
+  return boxes
+}
+
+// What the opening says that the data changes: Golden Residence's types, and
+// Многофамилна's rest as it shows (its date goes when its sheets are live).
+const openingSays = () => ({
+  grTypes: document.querySelector('.gw__half--gr .gw__types')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
+  mnRest: document.querySelector('.gw__half--mn .gw__rest')?.innerText.replace(/\s+/g, ' ').trim() ?? '',
+})
+
+// How a box moved, in words, or '' if it stands within STILL_PX.
+function movedWords([left, top, width, height], [left2, top2, width2, height2]) {
+  const said = []
+  const far = (a, b) => Math.abs(a - b) > STILL_PX
+  if (far(top2, top)) said.push(`${Math.round(Math.abs(top2 - top) * 10) / 10} px ${top2 > top ? 'down' : 'up'}`)
+  if (far(left2, left)) said.push(`${Math.round(Math.abs(left2 - left) * 10) / 10} px ${left2 > left ? 'right' : 'left'}`)
+  if (far(height2, height)) said.push(`${Math.round(height)} → ${Math.round(height2)} px tall`)
+  if (far(width2, width)) said.push(`${Math.round(width)} → ${Math.round(width2)} px wide`)
+  return said.join(', ')
+}
+
+// Each box that moved from `before` to `after`, in words.
+function openingMoves(before, after) {
+  const moves = []
+  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    const [was, is] = [before[key], after[key]]
+    if (!was || !is) {
+      if (was !== is) moves.push(`${key} ${was ? 'gone' : 'new'}`)
+      continue
+    }
+    const said = movedWords(was, is)
+    if (said) moves.push(`${key} ${said}`)
+  }
+  return moves
+}
+
+// The local API's answer with Многофамилна's rows in it, as its live sheets
+// will give them: its snapshot's, every sold apartment free. Not fetch(),
+// which refuses port 4190 (availabilityProblem()).
+function liveAnswer() {
+  return new Promise((resolve, reject) => {
+    const request = http.get(`${ORIGIN}${AVAILABILITY}`, { timeout: 15000 }, (response) => {
+      let body = ''
+      response.setEncoding('utf8')
+      response.on('data', (chunk) => {
+        body += chunk
+      })
+      response.on('end', () => {
+        try {
+          const answer = JSON.parse(body)
+          answer.projects['mnogofamilna-sgrada'] = Object.fromEntries(Object.entries(MN_SNAPSHOT_DATA['mnogofamilna-sgrada'])
+            .map(([slot, rows]) => [slot, rows.map((row) => (row.status === 'Продадени' ? { ...row, status: 'Свободен' } : row))]))
+          resolve(JSON.stringify(answer))
+        } catch (error) {
+          reject(error)
+        }
+      })
+    })
+    request.on('timeout', () => request.destroy(new Error('no answer in 15 s')))
+    request.on('error', reject)
+  })
+}
+
+// One run of the check: the opening at every width with the API held back,
+// then with its answer in; a problem for each band of widths where a box
+// moved.
+async function stillOpeningRun(browser, userAgents, { theme, mn }) {
+  const problems = []
+  const context = await browser.createBrowserContext()
+  try {
+    const page = await context.newPage()
+    page.on('console', (message) => {
+      if (['error', 'warn', 'warning', 'assert'].includes(message.type())) problems.push(`console.${message.type()}: ${message.text().slice(0, 300)}`)
+    })
+    page.on('pageerror', (error) => problems.push(`page error: ${String(error?.message ?? error).slice(0, 300)}`))
+    const [from, to] = STILL_OPENING.widths
+    await page.setViewport({ width: from, height: STILL_OPENING.height, deviceScaleFactor: 1 })
+    await page.setUserAgent(userAgents.desktop)
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+    // The API's requests (its preload and the store's fetch) wait until the
+    // opening has been measured without the data; nothing but GET and HEAD
+    // leaves the page.
+    let holding = true
+    const held = []
+    await page.setRequestInterception(true)
+    page.on('request', (request) => {
+      if (!['GET', 'HEAD'].includes(request.method())) request.abort()
+      else if (holding && sameOrigin(request.url()) && new URL(request.url()).pathname === AVAILABILITY) held.push(request)
+      else request.continue()
+    })
+    await page.evaluateOnNewDocument((key, value) => {
+      window.localStorage.setItem(key, value)
+      // A held answer never times out into the data built into the site.
+      delete window.AbortSignal.timeout
+    }, THEME_KEY, theme)
+    await page.goto(`${ORIGIN}${STILL_OPENING.path}`, { waitUntil: 'domcontentloaded', timeout: 30000 })
+    await page.waitForFunction(() => {
+      const main = document.getElementById('main')
+      return Boolean(main) && Object.keys(main).some((key) => key.startsWith('__reactFiber$'))
+    }, { timeout: HYDRATION_TIMEOUT_MS })
+    await page.evaluate(() => document.fonts.ready)
+    // The window is the layout's width and its scrollbar's.
+    const bar = await page.evaluate(() => innerWidth - document.documentElement.clientWidth)
+    const sweep = async () => {
+      const all = new Map()
+      for (let width = from; width <= to; width += 1) {
+        await page.setViewport({ width: width + bar, height: STILL_OPENING.height, deviceScaleFactor: 1 })
+        await page.evaluate(() => new Promise((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve))))
+        all.set(width, await page.evaluate(openingBoxes))
+      }
+      return all
+    }
+    const before = await sweep()
+    const said = await page.evaluate(openingSays)
+    if (held.length === 0 || /\d/.test(said.grTypes)) {
+      problems.push(`the data was not held back: ${held.length} requests held, Golden Residence's types said „${said.grTypes}“`)
+      return problems
+    }
+    const body = mn === 'live' ? await liveAnswer() : null
+    holding = false
+    for (const request of held.splice(0)) {
+      if (body) await request.respond({ status: 200, contentType: 'application/json', body })
+      else await request.continue()
+    }
+    await page.waitForFunction(() => /\d/.test(document.querySelector('.gw__half--gr .gw__types b')?.textContent ?? ''), { timeout: 15000 })
+    if (mn === 'live') {
+      await page.waitForFunction(() => !/по данни/.test(document.querySelector('.gw__half--mn .gw__rest')?.innerText ?? ''), { timeout: 15000 })
+    }
+    await delay(300)
+    const after = await sweep()
+    // The bands of widths where something moved: first the opening's lines
+    // and blocks (a line grown, the actions or the pictures moved), then the
+    // parts within its lines.
+    const now = await page.evaluate(openingSays)
+    const moved = [false, true].flatMap((parts) => {
+      const bands = []
+      for (const [width, boxes] of before) {
+        const moves = openingMoves(boxes, after.get(width)).filter((move) => move.includes(', part ') === parts)
+        const last = bands.at(-1)
+        if (moves.length > 0 && last?.to === width - 1) last.to = width
+        else if (moves.length > 0) bands.push({ from: width, to: width, moves })
+      }
+      const told = bands.slice(0, 6).map(({ from: first, to: last, moves }) => {
+        const widths = first === last ? `${first} px` : `${first}–${last} px`
+        return `at ${widths} wide, ${moves.slice(0, 4).join('; ')}${moves.length > 4 ? `; and ${moves.length - 4} more` : ''} (at ${first} px)`
+      })
+      return bands.length > 6 ? [...told, `and ${bands.length - 6} more bands of widths where ${parts ? 'parts' : 'lines'} moved`] : told
+    })
+    if (moved.length > 0) {
+      problems.push(`as Golden Residence's types „${said.grTypes}“ became „${now.grTypes}“ and Многофамилна's rest „${said.mnRest}“ became „${now.mnRest}“, the opening moved:`, ...moved)
+    }
+  } catch (error) {
+    problems.push(`the check stopped: ${error.message.split('\n')[0]}`)
+  } finally {
+    await context.close()
+  }
+  return problems
+}
+
+// Продажби's opening holding still: each run's problems, named by its run.
+async function stillOpening(browser, userAgents) {
+  const problems = []
+  for (const run of STILL_OPENING.runs) {
+    for (const problem of await stillOpeningRun(browser, userAgents, run)) problems.push(`${run.label}: ${problem}`)
   }
   return problems
 }
@@ -2119,6 +2346,14 @@ async function main() {
       console.log(`  ${label}: ${problems.length === 0 ? 'ok' : `FAIL (${problems.length})`}`)
     }
 
+    if (RUN_STILL_OPENING) {
+      const [from, to] = STILL_OPENING.widths
+      const label = `still opening: ${STILL_OPENING.path} from ${from} to ${to} px wide, ${STILL_OPENING.height} px tall, reduced motion, before and after the availability API answers, nothing in the opening moved`
+      const problems = await stillOpening(browser, userAgents)
+      for (const problem of problems) failures.push(`${label}: ${problem}`)
+      console.log(`  ${label}: ${problems.length === 0 ? 'ok' : `FAIL (${problems.length})`}`)
+    }
+
     if (RUN_EXPLORER) {
       for (const step of EXPLORER_STEPS) {
         const label = `explorer, ${step.name}: ${step.path} at ${step.size.label}`
@@ -2139,7 +2374,7 @@ async function main() {
     for (const failure of failures) console.error(`  ${failure}`)
     return 1
   }
-  const checks = [RUN_SCROLL_LOCK && 'the scroll lock', RUN_FOCUS_RING && 'the focus ring', RUN_PHONE_HERO && 'the phone opening', RUN_EXPLORER && 'the explorer'].filter(Boolean)
+  const checks = [RUN_SCROLL_LOCK && 'the scroll lock', RUN_FOCUS_RING && 'the focus ring', RUN_PHONE_HERO && 'the phone opening', RUN_STILL_OPENING && 'the still opening', RUN_EXPLORER && 'the explorer'].filter(Boolean)
   console.log(`smoke: PASS, ${RUN.length} URLs at ${VIEWPORTS.length} sizes${checks.map((check) => ` and ${check}`).join('')} (${seconds} s)`)
   return 0
 }

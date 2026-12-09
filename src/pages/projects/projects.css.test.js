@@ -156,6 +156,38 @@ describe('#top, the two buildings', () => {
     expect(declaredFor('.gw__dot')).toMatchObject({ position: 'absolute', left: '-.6em' })
   })
 
+  // B3's review: nothing in the opening moves when the data comes. Each part
+  // of the rest and of the types is as wide as the most it can say, whatever
+  // the data: a count of three digits (a type's free apartments, up to
+  // Golden Residence's 112 двустайни; the reserved and the sold, up to 192)
+  // with its plural, the longer word; areas of three digits either side;
+  // Многофамилна's date, whose room stays when its sheets are live and it
+  // goes; and „свободни от 192“, which „свободен“ would narrow. Digits are
+  // tabular, so three 8s are as wide as any three. The widths are Chrome's,
+  // in KSM Text at each line's size, measured on the build; smoke's still
+  // opening holds the page to them.
+  it('keeps the room of the numbers to come, so nothing moves when they do', () => {
+    const most = [
+      ['.gw__types > [data-type="Ателие"]', 16.5, 117.22, '888 ателиета'],
+      ['.gw__types > [data-type="2-стаен"]', 16.5, 123.17, '888 двустайни'],
+      ['.gw__types > [data-type="3-стаен"]', 16.5, 129.22, '888 тристайни'],
+      ['.gw__area', 16.5, 185.56, 'от 888,88 до 888,88 м²'],
+      ['.gw__tally', 16, 261.27, '888 резервирани, 888 продадени'],
+      ['.gw__dated', 16, 190.77, 'по данни към 00.00.0000'],
+      ['.gw__of', 17, 141.56, 'свободни от 192'],
+    ]
+    for (const [selector, size, px, words] of most) {
+      const room = declaredFor(selector)['min-width']
+      const [, em] = /^(?:min\()?([\d.]+)em\b/.exec(room) ?? []
+      expect(Number(em) * size, `${selector} { min-width: ${room} } holds „${words}“, ${px} px`).toBeGreaterThanOrEqual(px)
+    }
+    // Never wider than its line, which a reader's text spacing may need.
+    expect(declaredFor('.gw__tally')['min-width']).toMatch(/^min\([\d.]+em, 100%\)$/)
+    for (const line of ['.gw__rest', '.gw__types']) expect(declaredFor(line)['font-variant-numeric'], line).toBe('tabular-nums')
+    // Each part a line tall, said or not: a date gone keeps its line.
+    for (const parts of ['.gw__rest > span', '.gw__types > span']) expect(declaredFor(parts)['min-height'], parts).toBe('1.4em')
+  })
+
   it('plays the opening only under the gate, its starting states in the keyframes', () => {
     expect(firstViewportMotionProblems(PAGE, '.gw, .gw__title, .gw__half, .gw__ph, .gw__settle, .gw__body, .gw__seam, .sbar')).toEqual([])
     const moving = rules.filter((rule) => rule.selectors.some((s) => s.startsWith(':root.js .gw')))
@@ -225,6 +257,18 @@ describe('#svobodni, the free apartments', () => {
     expect(declaredFor('.fl__row').display).toBe('grid')
     expect(declaredFor('.fl__row', [PHONE])['grid-template-areas']).toBe("'id b go' 'id meta go'")
   })
+
+  // Below 360 px „Вижте“ goes under the text (ruling, B3's review): beside
+  // the number and „Вижте“, the text had 108 px of a 320 px phone, so rows
+  // grew to 187 px and exposures broke at their slash („Юг/|Изток“).
+  it('puts „Вижте“ under the text below 360 px', () => {
+    const NARROW = '@media (max-width: 359px)'
+    expect(declaredFor('.fl__row', [NARROW])).toMatchObject({
+      'grid-template-columns': 'auto minmax(0, 1fr)',
+      'grid-template-areas': "'id b' 'id meta' 'id go'",
+    })
+    expect(declaredFor('.fl__go', [NARROW])['justify-self']).toBe('start')
+  })
 })
 
 // Sizes for older readers (ruling, 2026-12-08): the choices, the rows' text
@@ -234,7 +278,8 @@ describe('sizes for older readers', () => {
   it('sets the choices, the rows and „Вижте“ at 16 px, and the labels at 15 px or more', () => {
     for (const selector of ['.fl__chips button', '.ff__tabs button', '.fl__row', '.fl__go']) expect(declaredFor(selector)['font-size'], selector).toBe('16px')
     for (const selector of ['.fl__k', '.fl__sum']) expect(Number.parseFloat(declaredFor(selector)['font-size']), selector).toBeGreaterThanOrEqual(15)
-    expect(Number.parseFloat(declaredFor('.fl__meta', [PHONE])['font-size'])).toBeGreaterThanOrEqual(15)
+    // On a phone a row's text is its second line, under the number.
+    expect(declaredFor('.fl__meta', [PHONE])['font-size']).toBe('16px')
   })
 
   it('makes every target 44 px tall or more', () => {
