@@ -63,18 +63,22 @@ it('prerenders the page’s one H1, the dated Многофамилна count and
 })
 
 // The Golden Residence count arrives at hydration (spec §9): `—` until then.
-// The teaser's floors too.
+// The teaser's floor picker too (client feedback 2026-12, B4): its block
+// tabs, its room types and its floors' words, each row a link to its floor,
+// which works without script.
 it('prerenders the Golden Residence count as —, its half named by its words', () => {
   const doc = parse(prerender())
   const half = doc.querySelector('section.hero a.half--gr')
 
   expect(textOf(half.querySelector('.half__count'))).toBe('— свободни от 192 жк Левски Г, София')
   expect(half.hasAttribute('aria-label')).toBe(false)
-  const rails = [...doc.querySelectorAll('#etazhi .fx__cnt')]
-  expect(rails).toHaveLength(16)
-  expect(rails.map((rail) => textOf(rail.querySelector('.n')))).toEqual(Array(16).fill('—'))
-  expect(rails.find((rail) => rail.getAttribute('aria-label').startsWith('Блок А, етаж 5')).getAttribute('aria-label'))
-    .toBe('Блок А, етаж 5. Enter отваря плана.')
+  const teaser = doc.querySelector('#etazhi')
+  expect([...teaser.querySelectorAll('.fp__tabs button')].map(textOf)).toEqual(['Блок А — свободни', 'Блок Б — свободни'])
+  expect(textOf(teaser.querySelector('.fp__types'))).toBe('— двустайни · — тристайни · — ателиета')
+  expect([...teaser.querySelectorAll('.flr__words')].map(textOf)).toEqual(Array(8).fill('— свободни'))
+  expect([...teaser.querySelectorAll('a.flr')].map((row) => row.getAttribute('href')))
+    .toEqual([8, 7, 6, 5, 4, 3, 2, 1].map((floor) => `/projects/golden-residence/block-a?floor=${floor}`))
+  expect(teaser.querySelectorAll('.fx__cnt, .is-hot')).toHaveLength(0)
 })
 
 // Each half serves its building twice (client feedback, 2026-12;

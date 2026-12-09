@@ -30,13 +30,15 @@ const important = (selector, atRules, prop, value) => rulesFor(rules, selector)
   .some((rule) => rule.declarations.some((declaration) => declaration.prop === prop && declaration.value === value && declaration.important))
 
 describe('the facade’s layout (spec §7.2)', () => {
-  // The 860 px floor: from 901 px the floors stay at least 24 px apart.
-  it('never sets the stage narrower than 860 px, in full or compact mode', () => {
+  // The 860 px floor: from 901 px the floors stay at least 24 px apart. Home's
+  // compact mode, with a formula of its own, gave way to the floor picker
+  // (client feedback 2026-12, B4).
+  it('never sets the stage narrower than 860 px', () => {
     const formulas = declaring('--sw').filter((rule) => rule.atRules.length === 0)
-    expect(formulas.map((rule) => rule.selector).sort()).toEqual(['.fx', '.fx--compact'])
+    expect(formulas.map((rule) => rule.selector)).toEqual(['.fx'])
     for (const rule of formulas) expect(valueOf(rule, '--sw')).toMatch(/^max\(860px,/)
     expect(declaredFor('.fx')['--sw']).toBe('max(860px, min(calc((50cqw - var(--pw) - 18px) * 2.6087), calc((var(--screen-h) - 300px) * 2.6432), 1500px))')
-    expect(declaredFor('.fx--compact')['--sw']).toBe('max(860px, min(calc(100cqw - 340px), calc((var(--screen-h) - 300px) * 2.6432), 1180px))')
+    expect(rules.filter((rule) => rule.selector.includes('fx--compact'))).toEqual([])
     expect(declaredFor('.fx')).toMatchObject({
       '--pw': 'clamp(284px, 20cqw, 380px)',
       '--sh': 'calc(var(--sw) * 454 / 1200)',

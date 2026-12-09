@@ -563,20 +563,35 @@ describe('the works (spec §6.10; extract §4.12)', () => {
   })
 })
 
-// The teaser's two ways into the explorer are the site's Ways, whose rules
-// src/components/ui/ways.css.test.js reads (M3/M4 spec §4.4).
+// The teaser is the floor picker (client feedback 2026-12, B4), whose rules
+// are src/explorer/floorPicker.css's and floorList.css's, as on Golden
+// Residence's page.
 
-// Spec §6.11: the stale-data notice keeps 24 px under the facade's caption.
-// Its own stylesheet (src/explorer/staleNotice.css, with the facade's
-// chunk) loads after Home's and sets the notice's margin whole, so the
-// teaser's rule outweighs it, as Продажби's and Контакти's do (final review,
-// W5).
-it('keeps the teaser’s stale-data notice 24 px under the facade, over the notice’s own margin', () => {
-  expect(declaredFor('.teaser .teaser__notice')['margin-top']).toBe('24px')
+// Spec §6.11: the stale-data notice stands over the picker as it stands over
+// Golden Residence's explorer (src/explorer/explorer.css: .explorer .stale):
+// flush with the gutter, in 16 px (the sizes ruling, 2026-12-08), 24 px over
+// the block tabs. Its own stylesheet (src/explorer/staleNotice.css, with the
+// facade's chunk) loads after Home's and sets the notice's margin whole, so
+// the teaser's rule outweighs it, as Продажби's and Контакти's do (final
+// review, W5).
+it('sets the teaser’s stale-data notice over the picker as the explorer’s, over the notice’s own margin', () => {
+  const explorer = rulesFor(rulesOf('src/explorer/explorer.css'), '.explorer .stale')
+  expect(declaredFor('.teaser .teaser__notice')).toEqual(Object.fromEntries(explorer[0].declarations.map(({ prop, value }) => [prop, value])))
+  expect(declaredFor('.teaser .teaser__notice')).toMatchObject({ margin: '0 var(--gut) 24px', 'font-size': '16px', 'text-align': 'left' })
   expect(rulesFor(rules, '.teaser__notice')).toEqual([])
   const own = rulesFor(rulesOf('src/explorer/staleNotice.css'), '.stale').filter((rule) => valueOf(rule, 'margin') !== undefined)
   expect(own.map((rule) => valueOf(rule, 'margin'))).toEqual(['0 auto 18px'])
   expect(outweighs('.teaser .teaser__notice', '.stale')).toBe(true)
+})
+
+// Under the picker, the link to the list of every apartment: the site's link
+// action (Button's `link`, src/styles/diptych.css), whose hit box is 44 px
+// at least, in 17 px, flush with the picker's gutter.
+it('sets the link to the list under the picker in 17 px, at the gutter', () => {
+  expect(declaredFor('.teaser__all')).toMatchObject({ margin: '40px var(--gut) 0' })
+  expect(declaredFor('.teaser__all .link')['font-size']).toBe('17px')
+  const site = rulesOf('src/styles/diptych.css')
+  expect(rulesFor(site, '.link::before').map((rule) => valueOf(rule, 'inset'))).toEqual(['min(0px, (100% - 44px) / 2)'])
 })
 
 // Spec §2.2: every :hover rule of Home's needs a pointer that hovers, so a

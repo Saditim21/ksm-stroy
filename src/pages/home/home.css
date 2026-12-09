@@ -10,10 +10,10 @@
    CSS, the triad is scoped so it renders at its size, hover effects need a
    fine pointer, and without motion the services only fade and the works'
    panel stays in place (spec §5.8). The inquiry's styles are its
-   component's (src/components/inquiry/inquiry.css), the teaser's facade the
-   explorer's (src/explorer/explorer.css) and its ways their component's
-   (src/components/ui/ways.css), a section's padding the site's
-   (src/styles/diptych.css: .sec).
+   component's (src/components/inquiry/inquiry.css), the teaser's floor
+   picker the explorer's (src/explorer/floorPicker.css, floorList.css and
+   explorer.css), a section's padding the site's (src/styles/diptych.css:
+   .sec).
 
    Home's own stylesheet (src/pages/Home.jsx), after the site's: plain CSS,
    in no Tailwind layer.
@@ -824,12 +824,23 @@
 }
 
 /* ---------- the floor-by-floor teaser (spec §6.11; extract §4.13) ---------- */
-/* Its two ways into the explorer are the site's (src/components/ui/ways.css). */
+/* The floor picker, as on Golden Residence's page (client feedback 2026-12,
+   B4): its rules are src/explorer/floorPicker.css's and floorList.css's. */
 .teaser { background: var(--onyx); }
-/* The stale-data notice 24 px under the facade's caption, over its own
-   stylesheet's margin (src/explorer/staleNotice.css, which loads after this
-   one, with the facade's). */
-.teaser .teaser__notice { margin-top: 24px; }
+/* The stale-data notice over the picker, as over Golden Residence's explorer
+   (src/explorer/explorer.css: .explorer .stale), over its own stylesheet's
+   margin (src/explorer/staleNotice.css, which loads after this one, with the
+   facade's). */
+.teaser .teaser__notice {
+  margin: 0 var(--gut) 24px;
+  padding: 0;
+  font-size: 16px;
+  text-align: left;
+}
+/* Under the picker, the link to the list of every apartment: the site's link
+   action, whose hit box is 44 px at least (src/styles/diptych.css). */
+.teaser__all { margin: 40px var(--gut) 0; }
+.teaser__all .link { font-size: 17px; }
 
 /* ---------- the EU poster (spec §6.13) ---------- */
 /* The poster on its white plate, against the seam; beside it the project. */

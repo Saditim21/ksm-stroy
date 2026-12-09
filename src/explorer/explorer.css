@@ -157,9 +157,6 @@
   position: relative;
   height: calc(var(--sh) + 100px);
 }
-.fx--compact {
-  --sw: max(860px, min(calc(100cqw - 340px), calc((var(--screen-h) - 300px) * 2.6432), 1180px));
-}
 /* The stage: grid x 605, the seam, on the page's centre. */
 .fx__stage {
   position: absolute;
@@ -354,28 +351,6 @@
 .fx__cap b {
   color: var(--ivory-2);
   font-weight: 500;
-}
-/* Compact (Home): the hot floor and its counts, or the hint. */
-.fx--compact .fx__cap {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 8px 22px;
-  min-height: 30px;
-  color: var(--ivory-2);
-  font-size: 14px;
-}
-.fx--compact .fx__cap .t {
-  margin-right: 6px;
-  color: var(--ivory);
-  font: 500 26px/1 var(--serif);
-}
-.fx--compact .fx__cap .t em { color: var(--brass-l); }
-.fx--compact .fx__cap .st { font-size: 13px; }
-.fx--compact .fx__cap .hint {
-  color: var(--stone);
-  font-size: 13px;
 }
 .cap-phone { display: none; }
 

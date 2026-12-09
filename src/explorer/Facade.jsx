@@ -19,29 +19,29 @@ import './explorer.css'
 // sheet (phones) shows it. Leaving the facade and its panel clears it after
 // 320 ms. A mouse click, Enter or Space opens the floor (`onOpenFloor(block,
 // floor, unitLabel?, { fromRect, opener })`); a touch or pen tap on a floor
-// that is not hot only previews it, and the second tap opens it. Compact
-// mode (Home) has no panel and no sheet, and neither has block mode, a block
-// page's facade of one block (blockFacade.jsx), whose rows show its floors;
-// only compact mode takes Home's look (fx--compact). The caption under the
-// facade is its page's (`caption(floor)`, of the hot floor or null): the
-// floor picker's (FloorPicker.jsx), Многофамилна's opening's, or Home's
-// teaser's, a live region in compact mode; so each page's words stay out of
-// the code the others load. A block page sets its own words under its
-// facade, and leaves the caption out (mn-block.css).
+// that is not hot only previews it, and the second tap opens it. Block mode,
+// a block page's facade of one block (blockFacade.jsx), whose rows show its
+// floors, has no panel and no sheet. The caption under the facade is its
+// page's (`caption(floor)`, of the hot floor or null): Многофамилна's
+// opening's; so each page's words stay out of the code the others load. A
+// block page sets its own words under its facade, and leaves the caption out
+// (mn-block.css).
 //
-// Picker mode, the building beside the floor list, is a component of its own
-// (PickerFacade, below): it has none of the rails, the lens and the panels.
+// The floor picker's building, beside its floor list, is a module of its own
+// (PickerFacade.jsx): it has none of the rails, the lens and the panels.
+// Home's compact facade, the rails in Home's look with a live caption, gave
+// way to the floor picker (client feedback 2026-12, B4).
 //
 // `project` is the building's (projects/gr.js, projects/mn.js; useExplorer.js
-// gives its shape), a prop because Home's teaser has no explorer around its
-// facade: its building map's floors, its picture (its page's first, fetched
-// first, where `priority` says so), its name, its seam, its floors' range
-// for the keys and the steppers, the class its geometry hangs on, its
-// `Lights`, a layer over the picture (Многофамилна's lit floors,
-// FacadeLights.jsx), where it has one, and `namesApart`, where its block
-// names are to stay apart in the page's text, not run together
-// (Многофамилна's; Golden Residence's markup has them side by side, as it
-// always had).
+// gives its shape), a prop because a block page hands over its building
+// narrowed to its block (blockFacade.jsx): its building map's floors, its
+// picture (its page's first, fetched first, where `priority` says so), its
+// name, its seam, its floors' range for the keys and the steppers, the class
+// its geometry hangs on, its `Lights`, a layer over the picture
+// (Многофамилна's lit floors, FacadeLights.jsx), where it has one, and
+// `namesApart`, where its block names are to stay apart in the page's text,
+// not run together (Многофамилна's; Golden Residence's markup has them side
+// by side, as it always had).
 //
 // The layout is CSS only (explorer.css, and a project's own stylesheet under
 // its facade's class): a wrapper is the container the root's sizes measure,
@@ -93,94 +93,11 @@ const keyOf = (event) => event.target.closest?.('[data-k]')?.dataset.k
 // A block comes on show: the stage comes back up from .4 over 0.4 s.
 const showBlock = (motion, stage) => motion?.gsap.fromTo(stage, { opacity: 0.4 }, { opacity: 1, duration: 0.4, ease: 'power2.out', clearProps: 'opacity' })
 
-// The building beside the floor list (FloorPicker.jsx; client feedback
-// 2026-12, §5.3): `block`'s floors, numbered beside it, the other block under
-// a veil. It is the pointer's alone, hidden from assistive technology and out
-// of the tab order, for the list says and opens every floor. A hovering mouse
-// makes a floor hot (`hotState`, the picker's useHotFloor()), a click or a
-// tap opens it at once, and one on the veil asks for the other block
-// (`onOtherBlock`). A floor answers from the picture's outer edge, its
-// number included, to the seam; the top floor with the sky over it, the
-// first, the lowest band, with the ground under it. The box, its crops and
-// what a narrow screen leaves out are floorPicker.css's.
-function PickerFacade({ project, model, block, caption, sizes, hotState, onOpenFloor, onOtherBlock }) {
-  const { map, picture, className, seam } = project.facade
-  const { imageWidth: width, imageHeight: height } = map
-  const facade = facadeOf(map)
-  const floors = facade.rails[block]
-  const { hot, setHot, scheduleClose } = hotState
-  const hotClass = (key, base) => [base, hot?.key === key && 'is-hot'].filter(Boolean).join(' ') || undefined
-  // A floor lights in its own colour (client feedback 2026-12, Gate B):
-  // the model's, „unknown“ before the data (floorPicker.css).
-  const colourOf = (key) => floorOf(model, facade, key)?.colour ?? 'unknown'
-
-  const stageRef = useRef(null)
-  const motionNow = useMotionNow()
-  const shown = useRef(block)
-  useLayoutEffect(() => {
-    if (shown.current === block) return
-    shown.current = block
-    showBlock(motionNow(), stageRef.current)
-  }, [block, motionNow])
-
-  // The veil is no floor: the mouse leaves the last one there too.
-  const onPointerOver = (event) => {
-    if (event.pointerType === 'touch' || event.pointerType === 'pen') return
-    const key = keyOf(event)
-    if (key) setHot(key, 'mouse')
-    else scheduleClose()
-  }
-  const onPointerLeave = (event) => {
-    if (event.pointerType === 'mouse') scheduleClose()
-  }
-  // Not for the second click of a double one: on the veil, the first has
-  // turned the building to this block.
-  const onClick = (event) => {
-    const floor = facade.shape.get(keyOf(event))
-    if (floor && event.detail < 2) onOpenFloor(floor.block, floor.floor)
-  }
-
-  return (
-    <div className={['fx fx--picker', className].filter(Boolean).join(' ')} data-block={block} style={{ '--seam': seam.x }} aria-hidden="true">
-      <div ref={stageRef} className="fx__stage" onPointerOver={onPointerOver} onPointerLeave={onPointerLeave} onClick={onClick}>
-        <div className="fx__clip">
-          <div className="fx__frame">
-            <ResponsivePicture image={picture} alt="" sizes={sizes ?? project.facade.sizes} className="fx__pic" />
-            <svg className="fx__svg" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" focusable="false">
-              {floors.map(({ key, d, bbox }, i) => {
-                const top = i > 0 ? bbox.y : 0
-                const foot = i < floors.length - 1 ? bbox.y + bbox.h : height
-                return (
-                  <g key={key} data-k={key} data-colour={colourOf(key)} className={hotClass(key)}>
-                    <rect className="fx__hit" x={block === 'А' ? -width : seam.x} y={top} width={block === 'А' ? width + seam.x : width} height={foot - top} />
-                    <path className="fx__floor" d={d} />
-                  </g>
-                )
-              })}
-            </svg>
-          </div>
-          <div className="fx__veil" data-block={block === 'А' ? 'Б' : 'А'} onClick={onOtherBlock} />
-        </div>
-        {floors.map(({ key, floor, bbox }) => (
-          <span key={key} className={hotClass(key, 'fx__no')} data-colour={colourOf(key)} style={{ '--cy': bbox.y + bbox.h / 2 }}>
-            {floor}
-          </span>
-        ))}
-      </div>
-      {caption ? <p className="fx__cap">{caption()}</p> : null}
-    </div>
-  )
-}
-
-export default function Facade(props) {
-  return props.mode === 'picker' ? <PickerFacade {...props} /> : <RailFacade {...props} />
-}
-
-function RailFacade({ project, model, mode = 'full', caption, initialBlock = 'А', focusRail = null, hotState, onOpenFloor, onRailFocused }) {
-  // The panels and the sheet are full mode's alone; Home's look and its live
-  // caption, compact mode's.
+// The facade with its rails: `mode` is 'full' (Многофамилна's opening) or
+// 'block' (a block page's).
+export default function RailFacade({ project, model, mode = 'full', caption, initialBlock = 'А', focusRail = null, hotState, onOpenFloor, onRailFocused }) {
+  // The panels and the sheet are full mode's alone.
   const bare = mode !== 'full'
-  const compact = mode === 'compact'
   const { map, picture, art, priority, sizes, alt, className, seam, Lights, namesApart } = project.facade
   const { min, max } = project.floors
   const facade = facadeOf(map)
@@ -415,7 +332,7 @@ function RailFacade({ project, model, mode = 'full', caption, initialBlock = 'А
   const hotFloor = hot ? floorOf(model, facade, hot.key) : null
   const lensRect = lensOf(facade, lens)
   const lensColour = lens ? floorOf(model, facade, lens).colour : 'unknown'
-  const rootClass = ['fx', className, compact && 'fx--compact', hot && 'is-hot', hot?.source === 'kbd' && 'is-kbd'].filter(Boolean).join(' ')
+  const rootClass = ['fx', className, hot && 'is-hot', hot?.source === 'kbd' && 'is-kbd'].filter(Boolean).join(' ')
   const { imageWidth: width, imageHeight: height } = map
   // What the edge panels and the sheet read, once their chunk is in
   // (FacadeSurfaces.jsx).
@@ -476,7 +393,7 @@ function RailFacade({ project, model, mode = 'full', caption, initialBlock = 'А
           </div>
           <FacadeRails rails={facade.rails} model={model} hotKey={hot?.key ?? null} railRefs={railRefs} />
         </div>
-        <p className="fx__cap" aria-live={compact ? 'polite' : undefined}>
+        <p className="fx__cap">
           {caption?.(hotFloor)}
         </p>
         {fx ? <surfaces.FacadePanels fx={fx} /> : null}

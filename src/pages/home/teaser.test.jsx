@@ -1,25 +1,37 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { loadSurfaces } from '../../explorer/loadSurfaces'
-import { snapshotAvailability } from '../../explorer/testing'
-import { tap } from '../../test/pointer'
+import { GR_PROJECT } from '../../explorer/projects/gr'
+import { LOADING, named, snapshotAvailability } from '../../explorer/testing'
+import { mouseClick, tap } from '../../test/pointer'
 import TeaserSection from './TeaserSection'
 
-// Home's floor-by-floor teaser, #etazhi (spec §6.11, §8.1 #5, §9): the
-// hinge, the facade in compact mode, the stale-data notice when the data is
-// built in, and the two ways into the Golden Residence explorer. The
-// availability store is stood in for by the sheets snapshot.
+// Home's floor-by-floor teaser, #etazhi (spec §6.11; client feedback 2026-12,
+// B4): the hinge, the stale-data notice when the data is built in, the floor
+// picker as Golden Residence's page has it (FloorPickerView: the block tabs
+// with their free counts, the room types, the building with its floor
+// numbers and the floor rows), then one link to the list of all the
+// apartments. The availability store is stood in for by the sheets snapshot.
 
 let availability
 vi.mock('../../data/availability/useAvailability', () => ({ useAvailability: () => availability }))
-// The stage's chunk, watched: a floor's click starts loading it.
+// The floor view's chunk, watched: a floor's click starts loading it.
 vi.mock('../../explorer/loadSurfaces', async (importOriginal) => {
   const actual = await importOriginal()
   return { ...actual, loadSurfaces: vi.fn(actual.loadSurfaces) }
 })
 
+const FLOORS = [8, 7, 6, 5, 4, 3, 2, 1]
 const text = (element) => element.textContent.replace(/\s+/g, ' ').trim()
+const section = () => document.querySelector('section#etazhi')
+const facade = () => section().querySelector('.fx')
+const row = (block, floor) => section().querySelector(`a.flr[data-k="${block}-${floor}"]`)
+const rows = () => [...section().querySelectorAll('a.flr')].map((each) => each.dataset.k)
+const band = (block, floor) => facade().querySelector(`[data-k="${block}-${floor}"]`)
+const tabs = () => within(section()).getByRole('group', { name: 'Блок' })
+const offered = () => [...tabs().children].map((each) => [text(each), each.getAttribute('aria-pressed')])
+const where = () => screen.getByTestId('where').textContent
 
 // Where the router is, with the hash.
 function Where() {
@@ -39,97 +51,138 @@ function renderTeaser() {
 
 beforeEach(() => {
   availability = snapshotAvailability()
+  loadSurfaces.mockClear()
 })
 
-it('heads #etazhi „Golden Residence, етаж по етаж“, its italic word „етаж“, with the concept’s lead', () => {
+it('heads #etazhi „Golden Residence, етаж по етаж“, its italic word „етаж“, with its lead', () => {
   renderTeaser()
-  const section = document.querySelector('section#etazhi')
-  const heading = within(section).getByRole('heading', { level: 2 })
+  const heading = within(section()).getByRole('heading', { level: 2 })
+  const lead = section().querySelector('.hinge .lead')
 
   expect(text(heading)).toBe('Golden Residence, етаж по етаж')
   expect(heading.querySelector('em')).toHaveTextContent(/^етаж$/)
-  expect(section).toHaveAccessibleName('Golden Residence, етаж по етаж')
-  expect(text(section.querySelector('.hinge .lead'))).toBe('Цифрите са свободните апартаменти в момента: блок А вляво, блок Б вдясно. Посочете етаж, кликнете, за да видите плана му.')
-  // Spec §3.3: a block's letter stays with „блок“ and with the word after it.
-  expect(section.querySelector('.hinge .lead').textContent).toContain('блок\u00a0А\u00a0вляво, блок\u00a0Б\u00a0вдясно')
-  // Final review F9: the lead never ends on one word alone, „му.“, in a
-  // browser without text-wrap: pretty.
-  expect(section.querySelector('.hinge .lead').textContent).toMatch(/плана\u00a0му\.\s*$/)
+  expect(section()).toHaveAccessibleName('Golden Residence, етаж по етаж')
+  expect(text(lead)).toBe('Изберете блок и етаж. Ще видите плана на етажа с всеки апартамент.')
+  // Spec §3.3: a one-letter word stays with the word after it.
+  expect(lead.textContent).toContain('и етаж')
+  expect(lead.textContent).toContain('с всеки')
 })
 
-it('shows the facade in compact mode, its floors with their counts', () => {
+it('shows Golden Residence’s floors as rows, with their counts in words', () => {
   renderTeaser()
-  const facade = document.querySelector('section#etazhi .fx')
 
-  expect(facade).toHaveClass('fx--compact')
-  expect(document.querySelector('.fxp')).toBeNull()
-  expect(screen.getByRole('button', { name: /^Блок А, етаж 5: 4 свободни/ })).toBeInTheDocument()
+  // The block tabs with their free counts, and the selected block's room types.
+  expect(offered()).toEqual([['Блок А 42 свободни', 'true'], ['Блок Б 27 свободни', 'false']])
+  expect(text(section().querySelector('.fp__types'))).toBe('56 двустайни · 32 тристайни · 8 ателиета')
+  // The building, its floors numbered beside it, the other block veiled.
+  expect(facade()).toHaveClass('fx--picker')
+  expect(facade()).toHaveAttribute('data-block', 'А')
+  expect([...facade().querySelectorAll('.fx__no')].map((number) => number.textContent)).toEqual(FLOORS.map(String))
+  expect([...facade().querySelectorAll('.fx__veil')].map((veil) => veil.dataset.block)).toEqual(['Б'])
+  // A row a floor, the top one first, its counts in words, never as a large
+  // count beside a small floor number.
+  expect(rows()).toEqual(FLOORS.map((floor) => `А-${floor}`))
+  expect(text(row('А', 5).querySelector('.flr__n'))).toBe('Етаж 5')
+  expect(text(row('А', 5).querySelector('.flr__words'))).toBe('4 свободни · 2 резервирани · 6 продадени')
+  expect(row('А', 5)).toHaveAccessibleName('Блок А, етаж 5, 12 апартамента: 4 свободни, 2 резервирани, 6 продадени. Вижте етажа')
+  expect(section().querySelectorAll('.fx__rail, .fx__cnt, .fx--compact')).toHaveLength(0)
+
+  fireEvent.click(within(tabs()).getByRole('button', { name: named('Блок Б 27 свободни') }))
+  expect(offered().map(([, pressed]) => pressed)).toEqual(['false', 'true'])
+  expect(facade()).toHaveAttribute('data-block', 'Б')
+  expect(rows()).toEqual(FLOORS.map((floor) => `Б-${floor}`))
+  // The address holds no block: Home stays where it is.
+  expect(where()).toBe('/')
 })
 
-// Spec §7.2: the compact facade's caption, the teaser's own, is a live region
-// that names the floor pointed at, „Блок А · *етаж 5*“, with its counts, and
-// else gives the hint.
-it('names the floor pointed at in the caption, with its counts, and else gives the hint', () => {
+// Spec §9: before the data every count is `—`, never a zero.
+it('says „— свободни“ before the data', () => {
+  availability = LOADING
   renderTeaser()
-  const caption = document.querySelector('#etazhi .fx__cap')
-
-  expect(caption).toHaveAttribute('aria-live', 'polite')
-  expect(text(caption)).toBe('Посочете етаж: свободните, резервираните и продадените апартаменти на него. Кликнете, за да отворите плана му.')
-  // Spec §3.3: the one-letter „и“ bound to the word after it.
-  expect(caption.textContent).toContain('и\u00a0продадените')
-
-  fireEvent.pointerOver(screen.getByRole('button', { name: /^Блок А, етаж 5:/ }), { pointerType: 'mouse' })
-  expect(text(caption.querySelector('.t'))).toBe('Блок А · етаж 5')
-  expect(caption.querySelector('.t em')).toHaveTextContent(/^етаж 5$/)
-  expect([...caption.querySelectorAll('.st')].map(text)).toEqual(['4 свободни', '2 резервирани', '6 продадени', '0 блокирани'])
-  expect(caption.querySelector('.hint')).toBeNull()
+  expect(offered()).toEqual([['Блок А — свободни', 'true'], ['Блок Б — свободни', 'false']])
+  expect([...section().querySelectorAll('.flr__words')].map(text)).toEqual(Array(8).fill('— свободни'))
+  expect(section().querySelector('.fp').textContent).not.toMatch(/\b0\b/)
 })
 
-it('leads both ways into the explorer: „Визуално“ and „По критерии“', () => {
+// The picker's row and the building's band light as one, as on Golden
+// Residence's page.
+it('lights a row’s floor on the building', () => {
   renderTeaser()
-  const ways = screen.getByRole('navigation', { name: 'Два начина да изберете апартамент' })
-
-  expect(within(ways).getByRole('link', { name: /^Визуално/ })).toHaveAttribute('href', '/projects/golden-residence#explorer')
-  expect(within(ways).getByRole('link', { name: /^По критерии/ })).toHaveAttribute('href', '/projects/golden-residence?view=list#explorer')
-  expect(text(within(ways).getByRole('link', { name: /^Визуално/ }))).toBe('Визуално Изберете етаж от фасадата')
-  expect(text(within(ways).getByRole('link', { name: /^По критерии/ }))).toBe('По критерии Всички 192 апартамента в списък с филтри')
+  fireEvent.pointerEnter(row('А', 5), { pointerType: 'mouse' })
+  expect(band('А', 5)).toHaveClass('is-hot')
+  expect(row('А', 5)).toHaveClass('is-hot')
 })
 
-// Spec §9: Home never shows the built-in counts without saying so.
-it('shows the notice when a Golden Residence slot is built-in, and not over live data', () => {
+// Spec §7.2, ruling F11: a floor opens on the Golden Residence page, whose
+// deep link jumps to the explorer and opens the floor's view (spec §7.10).
+// The view's chunk starts loading with the click, and not before: Home warms
+// nothing as the picker comes near.
+it('opens a floor on Golden Residence’s page', () => {
+  renderTeaser()
+  fireEvent.pointerEnter(section().querySelector('.fp'), { pointerType: 'mouse' })
+  act(() => row('А', 7).focus())
+  expect(loadSurfaces).not.toHaveBeenCalled()
+
+  mouseClick(row('А', 5))
+  expect(where()).toBe('/projects/golden-residence?floor=А-5')
+  expect(loadSurfaces).toHaveBeenCalledTimes(1)
+  expect(loadSurfaces).toHaveBeenCalledWith(GR_PROJECT)
+})
+
+it.each([
+  ['a mouse click', (element) => mouseClick(element)],
+  ['a finger’s tap', (element) => tap(element)],
+])('opens a floor of the building on Golden Residence’s page at once, on %s', (_, press) => {
+  renderTeaser()
+  press(band('А', 3).firstElementChild)
+  expect(where()).toBe('/projects/golden-residence?floor=А-3')
+  expect(loadSurfaces).toHaveBeenCalledTimes(1)
+})
+
+// A click that opens a tab or a window stays the browser's: it follows the
+// row's link, to the floor on its block's page. (jsdom cannot open a tab: its
+// own default is stopped before React sees it, as FloorList.test.jsx does.)
+it.each([
+  ['Ctrl', { ctrlKey: true }],
+  ['⌘', { metaKey: true }],
+  ['Shift', { shiftKey: true }],
+  ['Alt', { altKey: true }],
+])('leaves a click with %s on a row to the row’s link, the floor on its block’s page', (_, click) => {
+  renderTeaser()
+  expect(row('А', 5)).toHaveAttribute('href', '/projects/golden-residence/block-a?floor=5')
+  row('А', 5).addEventListener('click', (event) => event.preventDefault(), { once: true })
+  fireEvent.click(row('А', 5), click)
+  expect(where()).toBe('/')
+  expect(loadSurfaces).not.toHaveBeenCalled()
+})
+
+// One link in place of the two ways: the list of every apartment, on Golden
+// Residence's page (?view=list#explorer). Its arrow is drawn, and hidden from
+// assistive technology, as the site's actions draw theirs (Button.jsx).
+it('leads to all 192 apartments in the list, on Golden Residence’s page', () => {
+  renderTeaser()
+  const link = within(section()).getByRole('link', { name: named('Всички 192 апартамента в списък') })
+
+  expect(link).toHaveAttribute('href', '/projects/golden-residence?view=list#explorer')
+  expect(link.textContent).toContain('в списък')
+  expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  expect(section().compareDocumentPosition(link) & Node.DOCUMENT_POSITION_CONTAINED_BY).toBeTruthy()
+  expect(section().querySelector('.fp').compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(screen.queryByRole('navigation')).toBeNull()
+  expect(screen.queryByText(/Визуално|По критерии/)).toBeNull()
+})
+
+// Spec §9: Home never shows the built-in counts without saying so; the notice
+// stands over the picker, as over Golden Residence's explorer.
+it('shows the notice over the picker when a Golden Residence slot is built-in, and not over live data', () => {
   availability = snapshotAvailability({ garages: 'built-in' })
   const { unmount } = renderTeaser()
-  expect(within(document.querySelector('section#etazhi')).getByText(/^Наличността не се зареди\./)).toBeInTheDocument()
+  const notice = within(section()).getByText(/^Наличността не се зареди\./)
+  expect(notice).toHaveClass('teaser__notice')
+  expect(notice.compareDocumentPosition(section().querySelector('.fp')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   unmount()
 
   availability = snapshotAvailability()
   renderTeaser()
   expect(screen.queryByText(/Наличността не се зареди/)).toBeNull()
-})
-
-// Spec §7.2, ruling F11: a floor opens on the Golden Residence page, whose
-// deep link jumps to the explorer and opens the floor's plan (spec §7.10):
-// no hash. The stage's chunk starts loading with the click.
-it('opens a floor on the Golden Residence page, by the floor alone, loading the stage’s chunk', () => {
-  loadSurfaces.mockClear()
-  renderTeaser()
-  expect(loadSurfaces).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: /^Блок А, етаж 5:/ }))
-  expect(screen.getByTestId('where')).toHaveTextContent(/^\/projects\/golden-residence\?floor=А-5$/)
-  expect(loadSurfaces).toHaveBeenCalledTimes(1)
-})
-
-// Spec §7.2: on Home too, a finger's first tap on a rail names the floor in
-// the caption, and only the second leaves for the Golden Residence page. The
-// tap comes in Chrome's order, its focus after its pointerup (src/test/pointer.js).
-it('names a floor on the first touch tap on its rail, and opens it on the second', () => {
-  renderTeaser()
-  const a5 = screen.getByRole('button', { name: /^Блок А, етаж 5:/ })
-
-  tap(a5)
-  expect(text(document.querySelector('#etazhi .fx__cap .t'))).toBe('Блок А · етаж 5')
-  expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/)
-
-  tap(a5)
-  expect(screen.getByTestId('where')).toHaveTextContent(/^\/projects\/golden-residence\?floor=А-5$/)
 })

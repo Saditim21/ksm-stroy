@@ -5,8 +5,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 // made it hot, and where it shows, and the floor the lens is on.
 //
 // - setHot(key, source) makes a floor hot, if `isFloor(key)`: `source` is
-//   'mouse', 'kbd' or 'tap'; it shows in the caption in compact mode, else in
-//   the sheet on a phone and in its block's edge panel from 901 px. The lens
+//   'mouse', 'kbd' or 'tap'; with `compact` (no panel and no sheet: a block
+//   page's facade, the floor picker) it shows on the page alone, else in the
+//   sheet on a phone and in its block's edge panel from 901 px. The lens
 //   moves to it.
 // - clearHot() clears it at once; scheduleClose() after 320 ms, which
 //   setHot, clearHot and cancelClose call off.

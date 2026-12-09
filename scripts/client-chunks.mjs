@@ -78,21 +78,30 @@ const ROOT_ROUTE = /[\\/]src[\\/]root\.jsx\?/
 export const GROUPS = [
   // Its pages, which all have motion: Home, both projects' pages and their
   // block pages, Контакти, Продажби, Обекти and За нас. The form, the
-  // facade and what they share, with riders that only some of those pages
-  // show: the form itself and the closing inquiry's section (not on
-  // Продажби, Обекти or За нас), the facade itself (on none of the four),
-  // the status counts (not on Контакти, Обекти or За нас), the number that
-  // rolls in (not on a Многофамилна block page, Обекти or За нас), the
-  // stale-data notice with its stylesheet (only on Home, Golden Residence's
-  // pages, Контакти and Продажби) and the explorer's context (only on the
-  // projects' pages and Продажби). A page loads them unused, as a
-  // Многофамилна page did before; without them, Home and Golden Residence,
-  // whose first load M4 caps, would load more.
+  // buildings' pictures and what they share, with riders that only some of
+  // those pages show: the form itself and the closing inquiry's section (not
+  // on Продажби, Обекти or За нас), what the floor picker (Home's and Golden
+  // Residence's pages) and Многофамилна's facade share, the building's
+  // geometry, the model, the hot floor, the surfaces' loader and the
+  // explorer's stylesheet (none of them on Обекти or За нас), the status
+  // counts (not on Контакти, Обекти or За нас), the number that rolls in
+  // (not on a Многофамилна block page, Обекти or За нас), the stale-data
+  // notice with its stylesheet (only on Home, Golden Residence's pages,
+  // Контакти and Продажби) and the explorer's context (only on the projects'
+  // pages and Продажби). A page loads them unused, as a Многофамилна page did
+  // before; without them, Home and Golden Residence, whose first load M4
+  // caps, would load more.
+  // The facade with its rails (Facade.jsx) is no rider: since Home and Golden
+  // Residence show the floor picker (client feedback 2026-12, B4) it is
+  // Многофамилна's pages' alone, which share it in a chunk of theirs. As a
+  // rider every page of the group loaded it unused: without it the first
+  // load of / and of Golden Residence's pages is 2,970–2,990 B less, of
+  // Многофамилна's about 395 B more (check:dist, B4).
   {
     name: 'facade',
     head: 'src/motion/useMotion.js',
     pages: ['src/pages/Home.jsx', 'src/routes/golden-residence.jsx', 'src/routes/golden-residence-block.jsx', 'src/routes/mnogofamilna.jsx', 'src/routes/mnogofamilna-block.jsx', 'src/routes/contact.jsx', 'src/routes/projects.jsx', 'src/routes/blog.jsx', 'src/routes/about.jsx'],
-    riders: ['src/components/inquiry/useInquiryForm.jsx', 'src/components/inquiry/InquirySection.jsx', 'src/explorer/Facade.jsx', 'src/components/ui/StatusCount.jsx', 'src/components/ui/RollingNumber.jsx', 'src/explorer/StaleNotice.jsx', 'src/explorer/useExplorer.js'],
+    riders: ['src/components/inquiry/useInquiryForm.jsx', 'src/components/inquiry/InquirySection.jsx', 'src/explorer/geometry.js', 'src/explorer/loadSurfaces.js', 'src/explorer/model.js', 'src/explorer/useHotFloor.js', 'src/explorer/explorer.css', 'src/components/ui/StatusCount.jsx', 'src/components/ui/RollingNumber.jsx', 'src/explorer/StaleNotice.jsx', 'src/explorer/useExplorer.js'],
   },
   // Its pages, which all wait for hydration: every page of a project, and
   // Контакти, whose prefill and landing do. The hydration hook and the
@@ -127,7 +136,9 @@ export const COPIES = [
   { by: 'src/pages/contact/ContactInquiry.jsx', module: 'src/data/mnogofamilna/snapshot.js', query: 'contact' },
   // The closing ways of Контакти, Продажби and Обекти (Tasks 2–4), which
   // would otherwise share a chunk with Home's teaser and add 220–260 B to
-  // Home's first load.
+  // Home's first load. Home's teaser has had no ways since its floor picker
+  // (client feedback 2026-12, B4); without the copies the three pages would
+  // share a chunk of their own for them.
   { by: 'src/routes/contact.jsx', module: 'src/components/ui/Ways.jsx', query: 'contact' },
   { by: 'src/routes/projects.jsx', module: 'src/components/ui/Ways.jsx', query: 'projects' },
   { by: 'src/routes/blog.jsx', module: 'src/components/ui/Ways.jsx', query: 'blog' },

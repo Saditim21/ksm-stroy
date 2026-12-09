@@ -8,9 +8,10 @@ import { loadFlip } from '../motion/flip'
 // their own, which only loadSurfaces.js imports, so none of it travels with a
 // route's first-load JS (ruling C7.7, M3 §10): the floor picker
 // (FloorPicker.jsx, which has the dialogs alone) and the full facade load it
-// as they near the screen or are first touched, the explorer's provider when
-// the address opens a dialog, and Home's compact facade, which has neither
-// panels nor dialogs, never loads it at all.
+// as they near the screen or are first touched, and the explorer's provider
+// when the address opens a dialog. Home's floor picker (TeaserSection.jsx),
+// whose floors open on Golden Residence's page, loads it only as a floor is
+// clicked.
 //
 // It also loads what the views' switch shows (ExplorerSection.jsx): the
 // list, „По критерии“ (listChunk.js, a chunk of its own; loadUnitList.js),

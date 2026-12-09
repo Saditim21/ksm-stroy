@@ -156,7 +156,10 @@
 // real mouse follows Golden Residence's row of floor А-5 to its block's page,
 // /projects/golden-residence/block-a?floor=5, where the floor view opens by
 // itself; a click on its first apartment opens the apartment's panel, named
-// by its label. An apartment two clicks from /projects.
+// by its label. An apartment two clicks from /projects. And the same from
+// Home's floor picker (B4; HOME_FLOORS), whose row of floor А-5 opens it on
+// Golden Residence's page, /projects/golden-residence?floor=А-5: an
+// apartment two clicks from /.
 // Then Обекти's book (M3/M4 §7.2, §12; BOOK) at 1440×900, by the keyboard:
 // Tab from the top reaches the first work's cover, Enter opens the work's
 // book, a dialog named after the work, at the cover's photo, → turns a page,
@@ -242,10 +245,10 @@ const VISITS = [
   ...config.prerender.map((pathname) => ({ path: pathname })),
   { path: '/projects/golden-residence/block-a?floor=3', dialog: 'Блок А · Етаж 3' },
   { path: '/projects/golden-residence/block-b?floor=2&unit=%D0%91%20201', dialog: 'Б 201' },
-  // Home's teaser's own links (infra minor 1): a floor of its facade, its
-  // „Визуално“ (Продажби's „Разгледайте апартаментите“ too) and its „По
-  // критерии“, the explorer's list tab. Each lands on the explorer, the EU
-  // row in view.
+  // Home's teaser's own links (infra minor 1; client feedback 2026-12, B4): a
+  // floor of its floor picker, Продажби's „Разгледайте апартаментите“, and
+  // the teaser's „Всички 192 апартамента в списък“, the explorer's list tab.
+  // Each lands on the explorer, the EU row in view.
   { path: '/projects/golden-residence?floor=%D0%90-5', dialog: 'Блок А · Етаж 5' },
   { path: '/projects/golden-residence#explorer', lands: 'explorer' },
   { path: '/projects/golden-residence?view=list#explorer', lands: 'explorer', tab: 'По критерии' },
@@ -443,6 +446,14 @@ const LEDGER = {
   path: '/projects',
   floor: 'А-5',
   opens: '/projects/golden-residence/block-a?floor=5',
+}
+// Home's floor picker (client feedback 2026-12, B4), Golden Residence's
+// floors: its row opens the floor on Golden Residence's page by its floor
+// alone (ruling F11), where the address opens the floor view.
+const HOME_FLOORS = {
+  path: '/',
+  floor: 'А-5',
+  opens: '/projects/golden-residence?floor=%D0%90-5',
 }
 // Обекти's book (M3/M4 §7.2): the plate Tab reaches first, the first work's
 // cover, the dialog it opens, named after the work, and its counter as it
@@ -1954,9 +1965,9 @@ async function explorerStageNarrow(page, problems, explorer) {
   for (const text of await page.evaluate(textPastScreen, '.ps')) problems.push(`in the floor view, with text spacing, ${text} runs past the screen's edge`)
 }
 
-// In the page: Продажби's row of the floor `floor` (its floorKey, „А-5“),
-// brought to the middle of the screen, and whether the pointer would land on
-// it.
+// In the page: the row of Golden Residence's floor `floor` (its floorKey,
+// „А-5“) in #etazhi, Продажби's floors or Home's, brought to the middle of
+// the screen, and whether the pointer would land on it.
 function ledgerRow(floor) {
   const row = document.querySelector(`#etazhi a.flr[data-k="${floor}"]`)
   if (!row) return null
@@ -1981,35 +1992,38 @@ function floorViewUnit() {
   return { shows: Boolean(there && row.contains(there)), label, x, y }
 }
 
-// Продажби's floors (client feedback 2026-12): an apartment two clicks away.
-// A real mouse follows Golden Residence's floor row to the floor on its
-// block's page, whose address opens the floor view there; a click on the
-// floor view's first apartment opens its unit panel, named by its label.
-async function ledgerMouse(page, problems) {
+// Продажби's floors and Home's (client feedback 2026-12): an apartment two
+// clicks away. A real mouse follows Golden Residence's floor row (`ledger`'s
+// floor: LEDGER's or HOME_FLOORS') to the floor's address, Продажби's on its
+// block's page, Home's on Golden Residence's, which opens the floor view
+// there; a click on the floor view's first apartment opens its unit panel,
+// named by its label.
+async function ledgerMouse(page, problems, ledger) {
+  const { floor, opens } = ledger
   // The rows take their words with the data.
-  await page.waitForFunction((floor) => /^(\d+|няма) /.test(document.querySelector(`#etazhi a.flr[data-k="${floor}"] .flr__words`)?.textContent ?? ''), { timeout: 15000 }, LEDGER.floor)
-  const row = await page.evaluate(ledgerRow, LEDGER.floor)
+  await page.waitForFunction((key) => /^(\d+|няма) /.test(document.querySelector(`#etazhi a.flr[data-k="${key}"] .flr__words`)?.textContent ?? ''), { timeout: 15000 }, floor)
+  const row = await page.evaluate(ledgerRow, floor)
   await delay(800)
-  const at = await page.evaluate(ledgerRow, LEDGER.floor)
+  const at = await page.evaluate(ledgerRow, floor)
   if (!row || !at?.hits) {
-    problems.push(`floor ${LEDGER.floor}'s row cannot be pointed at: ${at ? `its centre lands on ${at.there}` : 'no row'}`)
+    problems.push(`floor ${floor}'s row cannot be pointed at: ${at ? `its centre lands on ${at.there}` : 'no row'}`)
     return
   }
   await page.mouse.move(at.x, at.y, { steps: 4 })
   await page.mouse.click(at.x, at.y)
   try {
-    await page.waitForFunction((address) => window.location.pathname + window.location.search === address, { timeout: 10000 }, LEDGER.opens)
+    await page.waitForFunction((address) => window.location.pathname + window.location.search === address, { timeout: 10000 }, opens)
   } catch {
-    problems.push(`a click on floor ${LEDGER.floor}'s row does not land on ${LEDGER.opens} (at ${await page.evaluate(() => window.location.pathname + window.location.search)})`)
+    problems.push(`a click on floor ${floor}'s row does not land on ${opens} (at ${await page.evaluate(() => window.location.pathname + window.location.search)})`)
     return
   }
-  if (!(await dialogOpens(page, titleOf(LEDGER.floor), 10000))) {
-    problems.push(`a click on floor ${LEDGER.floor}'s row opens no floor view „${titleOf(LEDGER.floor)}“ on ${LEDGER.opens} (open: ${await openNames(page)})`)
+  if (!(await dialogOpens(page, titleOf(floor), 10000))) {
+    problems.push(`a click on floor ${floor}'s row opens no floor view „${titleOf(floor)}“ on ${opens} (open: ${await openNames(page)})`)
     return
   }
   const unit = await within(page, 10000, floorViewUnit)
   if (!unit.shows) {
-    problems.push(unit.label ? `the floor view „${titleOf(LEDGER.floor)}“ takes no click on ${unit.label} within 10 s` : `the floor view „${titleOf(LEDGER.floor)}“ lists no apartment`)
+    problems.push(unit.label ? `the floor view „${titleOf(floor)}“ takes no click on ${unit.label} within 10 s` : `the floor view „${titleOf(floor)}“ lists no apartment`)
     return
   }
   await page.mouse.move(unit.x, unit.y, { steps: 4 })
@@ -2230,7 +2244,8 @@ const EXPLORER_STEPS = [
   { name: 'deep link on a phone, with and without text spacing', size: VIEWPORTS[1], explorer: MN_EXPLORER, path: MN_EXPLORER.deepLink.path, run: explorerStageNarrow },
   { name: 'list, with and without text spacing', size: NARROW, explorer: MN_EXPLORER, path: `${MN_EXPLORER.path}?view=list`, run: listFits },
   { name: 'text spacing', size: NARROW, explorer: MN_EXPLORER, path: MN_EXPLORER.blockPath, run: explorerSpaced },
-  { name: 'floors of Продажби, mouse', size: VIEWPORTS[0], explorer: null, path: LEDGER.path, run: ledgerMouse },
+  { name: 'floors of Продажби, mouse', size: VIEWPORTS[0], explorer: LEDGER, path: LEDGER.path, run: ledgerMouse },
+  { name: 'Home’s floors of Golden Residence, mouse', size: VIEWPORTS[0], explorer: HOME_FLOORS, path: HOME_FLOORS.path, run: ledgerMouse },
   { name: 'works book, keyboard', size: VIEWPORTS[0], explorer: null, path: BOOK.path, run: bookKeyboard },
   { name: 'works book, double click', size: VIEWPORTS[0], explorer: null, path: BOOK.path, run: bookDoubleClick },
   { name: 'header, with and without text spacing', size: VIEWPORTS[0], explorer: null, path: '/', run: headerLine },

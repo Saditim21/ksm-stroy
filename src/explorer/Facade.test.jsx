@@ -406,28 +406,6 @@ describe('touch at desktop width', () => {
   })
 })
 
-// The compact caption's words are the page's (Home's teaser, whose test reads
-// them, teaser.test.jsx): the facade sets them in its live region, for the
-// floor that is hot, or for none.
-describe('compact mode (spec §7.2)', () => {
-  it('sets the page’s caption for the hot floor in a live region, and opens on a click', () => {
-    const caption = (floor) => (floor ? `${floor.block}-${floor.floor}: ${floor.counts.available} свободни` : 'Посочете етаж')
-    const onOpenFloor = renderFacade({ mode: 'compact', caption })
-    const live = document.querySelector('.fx__cap')
-
-    expect(document.querySelector('.fx')).toHaveClass('fx--compact')
-    expect(document.querySelector('.fxp')).toBeNull()
-    expect(live).toHaveAttribute('aria-live', 'polite')
-    expect(text(live)).toBe('Посочете етаж')
-
-    fireEvent.pointerOver(rail('А', 5), { pointerType: 'mouse' })
-    expect(text(live)).toBe('А-5: 4 свободни')
-
-    fireEvent.click(rail('А', 5))
-    expect(onOpenFloor.mock.calls[0].slice(0, 2)).toEqual(['А', 5])
-  })
-})
-
 // Spec §7.5: on a phone one block shows at a time; the first tap brings up
 // the sheet, whose stepper walks the block's floors, and the second opens.
 // The taps come in Chrome's order (src/test/pointer.js).
@@ -585,20 +563,6 @@ describe('the panels’ chunk', () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
     expect((await import('./loadSurfaces')).loadedSurfaces(GR_PROJECT)).toBeNull()
   })
-
-  it('never loads in compact mode', async () => {
-    const observers = observeByHand()
-    vi.resetModules()
-    const { default: FreshFacade } = await import('./Facade')
-    render(<FreshFacade project={GR_PROJECT} model={MODEL} mode="compact" caption={() => null} onOpenFloor={() => {}} />)
-
-    fireEvent.pointerEnter(document.querySelector('.fx'), { pointerType: 'mouse' })
-    expect(observers).toHaveLength(0)
-    // Nothing loaded, nor on its way: a load the facade started would have
-    // landed by now (the surfaces and Golden Residence's plans, its project's).
-    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
-    expect((await import('./loadSurfaces')).loadedSurfaces(GR_PROJECT)).toBeNull()
-  })
 })
 
 // Ruling C9.14: a rail asked to take the focus back (`focusRail`: a stage
@@ -663,75 +627,13 @@ describe('block mode, its hot floor the page’s (spec M3 §6.5)', () => {
     expect(onOpenFloor.mock.calls[0].slice(0, 2)).toEqual(['А', 3])
   })
 
-  // Block mode shares compact mode's want of panels, not Home's look: the
-  // root carries no fx--compact, so a rule written for Home's teaser never
-  // reaches a block page, and the caption, which the block page leaves out
-  // (its words are under the facade, mn-block.css), is no live region (M3's
-  // deferred minor, Facade.jsx:91,333; M4 Task 7).
-  it('takes neither Home’s compact class nor its live caption', () => {
+  // The caption, which the block page leaves out (its words are under the
+  // facade, mn-block.css), is no live region (M3's deferred minor; M4 Task
+  // 7). Only Home's compact facade had one, and it gave way to the floor
+  // picker (client feedback 2026-12, B4).
+  it('sets no live caption', () => {
     render(<Page seen={{ current: null }} onOpenFloor={() => {}} />)
 
-    expect(document.querySelector('.fx')).not.toHaveClass('fx--compact')
     expect(document.querySelector('.fx__cap')).not.toHaveAttribute('aria-live')
-  })
-})
-
-// The floor picker's building (FloorPicker.jsx, whose tests have the rest):
-// one block's floors for the pointer, its hot floor the picker's, with no
-// rails, no panels and nothing to load.
-describe('picker mode', () => {
-  function Picker({ seen, ...props }) {
-    const hotState = useHotFloor({ compact: true, isFloor: (key) => /^[АБ]-\d$/.test(key) })
-    seen.current = hotState
-    return <Facade project={GR_PROJECT} mode="picker" hotState={hotState} {...props} />
-  }
-  const band = (key) => document.querySelector(`.fx [data-k="${key}"]`)
-
-  it('draws the selected block’s floors, lights the hot one, and opens one on a click', () => {
-    const seen = { current: null }
-    const onOpenFloor = vi.fn()
-    render(<Picker seen={seen} block="Б" onOpenFloor={onOpenFloor} />)
-    expect([...document.querySelectorAll('.fx [data-k]')].map((each) => each.dataset.k)).toEqual(['Б-8', 'Б-7', 'Б-6', 'Б-5', 'Б-4', 'Б-3', 'Б-2', 'Б-1'])
-    expect(document.querySelectorAll('.fx button, .fx__rail, .fxp, .sheet')).toHaveLength(0)
-
-    fireEvent.pointerOver(band('Б-3').firstElementChild, { pointerType: 'mouse' })
-    expect(seen.current.hot).toMatchObject({ key: 'Б-3', source: 'mouse' })
-    expect(band('Б-3')).toHaveClass('is-hot')
-    mouseClick(band('Б-3').firstElementChild)
-    expect(onOpenFloor.mock.calls).toEqual([['Б', 3]])
-  })
-
-  it('never makes a floor hot by touch, and opens it on the first tap', () => {
-    const seen = { current: null }
-    const onOpenFloor = vi.fn()
-    render(<Picker seen={seen} block="А" onOpenFloor={onOpenFloor} />)
-    tap(band('А-6').firstElementChild)
-    expect(seen.current.hot).toBeNull()
-    expect(onOpenFloor.mock.calls).toEqual([['А', 6]])
-  })
-
-  // The veiled half is no floor: the one lit before lets go, as it does when
-  // the mouse leaves the building.
-  it('lets the lit floor go as the mouse comes to the veiled half', () => {
-    vi.useFakeTimers()
-    try {
-      const seen = { current: null }
-      render(<Picker seen={seen} block="А" />)
-      fireEvent.pointerOver(band('А-6').firstElementChild, { pointerType: 'mouse' })
-      fireEvent.pointerOver(document.querySelector('.fx__veil'), { pointerType: 'mouse' })
-      expect(seen.current.hot).toMatchObject({ key: 'А-6' })
-      act(() => vi.advanceTimersByTime(320))
-      expect(seen.current.hot).toBeNull()
-    } finally {
-      vi.useRealTimers()
-    }
-  })
-
-  // Многофамилна's block pages hand over their block alone (blockFacade.jsx).
-  it('draws a facade narrowed to one block', () => {
-    const map = { ...GR_PROJECT.facade.map, shapes: GR_PROJECT.facade.map.shapes.filter(({ block }) => block === 'Б') }
-    render(<Picker seen={{ current: null }} block="Б" project={{ ...GR_PROJECT, facade: { ...GR_PROJECT.facade, map, className: 'fx--block' } }} />)
-    expect(document.querySelector('.fx')).toHaveClass('fx--picker', 'fx--block')
-    expect(document.querySelectorAll('.fx [data-k]')).toHaveLength(8)
   })
 })
