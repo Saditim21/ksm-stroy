@@ -103,13 +103,16 @@ const showBlock = (motion, stage) => motion?.gsap.fromTo(stage, { opacity: 0.4 }
 // number included, to the seam; the top floor with the sky over it, the
 // first, the lowest band, with the ground under it. The box, its crops and
 // what a narrow screen leaves out are floorPicker.css's.
-function PickerFacade({ project, block, caption, sizes, hotState, onOpenFloor, onOtherBlock }) {
+function PickerFacade({ project, model, block, caption, sizes, hotState, onOpenFloor, onOtherBlock }) {
   const { map, picture, className, seam } = project.facade
   const { imageWidth: width, imageHeight: height } = map
   const facade = facadeOf(map)
   const floors = facade.rails[block]
   const { hot, setHot, scheduleClose } = hotState
   const hotClass = (key, base) => [base, hot?.key === key && 'is-hot'].filter(Boolean).join(' ') || undefined
+  // A floor lights in its own colour (client feedback 2026-12, Gate B):
+  // the model's, „unknown“ before the data (floorPicker.css).
+  const colourOf = (key) => floorOf(model, facade, key)?.colour ?? 'unknown'
 
   const stageRef = useRef(null)
   const motionNow = useMotionNow()
@@ -148,7 +151,7 @@ function PickerFacade({ project, block, caption, sizes, hotState, onOpenFloor, o
                 const top = i > 0 ? bbox.y : 0
                 const foot = i < floors.length - 1 ? bbox.y + bbox.h : height
                 return (
-                  <g key={key} data-k={key} className={hotClass(key)}>
+                  <g key={key} data-k={key} data-colour={colourOf(key)} className={hotClass(key)}>
                     <rect className="fx__hit" x={block === 'А' ? -width : seam.x} y={top} width={block === 'А' ? width + seam.x : width} height={foot - top} />
                     <path className="fx__floor" d={d} />
                   </g>
@@ -159,7 +162,7 @@ function PickerFacade({ project, block, caption, sizes, hotState, onOpenFloor, o
           <div className="fx__veil" data-block={block === 'А' ? 'Б' : 'А'} onClick={onOtherBlock} />
         </div>
         {floors.map(({ key, floor, bbox }) => (
-          <span key={key} className={hotClass(key, 'fx__no')} style={{ '--cy': bbox.y + bbox.h / 2 }}>
+          <span key={key} className={hotClass(key, 'fx__no')} data-colour={colourOf(key)} style={{ '--cy': bbox.y + bbox.h / 2 }}>
             {floor}
           </span>
         ))}

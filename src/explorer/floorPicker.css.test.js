@@ -15,15 +15,40 @@ function declaredFor(selector, atRules = []) {
   return Object.assign({}, ...found.map((rule) => Object.fromEntries(rule.declarations.map(({ prop, value }) => [prop, value]))))
 }
 
-// The hot floor's fill is the approved mockup's: the plan's brass at .22 does
-// not show on the photograph's dark balconies.
-it('veils the other block at .7, and lights the hot floor warm, with a 2 px brass edge', () => {
+// Client feedback 2026-12 (Gate B): the hot floor lights in its own colour,
+// not the brass light. Each colour FloorPicker.jsx gives a floor names its
+// status's tokens, and „unknown“ (before the data) names none, so it lights
+// in ink. The chip pairs each status's ink with its own chip ground, the pair
+// tokens.test.js holds to 4.5:1 in both themes.
+const COLOURS = [['available', 'free'], ['reserved', 'reserved'], ['sold', 'sold']]
+
+it('veils the other block at .7, and lights the hot floor in its own colour, with a 2 px edge', () => {
   expect(declaredFor('.fx__veil').opacity).toBe('.7')
   expect(declaredFor('.fx--picker .is-hot .fx__floor')).toMatchObject({
-    fill: 'rgba(255, 214, 120, .42)',
-    stroke: 'var(--brass)',
+    fill: 'var(--lit, var(--ivory))',
+    stroke: 'var(--lit, var(--ivory))',
     'stroke-width': '2px',
   })
+  for (const [colour, status] of COLOURS)
+    expect(declaredFor(`.fx--picker [data-colour="${colour}"]`), colour).toEqual({
+      '--lit': `var(--status-${status})`,
+      '--lit-bg': `var(--status-${status}-bg)`,
+      '--lit-ink': `var(--status-${status}-ink)`,
+    })
+  expect(rules.filter((rule) => rule.selectors.some((selector) => selector.includes('"unknown"')))).toEqual([])
+  expect(declaredFor('.fx__no.is-hot')).toMatchObject({ color: 'var(--lit-ink, var(--ivory))' })
+  expect(declaredFor('.fx__no.is-hot').background).toMatch(/^var\(--lit-bg, /)
+})
+
+it('marks the hot row, and a hovered one, at its left edge in its floor’s colour', () => {
+  const list = rulesOf('src/explorer/floorList.css')
+  const declared = (selector, atRule = '') =>
+    Object.assign({}, ...rulesFor(list, selector).filter((rule) => rule.atRules.join() === atRule).map((rule) => Object.fromEntries(rule.declarations.map(({ prop, value }) => [prop, value]))))
+  for (const [colour, status] of COLOURS) expect(declared(`.flr[data-colour="${colour}"]`), colour).toEqual({ '--lit': `var(--status-${status})` })
+  expect(list.filter((rule) => rule.selectors.some((selector) => selector.includes('"unknown"')))).toEqual([])
+  const mark = 'inset 4px 0 var(--lit, var(--ivory))'
+  expect(declared('.flr.is-hot')['box-shadow']).toBe(mark)
+  expect(declared('.flr:hover', '@media (hover: hover) and (pointer: fine)')['box-shadow']).toBe(mark)
 })
 
 // Sizes for older readers (ruling, 2026-12-08).

@@ -28,6 +28,8 @@ const section = () => document.querySelector('section#explorer')
 const facade = () => section().querySelector('.fx')
 const row = (block, floor) => section().querySelector(`.flr[data-k="${block}-${floor}"]`)
 const band = (block, floor) => facade().querySelector(`[data-k="${block}-${floor}"]`)
+const number = (floor) => [...facade().querySelectorAll('.fx__no')].find((each) => each.textContent === String(floor))
+const colours = (floor) => [band('А', floor), number(floor), row('А', floor)].map((each) => each.dataset.colour)
 const tabs = () => within(section()).getByRole('group', { name: 'Блок' })
 const tab = (name) => within(tabs()).getByRole('button', { name: named(name) })
 const offered = () => [...tabs().children].map((each) => [text(each), each.getAttribute('aria-pressed')])
@@ -200,6 +202,30 @@ describe('the building beside the list', () => {
 
     act(() => row('А', 7).focus())
     expect(lit()).toEqual(['А-7', '№ 7', 'А-7'])
+  })
+
+  // Client feedback 2026-12 (Gate B): a lit floor shows its own colour, not
+  // the brass light: green with one free apartment, yellow with none free and
+  // one reserved, red when every one is sold or blocked. The band, its number
+  // and its row carry the colour; floorPicker.css and floorList.css paint it.
+  it('gives the band, its number and its row the floor’s own colour', () => {
+    const units = availability.data['golden-residence']['block-a']
+    const on = (floor) => units.filter((unit) => unit.floor === String(floor))
+    on(5).forEach((unit, i) => { unit.status = i === 0 ? 'Свободен' : 'Продаден' })
+    on(4).forEach((unit, i) => { unit.status = i === 0 ? 'Резервиран' : 'Продаден' })
+    on(3).forEach((unit) => { unit.status = 'Продаден' })
+    on(2).forEach((unit, i) => { unit.status = i === 0 ? 'Блокиран' : 'Продаден' })
+    renderSection()
+    expect(colours(5)).toEqual(['available', 'available', 'available'])
+    expect(colours(4)).toEqual(['reserved', 'reserved', 'reserved'])
+    expect(colours(3)).toEqual(['sold', 'sold', 'sold'])
+    expect(colours(2)).toEqual(['sold', 'sold', 'sold'])
+  })
+
+  it('lights no floor in a status colour before the data comes', () => {
+    availability = LOADING
+    renderSection()
+    for (const floor of FLOORS) expect(colours(floor), `floor ${floor}`).toEqual(['unknown', 'unknown', 'unknown'])
   })
 
   // The two-step tap is the other modes': here the row says what a preview

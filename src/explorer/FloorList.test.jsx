@@ -7,11 +7,11 @@ import { MN_PROJECT } from './projects/mn'
 
 // The floor list: a row a floor, its counts in words and in a bar, the whole
 // row a link to the floor (Task 11). The model is the explorer's shape, made
-// by hand: only a floor's units and counts are read.
-const floorOf = (block, floor, counts, perFloor = 12) => {
+// by hand: only a floor's units, counts and colour are read.
+const floorOf = (block, floor, counts, { colour = 'unknown', perFloor = 12 } = {}) => {
   const full = { available: 0, reserved: 0, sold: 0, blocked: 0, ...counts }
   const total = full.available + full.reserved + full.sold + full.blocked
-  return [`${block}-${floor}`, { block, floor, units: Array.from({ length: total || perFloor }, () => ({})), counts: { ...full, total } }]
+  return [`${block}-${floor}`, { block, floor, units: Array.from({ length: total || perFloor }, () => ({})), counts: { ...full, total }, colour }]
 }
 const GR_MODEL = {
   floors: new Map([
@@ -21,7 +21,7 @@ const GR_MODEL = {
     floorOf('А', 2, { available: 1, blocked: 1, sold: 10 }),
   ]),
 }
-const MN_MODEL = { floors: new Map([floorOf('А', 10, { available: 3, sold: 5 }, 8)]) }
+const MN_MODEL = { floors: new Map([floorOf('А', 10, { available: 3, sold: 5 }, { colour: 'available', perFloor: 8 })]) }
 
 const renderList = (props = {}) =>
   render(
@@ -109,6 +109,26 @@ describe('FloorList', () => {
     const label = screen.getAllByText(/^етаж 3$/i)[0]
     expect(label).toHaveClass('flr__n')
     expect(label.tagName).toBe('SPAN')
+  })
+
+  // Client feedback 2026-12 (Gate B): a lit row's mark is its floor's colour
+  // (floorList.css), the model's: green with one free, yellow with none free
+  // and one reserved, red when every one is sold or blocked; „unknown“, never
+  // a status colour, before the data.
+  it('gives each row its floor’s colour from the model, and „unknown“ without one', () => {
+    const model = {
+      floors: new Map([
+        floorOf('А', 8, { available: 1, sold: 11 }, { colour: 'available' }),
+        floorOf('А', 7, { reserved: 1, sold: 11 }, { colour: 'reserved' }),
+        floorOf('А', 6, { sold: 11, blocked: 1 }, { colour: 'sold' }),
+      ]),
+    }
+    const { unmount } = renderList({ model })
+    expect([8, 7, 6, 5].map((floor) => rowOf(floor).dataset.colour)).toEqual(['available', 'reserved', 'sold', 'unknown'])
+    unmount()
+
+    renderList({ model: null })
+    expect([...document.querySelectorAll('.flr')].map((row) => row.dataset.colour)).toEqual(Array(8).fill('unknown'))
   })
 
   it('lights its band through hotState, and shows the band’s hot floor', () => {

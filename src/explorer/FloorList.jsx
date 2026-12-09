@@ -20,7 +20,9 @@ import './floorList.css'
 // modifier is the browser's. With `hotState` (useHotFloor) a row is the hot
 // floor while a hovering mouse is on it or the keyboard's focus is (a focus
 // a tap or a click gives lights nothing, as Facade.jsx's rails), and takes
-// the hot class while the facade's band is hot.
+// the hot class while the facade's band is hot. Each row carries its floor's
+// colour (`data-colour`, the model's: „unknown“ before the data), which
+// floorList.css gives a lit row's mark (client feedback 2026-12, Gate B).
 
 const plainClick = (event) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 
@@ -79,6 +81,7 @@ export default function FloorList({ project, model, block, onOpen = null, hotSta
             to={floorHref(project.id, block, floor)}
             className={hotState?.hot?.key === key ? 'flr is-hot' : 'flr'}
             data-k={key}
+            data-colour={stats?.colour ?? 'unknown'}
             aria-label={label}
             onClick={(event) => {
               if (!onOpen || !plainClick(event)) return

@@ -114,6 +114,7 @@ export default function FloorPicker({ initialBlock = 'А', routeBlock = null, fa
       <div className="fp__grid">
         <Facade
           project={facadeProject ?? project}
+          model={model}
           mode="picker"
           block={block}
           caption={facadeProject ? undefined : caption}

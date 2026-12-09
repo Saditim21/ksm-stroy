@@ -109,14 +109,20 @@
   white-space: nowrap;
 }
 .flr__go svg { flex: none; }
-.flr.is-hot { background: var(--card); box-shadow: inset 3px 0 var(--brass); }
+/* A lit row's mark at its left edge is its floor's colour (client feedback
+   2026-12, Gate B), the model's, which FloorList.jsx puts on the row; ink
+   where it is unknown, before the data. */
+.flr[data-colour="available"] { --lit: var(--status-free); }
+.flr[data-colour="reserved"] { --lit: var(--status-reserved); }
+.flr[data-colour="sold"] { --lit: var(--status-sold); }
+.flr.is-hot { background: var(--card); box-shadow: inset 4px 0 var(--lit, var(--ivory)); }
 .flr.is-hot .flr__go {
   background: var(--ivory);
   color: var(--onyx);
 }
 /* A hovering pointer only: a tap on a phone leaves no hover behind. */
 @media (hover: hover) and (pointer: fine) {
-  .flr:hover { background: var(--card); }
+  .flr:hover { background: var(--card); box-shadow: inset 4px 0 var(--lit, var(--ivory)); }
   .flr:hover .flr__go {
     background: var(--ivory);
     color: var(--onyx);

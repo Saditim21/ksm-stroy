@@ -123,11 +123,31 @@
   fill: transparent;
   cursor: pointer;
 }
-/* The mockup's warm light: brass at .22 does not show on the dark
-   balconies. */
+/* The hot floor in its own colour (client feedback 2026-12, Gate B): green
+   with one free apartment, yellow with none free and one reserved, red when
+   every one is sold or blocked; the model's colour, which Facade.jsx puts on
+   the band and its number. „unknown“, before the data, names no status, so
+   the floor lights in ink on the ground. The fill lets the windows show; the
+   outline is the colour in full. */
+.fx--picker [data-colour="available"] {
+  --lit: var(--status-free);
+  --lit-bg: var(--status-free-bg);
+  --lit-ink: var(--status-free-ink);
+}
+.fx--picker [data-colour="reserved"] {
+  --lit: var(--status-reserved);
+  --lit-bg: var(--status-reserved-bg);
+  --lit-ink: var(--status-reserved-ink);
+}
+.fx--picker [data-colour="sold"] {
+  --lit: var(--status-sold);
+  --lit-bg: var(--status-sold-bg);
+  --lit-ink: var(--status-sold-ink);
+}
 .fx--picker .is-hot .fx__floor {
-  fill: rgba(255, 214, 120, .42);
-  stroke: var(--brass);
+  fill: var(--lit, var(--ivory));
+  fill-opacity: .42;
+  stroke: var(--lit, var(--ivory));
   stroke-width: 2px;
   vector-effect: non-scaling-stroke;
 }
@@ -166,9 +186,12 @@
   right: 6px;
   left: auto;
 }
+/* The hot number's chip: its status's ink on its own chip ground, the pair
+   tokens.test.js holds to 4.5:1; ink on a faint ink ground where the colour
+   is unknown. */
 .fx__no.is-hot {
-  background: color-mix(in srgb, var(--brass) 20%, transparent);
-  color: var(--ivory);
+  background: var(--lit-bg, color-mix(in srgb, var(--ivory) 12%, transparent));
+  color: var(--lit-ink, var(--ivory));
   font-weight: 700;
 }
 .fx--picker .fx__cap {
