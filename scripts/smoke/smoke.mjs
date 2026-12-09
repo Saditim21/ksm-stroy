@@ -1978,15 +1978,17 @@ async function explorerStageNarrow(page, problems, explorer) {
 
 // In the page: the row of Golden Residence's floor `floor` (its floorKey,
 // „А-5“) in #etazhi, Продажби's floors or Home's, brought to the middle of
-// the screen, and whether the pointer would land on it.
+// the screen, and whether the pointer would land on it (`shows`, for
+// within()).
 function ledgerRow(floor) {
   const row = document.querySelector(`#etazhi a.flr[data-k="${floor}"]`)
-  if (!row) return null
+  if (!row) return { shows: false, none: true }
   row.scrollIntoView({ block: 'center' })
   const { left, top, width, height } = row.getBoundingClientRect()
   const [x, y] = [left + width / 2, top + height / 2]
   const there = document.elementFromPoint(x, y)
-  return { x, y, hits: Boolean(there && row.contains(there)), there: there ? `<${there.tagName.toLowerCase()}${[...there.classList].map((name) => `.${name}`).join('')}>` : 'nothing' }
+  const shows = Boolean(there && row.contains(there))
+  return { shows, x, y, there: there ? `<${there.tagName.toLowerCase()}${[...there.classList].map((name) => `.${name}`).join('')}>` : 'nothing' }
 }
 
 // In the page: the floor view's first apartment, its label, which names its
@@ -2013,11 +2015,14 @@ async function ledgerMouse(page, problems, ledger) {
   const { floor, opens } = ledger
   // The rows take their words with the data.
   await page.waitForFunction((key) => /^(\d+|няма) /.test(document.querySelector(`#etazhi a.flr[data-k="${key}"] .flr__words`)?.textContent ?? ''), { timeout: 15000 }, floor)
-  const row = await page.evaluate(ledgerRow, floor)
+  await page.evaluate(ledgerRow, floor)
   await delay(800)
-  const at = await page.evaluate(ledgerRow, floor)
-  if (!row || !at?.hits) {
-    problems.push(`floor ${floor}'s row cannot be pointed at: ${at ? `its centre lands on ${at.there}` : 'no row'}`)
+  // Home's intro, on the session's first load of Home, lies over the page
+  // until its doors have parted (1.8 s): the row is pointed at once nothing
+  // lies over it.
+  const at = await within(page, 5000, ledgerRow, floor)
+  if (!at.shows) {
+    problems.push(`floor ${floor}'s row cannot be pointed at: ${at.none ? 'no row' : `its centre lands on ${at.there}`}`)
     return
   }
   await page.mouse.move(at.x, at.y, { steps: 4 })
