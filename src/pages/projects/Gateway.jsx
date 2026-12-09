@@ -1,40 +1,67 @@
 import Button from '../../components/ui/Button'
-import ResponsivePicture from '../../components/ui/ResponsivePicture'
 import RollingNumber from '../../components/ui/RollingNumber'
 import Seam from '../../components/ui/Seam'
+import ThemePicture from '../../components/ui/ThemePicture'
 import { STATUS_ORDER, statusWord } from '../../components/ui/status'
+import buildingImages from '../../data/images/buildings.json'
 import grImages from '../../data/images/golden-residence.json'
 import mnNight from '../../data/images/mn-night.json'
 import { formatDecimal } from '../../utils/format'
 import { typeWord } from '../../utils/roomTypes'
 
-// Продажби's opening, #top, the page's one moment (polish spec §3): the two
-// buildings at dusk side by side on the seam (one under the other on a
-// phone), the H1 „Продажби“ over the seam. Each half, on its photograph and
-// so dark in both themes (.dark): its place, its name, its free apartments of
-// all (Golden Residence's live, „—“ until the store has its rows;
-// Многофамилна's from the dated snapshot), a bar of its statuses and the rest
-// in words, its free apartments by type, the range of their areas, its page
-// and its free apartments alone (`onOnly`, the list below filtered to it).
+// Продажби's opening, #top, the page's one moment (polish spec §3; client
+// feedback 2026-12, Gate B: the trial's gw2, design/2026-12-09-light-pictures/
+// trial). The H1 „Продажби“ and its line in a strip of sky over the seam; the
+// two buildings side by side under it (one under the other on a phone), each
+// whole, on a light sky by day and at night in the dark theme (ThemePicture);
+// under each picture, on the page's own ground, its words: its name and its
+// place, its free apartments of all (Golden Residence's live, „—“ until the
+// store has its rows; Многофамилна's from the dated snapshot, the date with
+// the rest), a bar of its statuses and the rest in words, its free
+// apartments by type with the range of their areas, its floors and its free
+// apartments alone (`onOnly`, the list below filtered to it).
+//
 // Every line is there from the first paint, „—“ or empty, so nothing moves
-// when the data comes. The entrance is projects.css's, CSS from the first
-// paint; a mouse on a half widens it (projects.css).
+// when the data comes. A line of parts („3 ателиета · 26 двустайни · …“)
+// keeps each part whole, its „·“ in the gap before it, and hides the dot of
+// a part that starts a line (projects.css), as the floor list sets its
+// statuses (src/explorer/FloorList.jsx). The entrance is projects.css's, CSS
+// from the first paint; nothing here reads the pointer, the screen or the
+// theme.
+
+// A phone (up to 900 px) shows each building's crop of its render, so it
+// never loads a desktop picture (B1's crops, src/data/images/buildings.json).
+const PHONE = '(max-width: 900px)'
+// A picture is its half's width, or up to a tenth wider where its box is
+// taller than the picture by its width (projects.css: .gw__settle); a phone's
+// is the screen's.
+const SIZES = `${PHONE} 100vw, 55vw`
 
 const LOOK = {
   gr: {
-    image: grImages['gr-dusk'],
-    alt: 'Golden Residence по здрач, визуализация',
+    pictures: {
+      light: { image: buildingImages['gr-light'], art: { media: PHONE, image: buildingImages['gr-light-m'] } },
+      dark: { image: grImages['gr-dusk'], art: { media: PHONE, image: buildingImages['gr-dusk-m'] } },
+    },
+    // The page's LCP image, fetched first.
+    loading: { priority: true },
+    alt: 'Golden Residence, визуализация',
     place: 'жк\u00a0Левски\u00a0Г, София',
     types: ['Ателие', '2-стаен', '3-стаен'],
   },
   mn: {
-    image: mnNight['mn-dusk'],
-    alt: 'Многофамилна сграда по здрач, визуализация',
+    pictures: {
+      light: { image: buildingImages['mn-light'], art: { media: PHONE, image: buildingImages['mn-light-m'] } },
+      dark: { image: mnNight['mn-dusk'], art: { media: PHONE, image: buildingImages['mn-dusk-m'] } },
+    },
+    // In the first viewport, but after the LCP image (spec M3/M4 §10, as
+    // Home's Многофамилна half).
+    loading: { eager: true, fetchPriority: 'low' },
+    alt: 'Многофамилна сграда, визуализация',
     place: 'ж.к.\u00a0Връбница-1, София',
     types: ['2-стаен', '3-стаен'],
   },
 }
-const SIZES = '(max-width: 900px) 100vw, 62vw'
 
 function Arrow() {
   return (
@@ -59,6 +86,22 @@ export function StatusBar({ counts }) {
   )
 }
 
+/** One part of a line of parts: after the first, its „·“ in the gap before
+ * it, which projects.css hides where the part starts a line. */
+function Part({ first, className, children }) {
+  return (
+    <span className={className}>
+      {first ? null : (
+        <>
+          {' '}
+          <span className="gw__dot" aria-hidden="true">·</span>{' '}
+        </>
+      )}
+      {children}
+    </span>
+  )
+}
+
 function Half({ building, model, dated, total, onOnly }) {
   const { key, name, page, explorer } = building
   const look = LOOK[key]
@@ -66,38 +109,43 @@ function Half({ building, model, dated, total, onOnly }) {
   const free = counts ? counts.available : null
   const freeUnits = model ? model.units.filter((unit) => unit.status === 'available') : null
   const areas = freeUnits?.map((unit) => unit.totalArea).filter((area) => area != null) ?? []
-  const rest = counts ? ['reserved', 'sold', 'blocked'].filter((s) => counts[s]).map((s) => `${counts[s]} ${statusWord(s, counts[s])}`).join(', ') : ''
+  const rest = counts ? ['reserved', 'sold', 'blocked'].filter((s) => counts[s]).map((s) => `${counts[s]}\u00a0${statusWord(s, counts[s])}`).join(', ') : ''
+  const [least, most] = areas.length ? [formatDecimal(Math.min(...areas)), formatDecimal(Math.max(...areas))] : ['—', '—']
 
   return (
-    <article className={`gw__half gw__half--${key} dark`} aria-labelledby={`gw-${key}`}>
-      <ResponsivePicture image={look.image} alt={look.alt} sizes={SIZES} priority={key === 'gr'} eager={key !== 'gr'} className="gw__ph" />
+    <article className={`gw__half gw__half--${key}`} aria-labelledby={`gw-${key}`}>
+      <div className="gw__ph">
+        <div className="gw__settle">
+          <ThemePicture {...look.pictures} alt={look.alt} sizes={SIZES} {...look.loading} />
+        </div>
+      </div>
       <div className="gw__body">
-        <p className="gw__place">{look.place}</p>
-        <h2 className="gw__name" id={`gw-${key}`}>{name}</h2>
-        <p className="gw__count">
-          <RollingNumber value={free} className="num" />{' '}
-          <span className="gw__of">
-            {statusWord('available', free)} {free === 1 ? 'апартамент' : 'апартамента'} от&nbsp;{total}
-            {dated ? `, по данни към ${dated}` : null}
-          </span>
-        </p>
+        <div className="gw__top">
+          <h2 className="gw__name" id={`gw-${key}`}>{name}</h2>
+          <p className="gw__place">{look.place}</p>
+          <p className="gw__count">
+            <RollingNumber value={free} className="num" />{' '}
+            <span className="gw__of">{statusWord('available', free)} от&nbsp;{total}</span>
+          </p>
+        </div>
         <StatusBar counts={counts} />
-        <p className="gw__rest">{rest}</p>
-        <ul className="gw__types">
-          {look.types.map((type) => {
+        <p className="gw__rest">
+          <Part first>{rest}</Part>
+          {dated ? <Part>по данни към {dated}</Part> : null}
+        </p>
+        <p className="gw__types">
+          {look.types.map((type, i) => {
             const n = freeUnits ? freeUnits.filter((unit) => unit.type === type).length : null
             return (
-              <li key={type}>
-                <b className={n === 0 ? 'zero' : undefined}>{n ?? '—'}</b> {typeWord(type, n ?? 0)}
-              </li>
+              <Part key={type} first={i === 0}>
+                <b>{n ?? '—'}</b>&nbsp;{typeWord(type, n ?? 0)}
+              </Part>
             )
           })}
-        </ul>
-        <p className="gw__area">
-          {areas.length ? `Свободните са от ${formatDecimal(Math.min(...areas))} до ${formatDecimal(Math.max(...areas))}\u00a0м².` : null}
+          <Part className="gw__area">от&nbsp;{least} до&nbsp;{most}&nbsp;м²</Part>
         </p>
         <div className="gw__act">
-          <Button to={`${page}${explorer}`} variant="solid">Разгледайте сградата</Button>
+          <Button to={`${page}${explorer}`} variant="solid">Изберете етаж</Button>
           <a
             className="gw__only"
             href="#svobodni"

@@ -3,7 +3,7 @@
    --screen-h for vh, and the system's type. The shell, the seam, the hinge,
    the buttons and the ways are the site's (src/shell, src/styles/diptych.css,
    src/components/ui/ways.css). Every colour is a token or a mix of one, so
-   the page follows the theme; the halves on their photographs are .dark.
+   the page follows the theme, its opening too (client feedback 2026-12).
 
    The page's own stylesheet (src/routes/projects.jsx), after the site's:
    plain CSS, in no Tailwind layer.
@@ -15,175 +15,265 @@
    hovers (spec §2.2). */
 
 /* ---------- 1. #top, the two buildings ---------- */
+/* Client feedback 2026-12 (Gate B; the trial's gw2,
+   design/2026-12-09-light-pictures/trial): the opening follows the theme.
+   Its rows: the title's, a strip of sky over the seam; the pictures', which
+   take what the words leave them, 180 px at least; then a row for each line
+   of the words (the name and the count, the bar, the rest, the types, the
+   actions). Each half spans all but the title's and takes them as its own,
+   its words theirs (subgrid), so the two pictures end on one line and each
+   line of words stands level with its twin, the bars and the actions too,
+   whichever half's name or line wraps. A screen tall from 620 px of window,
+   under the header (root.jsx), which it counts once; nothing here widens
+   under the pointer. A half is 50cqw wide: the opening is the container, so
+   a scrollbar never counts. */
 .gw {
+  --sky: #F3EEE7;
   position: relative;
-  display: flex;
-  height: calc(var(--screen-h) - var(--header-h));
-  min-height: calc(680px - var(--header-h));
-  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(180px, 1fr) repeat(5, auto);
+  min-height: calc(max(620px, var(--screen-h)) - var(--header-h));
   background: var(--onyx);
+  container-type: inline-size;
 }
-.gw__seam {
-  z-index: 4;
-  top: calc(var(--eu-h) + var(--bar-h) + 2.4vh + 96px);
-}
-/* Over both photographs: ivory in both themes. */
+/* The sky of the renders, by day and at night: the light pictures' top is
+   #F3EEE7 across, the dusk ones' #12110C to #14130F. */
+:root[data-theme="dark"] .gw { --sky: #13120E; }
+
+/* The title over the seam, in the sky, clear of both roofs: its own row,
+   compact where the window is low. */
 .gw__title {
-  position: absolute;
-  z-index: 5;
-  left: 50%;
-  top: calc(var(--eu-h) + var(--bar-h) + 2.4vh);
-  transform: translateX(-50%);
-  color: #EFE9DD;
+  grid-row: 1;
+  grid-column: 1 / -1;
+  padding: clamp(14px, calc(var(--screen-h) * .026), 30px) var(--gut) clamp(8px, calc(var(--screen-h) * .014), 16px);
+  background: var(--sky);
   text-align: center;
-  pointer-events: none;
 }
 .gw__h1 {
-  font: 500 clamp(30px, 2.6vw, 42px)/1 var(--serif);
+  font: 500 clamp(32px, min(3.2vw, calc(var(--screen-h) * .054)), 54px)/1 var(--serif);
   letter-spacing: -.005em;
 }
 .gw__sub {
-  margin-top: 8px;
-  color: rgba(239, 233, 221, .62);
-  font-size: 13px;
-  white-space: nowrap;
+  margin-top: 6px;
+  color: var(--ivory-2);
+  font-size: 17px;
+  line-height: 1.4;
+}
+.gw__seam {
+  grid-row: 2 / -1;
+  grid-column: 1 / -1;
+  z-index: 3;
 }
 
+/* Without subgrid, each half's picture and words on rows of its own. */
 .gw__half {
-  position: relative;
-  display: flex;
-  flex: 1 1 0;
-  align-items: flex-end;
+  grid-row: 2 / -1;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: subgrid;
   min-width: 0;
-  overflow: hidden;
-  transition: flex-grow .9s var(--e-out);
 }
+.gw__half--gr { grid-column: 1; }
+.gw__half--mn { grid-column: 2; }
+
+/* The picture's box, the half's width and the row's height, on the sky. */
 .gw__ph {
-  position: absolute;
-  inset: 0;
+  grid-row: 1;
+  position: relative;
+  overflow: hidden;
+  background: var(--sky);
 }
-.gw__ph img {
+/* The box round both themes' pictures (it settles as the page comes in,
+   below), at the foot of the picture's box: as tall as that, or no taller
+   than the picture by the half's width and a tenth more (Golden Residence's
+   is 28.75cqw, Многофамилна's 30.52cqw). A taller box shows sky above it, so
+   a picture that covers its box by its height is never so much wider than
+   its half that it loses the building's ends. */
+.gw__settle {
+  position: absolute;
+  inset: auto 0 0;
+  height: min(100%, 31.6cqw);
+}
+.gw__settle picture,
+.gw__settle img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  transition: transform 1.4s var(--e-out), filter .9s var(--e-out);
 }
-.gw__half--gr .gw__ph img { object-position: 64% 50%; }
-/* The photograph's scrim: dark at the top for the bar, clear through the
-   building, deep at the foot for the words. On a photograph, so dark in both
-   themes. */
-.gw__half::before {
+.gw__settle img {
+  display: block;
+  max-width: none;
+  object-fit: cover;
+}
+/* Where the box is lower than the picture by its width, as in most windows,
+   the picture slides up, from its top, by a share of what does not fit, but
+   never so far that its roof comes nearer the box's top than 24 px: the
+   vertical position is also a length, the roof's height in the picture (a
+   share of its width, so of the half's) less 24 px, and the larger holds.
+   Golden Residence's peak stands 136 px down its 2400 px render, so 2.83cqw;
+   Многофамилна's roofs 385 px, 8.02cqw. Its foot fades into the words'
+   ground. The light and the night render lie over each other pixel for
+   pixel: one framing serves both. Across, the box is wider than a picture
+   that covers it by its width; one that covers it by its height keeps the
+   building's ends (220 and 2250 px of Golden Residence's 2400, 130 and 2280
+   of Многофамилна's) in its half. */
+.gw__half--gr .gw__settle img { object-position: 60% max(30%, calc(24px - 2.83cqw)); }
+.gw__half--mn .gw__settle img { object-position: 50% max(50%, calc(24px - 8.02cqw)); }
+/* The picture's top melts into the sky (the renders' trees meet it), above
+   the roof's 24 px; its foot into the words' ground. */
+.gw__settle::after {
   content: '';
   position: absolute;
-  inset: 0;
-  z-index: 1;
+  inset: 0 0 auto;
+  height: 20px;
+  background: linear-gradient(180deg, var(--sky), color-mix(in srgb, var(--sky) 0%, transparent));
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(14, 13, 11, .74) 0%, rgba(14, 13, 11, .1) 17%, rgba(14, 13, 11, .3) 30%, rgba(14, 13, 11, .84) 48%, rgba(14, 13, 11, .97) 100%);
 }
+.gw__ph::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 90px;
+  background: linear-gradient(0deg, var(--onyx) 0, color-mix(in srgb, var(--onyx) 60%, transparent) 26px, color-mix(in srgb, var(--onyx) 0%, transparent));
+  pointer-events: none;
+}
+
+/* The words under the picture, on the page's ground, a line to a row: the
+   name and the place at the left, the free count at the right; the bar; the
+   rest; the types and the areas; the two actions, at the half's foot (where
+   the words have rows of their own, without subgrid, the last takes what is
+   left). 48 px or less off the seam. */
 .gw__body {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  max-width: 640px;
-  padding: 0 clamp(28px, 4.4vw, 84px) clamp(36px, calc(var(--screen-h) * .06), 72px);
-  transition: opacity .6s var(--e-out);
+  grid-row: 2 / -1;
+  display: grid;
+  grid-template-rows: repeat(4, auto) 1fr;
+  grid-template-rows: subgrid;
+  min-width: 0;
+  padding: 6px var(--gut) clamp(20px, calc(var(--screen-h) * .04), 44px);
 }
-.gw__place {
-  margin-bottom: 10px;
-  color: var(--ivory-2);
-  font-size: 14px;
-}
-.gw__name {
-  margin-bottom: clamp(18px, calc(var(--screen-h) * .03), 30px);
-  font: 500 clamp(40px, 4vw, 74px)/.95 var(--serif);
-  letter-spacing: -.01em;
-}
-.gw__count {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
+.gw__half--gr .gw__body { padding-right: clamp(28px, 3.4vw, 48px); }
+.gw__half--mn .gw__body { padding-left: clamp(28px, 3.4vw, 48px); }
+/* The name and the place at the foot of their row, which the other half's
+   name may make taller. */
+.gw__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'name count' 'place count';
+  align-content: end;
+  align-items: end;
+  column-gap: 20px;
   margin-bottom: 14px;
 }
-.gw__count .num {
-  min-width: 1.1em;
-  color: var(--brass-l);
-  font: 500 clamp(56px, 5.6vw, 96px)/.8 var(--serif);
+/* On one line beside the count from 1024 px (from about 910 px): „Многофамилна
+   сграда“ is 8.8 em wide, the count 141 px. */
+.gw__name {
+  grid-area: name;
+  font: 500 clamp(26px, 2.85vw, 54px)/1.04 var(--serif);
+  letter-spacing: -.01em;
 }
-.gw__of {
-  max-width: 22em;
+.gw__place {
+  grid-area: place;
+  margin-top: 4px;
   color: var(--ivory-2);
-  font-size: 15px;
+  font-size: 16px;
+  line-height: 1.4;
 }
-.gw__rest {
-  min-height: 1.5em;
-  margin-top: 10px;
-  color: var(--stone);
-  font-size: 14px;
+/* The count in the green serif, „свободни от 192“ under it. A RollingNumber,
+   `—` until the data, at the right edge, so nothing else moves when the
+   number comes. */
+.gw__count {
+  grid-area: count;
+  display: grid;
+  justify-items: end;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
 }
-.gw__types {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px clamp(18px, 2.6vw, 40px);
-  margin-top: clamp(16px, calc(var(--screen-h) * .03), 28px);
-  color: var(--ivory-3);
-  font-size: 13px;
+.gw__count .num {
+  color: var(--status-free-ink);
+  font: 600 clamp(46px, 4vw, 66px)/.86 var(--serif);
 }
-.gw__types li { display: grid; }
-.gw__types b {
-  color: var(--ivory);
-  font: 500 32px/1.05 var(--serif);
-}
-.gw__types b.zero { color: var(--ivory-3); }
-.gw__area {
-  min-height: 1.5em;
-  margin-top: clamp(12px, calc(var(--screen-h) * .022), 20px);
-  color: var(--ivory-3);
-  font-size: 13px;
-}
-.gw__act {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px 26px;
-  margin-top: clamp(20px, calc(var(--screen-h) * .034), 34px);
-}
-.gw__only {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  color: var(--ivory);
-  font-size: 14px;
-  font-weight: 500;
-}
-.gw__only .arr { transition: transform .3s var(--e-out); }
 
 /* The bar of a building's statuses: each segment its share. */
-.sbar {
+.gw .sbar {
   display: flex;
   gap: 2px;
-  max-width: 460px;
-  height: 6px;
+  height: 10px;
   background: var(--hair-2);
 }
 .sbar > i { display: block; height: 100%; transform-origin: 0 50%; }
 .sbar__available { background: var(--status-free); }
 .sbar__reserved { background: var(--status-reserved); }
-.sbar__sold { background: color-mix(in srgb, var(--status-sold) 60%, transparent); }
+.sbar__sold { background: var(--status-sold); }
 .sbar__blocked { background: var(--status-blocked); }
 
-/* A mouse on a half: it widens, the other dims (side by side only). */
-@media (hover: hover) and (pointer: fine) and (min-width: 901px) {
-  .gw:has(.gw__half:hover) .gw__half:hover { flex-grow: 1.42; }
-  .gw:has(.gw__half:hover) .gw__half:not(:hover) .gw__ph img { filter: brightness(.42) saturate(.7); }
-  .gw:has(.gw__half:hover) .gw__half:not(:hover) .gw__body { opacity: .5; }
-  .gw__only:hover { color: var(--brass-l); }
+/* The rest, and the types with the areas: each part whole (its no-break
+   spaces, not nowrap, so a reader's wider spacing still wraps it), its „·“
+   in the gap before it. A part that starts a line leaves its dot outside the
+   clipped line, so no line starts with one, as the floor list sets its
+   statuses (src/explorer/floorList.css). The line is there before the data,
+   one line tall; the areas' part as wide as the data's, so the dashes take
+   the room the numbers will. */
+.gw__rest,
+.gw__types {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: .9em;
+  min-height: 1.4em;
+  overflow: clip;
+  line-height: 1.4;
+}
+.gw__rest > span,
+.gw__types > span { position: relative; }
+.gw__dot {
+  position: absolute;
+  left: -.6em;
+}
+.gw__rest {
+  margin-top: 10px;
+  color: var(--ivory-2);
+  font-size: 16px;
+}
+.gw__types {
+  margin-top: 4px;
+  color: var(--ivory);
+  font-size: 16.5px;
+}
+.gw__types b { font-weight: 700; }
+.gw__area { min-width: 10.5em; }
+
+.gw__act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 26px;
+  margin-top: auto;
+  padding-top: 18px;
+}
+.gw__act .btn {
+  min-height: 52px;
+  padding: 8px 28px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+.gw__only {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  color: var(--ivory);
+  font-size: 17px;
+  font-weight: 600;
+}
+.gw__only .arr { transition: transform .3s var(--e-out); }
+@media (hover: hover) and (pointer: fine) {
+  .gw__only:hover { color: var(--brass); }
 }
 /* What moves under the mouse moves only where motion is welcome. */
 @media (prefers-reduced-motion: no-preference) {
-  @media (hover: hover) and (pointer: fine) and (min-width: 901px) {
-    .gw__half:hover .gw__ph img { transform: scale(1.03); }
+  @media (hover: hover) and (pointer: fine) {
     .gw__only:hover .arr { transform: translateX(4px); }
   }
 }
@@ -405,6 +495,10 @@
 }
 
 /* ---------- motion: the opening, CSS from first paint ---------- */
+/* Each picture's box wipes open from the seam and its pictures settle; the
+   seam draws down; the title drops in; the words rise, the bar grows. The
+   settle is the box round both themes' pictures, so the one a theme switch
+   brings in never plays it again. */
 @media (prefers-reduced-motion: no-preference) {
   :root.js .gw__half--gr .gw__ph {
     animation: pz-open-l 1.4s var(--e-io) both;
@@ -414,7 +508,7 @@
     animation: pz-open-r 1.4s var(--e-io) both;
     animation-delay: var(--arrive);
   }
-  :root.js .gw__ph img {
+  :root.js .gw__settle {
     animation: pz-settle 2.2s var(--e-out) both;
     animation-delay: calc(var(--arrive) + .2s);
   }
@@ -422,7 +516,7 @@
     animation: pz-draw 1.2s var(--e-out) both;
     animation-delay: var(--arrive);
   }
-  :root.js .gw__title {
+  :root.js .gw__title > * {
     animation: pz-drop 1s var(--e-out) both;
     animation-delay: calc(var(--arrive) + .7s);
   }
@@ -442,36 +536,71 @@
 @keyframes pz-open-r { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes pz-settle { from { transform: scale(1.16); } to { transform: none; } }
 @keyframes pz-draw { from { transform: scaleY(0); } to { transform: none; } }
-@keyframes pz-drop { from { opacity: 0; transform: translate(-50%, -14px); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes pz-drop { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 @keyframes pz-up { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
 @keyframes pz-grow { from { transform: scaleX(0); } to { transform: none; } }
 
 /* ---------- phones and narrow tablets: 900 px and under ---------- */
 @media (max-width: 900px) {
+  /* The title, then each building: its picture, a phone's crop of it, from
+     its top, so its roof stands whole; its name on a line of its own; the
+     place beside the count; the bar and the words; the two actions at full
+     width. */
   .gw {
-    flex-direction: column;
-    height: auto;
+    display: block;
     min-height: 0;
   }
-  .gw__seam { display: none; }
-  /* Each half at least nearly a screen, its words clear of the header and
-     the title above them: on a short screen (a phone on its side) the half
-     grows rather than slide its name under them. */
-  .gw__half {
-    flex: none;
-    min-height: calc(var(--screen-h) * .92);
-    padding-top: calc(var(--eu-h) + var(--bar-h) + 96px);
-  }
-  .gw__half + .gw__half { border-top: 1px solid var(--brass); }
   .gw__title {
-    top: calc(var(--eu-h) + var(--bar-h) + 16px);
-    left: var(--gut);
-    transform: none;
+    padding: 18px var(--gut) 8px;
     text-align: left;
   }
-  .gw__sub { white-space: normal; }
-  .gw__body { padding: 0 var(--gut) 40px; }
-  .gw__types b { font-size: 28px; }
+  .gw__h1 { font-size: 34px; }
+  .gw__sub { font-size: 16px; }
+  .gw__seam { display: none; }
+  .gw__half { display: block; }
+  .gw__half + .gw__half { border-top: 1px solid var(--brass); }
+  .gw__ph { height: min(68cqw, calc(var(--screen-h) * .5)); }
+  .gw__settle { height: 100%; }
+  .gw__settle::after { display: none; }
+  .gw__half--gr .gw__settle img { object-position: 50% 0; }
+  .gw__half--mn .gw__settle img { object-position: 50% 0; }
+  .gw__ph::after {
+    height: 46px;
+    background: linear-gradient(0deg, var(--onyx), color-mix(in srgb, var(--onyx) 0%, transparent));
+  }
+  /* One under the other, the words are a column. The half is no grid here,
+     so the words' subgrid rows compute to none, yet Chrome sizes each row by
+     its line's least height, which would clip a wrapped line's second. */
+  .gw__body {
+    display: flex;
+    flex-direction: column;
+  }
+  .gw__half--gr .gw__body,
+  .gw__half--mn .gw__body { padding: 4px var(--gut) 30px; }
+  .gw__top {
+    grid-template-areas: 'name name' 'place count';
+    column-gap: 10px;
+    margin-bottom: 12px;
+  }
+  /* 32 px wherever „Многофамилна сграда“ fits on one line at that size;
+     narrower, it scales with the opening and stays on one line (Home's
+     phone names, src/pages/home/home.css). */
+  .gw__name {
+    margin-bottom: 4px;
+    font-size: min(32px, calc((100cqw - 2 * var(--gut)) / 9.4));
+  }
+  .gw__count { font-size: 15px; }
+  .gw__count .num { font-size: 44px; }
+  /* The areas on a line of their own, so they start it: their „·“ stays
+     out of sight, and every part is on show. */
+  .gw__area { flex-basis: 100%; }
+  .gw__act {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding-top: 18px;
+  }
+  .gw__only { justify-content: center; }
 
   .ff__stage { grid-template-columns: 1fr; gap: 40px; }
   .ff__seam { display: none; }
@@ -504,9 +633,3 @@
   .fl__go { grid-area: go; }
   .fl__row > .fl__c { display: none; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  @media (max-width: 900px) {
-    :root.js .gw__title { animation-name: pz-drop-left; }
-  }
-}
-@keyframes pz-drop-left { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }

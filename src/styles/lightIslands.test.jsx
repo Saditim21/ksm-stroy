@@ -7,9 +7,8 @@ import { goOffline, renderSiteAt } from '../../tests/contracts/site'
 // picture: Многофамилна's opening, Home's works panel and its services'
 // columns (each opens on a darkened photograph, and a touch screen shows them
 // all at half strength: the final review's fourth finding), the contact
-// form's pictures. Продажби's halves and За нас's wall are their own pages'
-// tests (src/pages/projects, src/pages/about); the explorer's dialogs are
-// PlanStage's and UnitPanel's.
+// form's pictures. За нас's wall is its own page's test (src/pages/about);
+// the explorer's dialogs are PlanStage's and UnitPanel's.
 
 beforeEach(() => {
   goOffline()
@@ -30,13 +29,15 @@ it.each([
   expect(document.querySelector(selector)).toHaveClass('dark')
 }, 30000)
 
-// Client feedback, 2026-12: these two open by day, their words on the theme's
-// own ground.
+// Client feedback, 2026-12: these open by day, their words on the theme's
+// own ground (Продажби's halves too, since Gate B: under their pictures).
 it.each([
   ['/', '.hero'],
   ['/projects/golden-residence', '.grhero'],
+  ['/projects', '.gw'],
 ])('%s opens in the theme’s own colours: %s is no dark island', async (path, selector) => {
   renderSiteAt(path)
   await waitFor(() => expect(document.querySelector(selector)).not.toBeNull(), { timeout: 15000 })
   expect(document.querySelector(selector).closest('.dark')).toBeNull()
+  expect(document.querySelector(selector).querySelectorAll('.dark')).toHaveLength(0)
 }, 30000)

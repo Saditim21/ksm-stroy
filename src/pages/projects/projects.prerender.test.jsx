@@ -43,27 +43,48 @@ it('frames the page with the header over its opening', () => {
 describe('#top, the two buildings', () => {
   const doc = () => parse(prerender())
 
-  it('prerenders one H1, „Продажби“, and both buildings by name, each on its picture', () => {
+  // Each building's two pictures, the light theme's and the dark one's
+  // (ThemePicture): the HTML serves both, and CSS shows the theme's.
+  it('prerenders one H1, „Продажби“, and both buildings by name, each by day and by night', () => {
     const d = doc()
     expect([...d.querySelectorAll('h1')].map(textOf)).toEqual(['Продажби'])
     expect([...d.querySelectorAll('#top h2')].map(textOf)).toEqual(['Golden Residence', 'Многофамилна сграда'])
-    const pictures = [...d.querySelectorAll('#top picture img')]
-    expect(pictures.map((img) => img.getAttribute('alt'))).toEqual(['Golden Residence по здрач, визуализация', 'Многофамилна сграда по здрач, визуализация'])
-    // Golden Residence's is the page's LCP, fetched first.
-    expect(pictures[0].getAttribute('fetchpriority')).toBe('high')
-    expect(pictures[1].getAttribute('loading')).toBe('eager')
+    const pictures = [...d.querySelectorAll('#top picture')]
+    expect(pictures.map((picture) => [...picture.classList].find((name) => name.startsWith('only-')))).toEqual(['only-light', 'only-dark', 'only-light', 'only-dark'])
+    const imgs = pictures.map((picture) => picture.querySelector('img'))
+    expect(imgs.map((img) => img.getAttribute('alt'))).toEqual([
+      'Golden Residence, визуализация',
+      'Golden Residence, визуализация',
+      'Многофамилна сграда, визуализация',
+      'Многофамилна сграда, визуализация',
+    ])
+    // The light Golden Residence picture is the page's LCP, fetched first and
+    // alone at that priority; the light Многофамилна one at once, after it.
+    // A night picture waits: hidden, it never loads for a light visitor.
+    expect(imgs.map((img) => [img.getAttribute('loading'), img.getAttribute('fetchpriority')])).toEqual([
+      ['eager', 'high'],
+      ['lazy', null],
+      ['eager', 'low'],
+      ['lazy', null],
+    ])
   })
 
-  it('keeps every half on its photograph dark in both themes', () => {
-    for (const article of doc().querySelectorAll('.gw__half')) expect(article.classList.contains('dark')).toBe(true)
+  // Client feedback 2026-12 (Gate B): the words stand on the page's own
+  // ground, so the opening follows the theme.
+  it('keeps no half a dark island: the opening follows the theme', () => {
+    const d = doc()
+    expect(d.querySelectorAll('#top .dark, #top.dark')).toHaveLength(0)
   })
 
   it('reads Golden Residence „—“ before its data, Многофамилна from its snapshot', () => {
     const d = doc()
-    expect(textOf(d.querySelector('.gw__half--gr .gw__count'))).toMatch(/^— свободни апартамента от 192$/)
-    expect(textOf(d.querySelector('.gw__half--mn .gw__count'))).toBe('16 свободни апартамента от 144, по данни към 01.12.2025')
-    // Never a false zero before the data: its types read „—“.
-    expect([...d.querySelectorAll('.gw__half--gr .gw__types b')].map(textOf)).toEqual(['—', '—', '—'])
+    expect(textOf(d.querySelector('.gw__half--gr .gw__count'))).toBe('— свободни от 192')
+    expect(textOf(d.querySelector('.gw__half--mn .gw__count'))).toBe('16 свободни от 144')
+    expect(textOf(d.querySelector('.gw__half--mn .gw__rest'))).toBe('6 резервирани, 122 продадени · по данни към 01.12.2025')
+    // Never a false zero before the data: its types and areas read „—“, and
+    // every line is there, so nothing moves when the data comes.
+    expect(textOf(d.querySelector('.gw__half--gr .gw__types'))).toBe('— ателиета · — двустайни · — тристайни · от — до — м²')
+    for (const line of ['.gw__count', '.sbar', '.gw__rest', '.gw__types', '.gw__act']) expect(d.querySelector(`.gw__half--gr ${line}`), line).not.toBeNull()
   })
 
   it('is all there: nothing in the opening hidden by markup', () => {
