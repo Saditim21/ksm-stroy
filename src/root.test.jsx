@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { goOffline, renderSiteAt } from '../tests/contracts/site'
 import LenisScrollSync from './motion/LenisScrollSync'
 import App, { Layout } from './root'
+import { pageChangesBegun } from './shell/pageChanges'
 import { mockMatchMedia } from './test/media'
 import { MOTION_GATE_SCRIPT, SCREEN_HEIGHT_SCRIPT, THEME_SCRIPT } from './utils/headScripts'
 
@@ -256,6 +257,22 @@ describe('arrival and focus', () => {
     expect(frame()).toHaveAttribute('data-arrive', 'doors')
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
     expect(document.activeElement).toBe(link)
+  })
+
+  // The app counts the page changes begun (src/shell/pageChanges.js), which
+  // the theme switch reads around its wait (ThemeSwitch.jsx). A hash on the
+  // same page is no page change.
+  it('counts each page change as it begins, and no hash change', async () => {
+    const { router } = renderApp('/eu-proekt')
+    const before = pageChangesBegun()
+
+    await act(() => router.navigate('/team'))
+    await screen.findByText('Екипът')
+    expect(pageChangesBegun()).toBe(before + 1)
+
+    await act(() => router.navigate('/team#ekip'))
+    expect(router.state.location.hash).toBe('#ekip')
+    expect(pageChangesBegun()).toBe(before + 1)
   })
 
   // The doors close the whole view, the root snapshot with the page

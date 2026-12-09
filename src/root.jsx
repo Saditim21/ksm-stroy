@@ -5,6 +5,7 @@ import SmoothScroll from './motion/SmoothScroll'
 import { organizationJsonLd } from './seo/jsonLd'
 import { robotsMeta } from './seo/meta'
 import { Arrival } from './shell/arrival'
+import { PageChanges } from './shell/pageChanges'
 import SiteFooter from './shell/SiteFooter'
 import SiteHeader from './shell/SiteHeader'
 import { guardDoubleClicks } from './utils/doubleClick'
@@ -226,6 +227,9 @@ function PageFrame({ arrive: arrival }) {
 //
 // A double click does what one click does (src/utils/doubleClick.js).
 //
+// It counts the page changes begun, for the theme switch's circle
+// (src/shell/pageChanges.js).
+//
 // Live availability is the platform store's (src/data/availability), which
 // needs no provider.
 export default function App() {
@@ -233,6 +237,7 @@ export default function App() {
   useEffect(() => guardDoubleClicks(), [])
   return (
     <>
+      <PageChanges />
       <SmoothScroll>
         <div className="flex min-h-[var(--screen-h)] flex-col overscroll-none">
           <SiteHeader />

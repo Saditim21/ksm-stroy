@@ -1,6 +1,8 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { normalizePathname } from '../utils/pathname'
 import { applyTheme, onTheme, readTheme, syncBar } from '../utils/theme'
 import { warmThemePictures } from '../utils/themePictures'
+import { pageChangesBegun } from './pageChanges'
 
 // The theme switch (polish spec §5, client feedback 2026-12): in the header before „Меню“ (variant
 // 'bar') and in the menu ('menu'). It names the theme it switches to,
@@ -25,7 +27,9 @@ import { warmThemePictures } from '../utils/themePictures'
 // starts loading those near the screen (src/utils/themePictures.js), and a
 // click changes the theme once they can be painted, after WAIT_MS at the
 // latest; on a page without them, at once. A click while it waits, on either
-// switch, starts nothing more.
+// switch, starts nothing more. A switch that left the page during the wait,
+// or a page change begun in it, changes the theme without the circle
+// (changeTheme).
 
 const LABEL = { light: 'Тъмна тема', dark: 'Светла тема' }
 const serverTheme = () => 'light'
@@ -38,15 +42,31 @@ const warm = () => {
   warmThemePictures()
 }
 
+// The page the address bar shows. The router moves it as it finishes a page
+// change, before React applies the new page: inside the doors' view
+// transition, React applies it a frame after making it (root.jsx), and only
+// then counts the change (src/shell/pageChanges.js).
+const addressPage = () => normalizePathname(window.location.pathname)
+
+// The circle grows from the switch only where the page is still the one it
+// was clicked on. Not from a switch that left it during the wait: the menu's,
+// as the menu closed (SiteHeader.jsx), has no place to grow from. Nor after
+// a page change that began during the wait, counted as the router set out
+// for it (src/shell/pageChanges.js) or already in the address bar: a view
+// transition begun after that change's doors would cut them short. Then the
+// theme changes at once.
 async function changeTheme(next, button) {
   if (waiting) return
   waiting = true
+  const changes = pageChangesBegun()
+  const page = addressPage()
   try {
     await Promise.race([warmThemePictures(), new Promise((resolve) => { setTimeout(resolve, WAIT_MS) })])
   } finally {
     waiting = false
   }
-  switchTheme(next, button)
+  const samePage = Boolean(button?.isConnected) && pageChangesBegun() === changes && addressPage() === page
+  switchTheme(next, samePage ? button : null)
 }
 
 function switchTheme(next, button) {
