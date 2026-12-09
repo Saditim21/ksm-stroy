@@ -6,12 +6,12 @@ import ExplorerSection from './ExplorerSection'
 import { GR_PROJECT } from './projects/gr'
 import { snapshotAvailability } from './testing'
 
-// Ruling C8.7: the list, „По критерии“, is a lazy chunk (loadUnitList.js).
-// If it does not load on a ?view=list landing, the explorer goes back to
-// „Визуално“ rather than leave „По критерии“ selected over an empty panel,
-// and a later switch tries the list again. The network is a stand-in here:
-// each load of the list fails while `network.down`, and loads the real list
-// once it is up.
+// Ruling C8.7: the list, „Всички апартаменти“, is a lazy chunk
+// (loadUnitList.js). If it does not load on a ?view=list landing, the explorer
+// goes back to „По етажи“ rather than leave „Всички апартаменти“ selected over
+// an empty panel, and a later switch tries the list again. The network is a
+// stand-in here: each load of the list fails while `network.down`, and loads
+// the real list once it is up.
 
 let availability
 vi.mock('../data/availability/useAvailability', () => ({ useAvailability: () => availability }))
@@ -59,11 +59,11 @@ afterEach(() => {
 })
 
 describe('a list that does not load', () => {
-  it('goes back to „Визуално“ on a ?view=list landing, and a later switch tries again', async () => {
+  it('goes back to „По етажи“ on a ?view=list landing, and a later switch tries again', async () => {
     renderSection('/projects/golden-residence?view=list')
 
-    await waitFor(() => expect(tab('Визуално')).toHaveAttribute('aria-selected', 'true'))
-    expect(tab('По критерии')).toHaveAttribute('aria-selected', 'false')
+    await waitFor(() => expect(tab('По етажи')).toHaveAttribute('aria-selected', 'true'))
+    expect(tab('Всички апартаменти')).toHaveAttribute('aria-selected', 'false')
     expect(where()).toBe('/projects/golden-residence')
     expect(panel('visual').hidden).toBe(false)
     expect(panel('list').hidden).toBe(true)
@@ -72,25 +72,25 @@ describe('a list that does not load', () => {
     expect(consoleError).toHaveBeenCalledWith('[explorer] the list did not load:', expect.any(Error))
 
     network.down = false
-    fireEvent.click(tab('По критерии'))
-    await waitFor(() => expect(tab('По критерии')).toHaveAttribute('aria-selected', 'true'))
+    fireEvent.click(tab('Всички апартаменти'))
+    await waitFor(() => expect(tab('Всички апартаменти')).toHaveAttribute('aria-selected', 'true'))
     expect(network.loads).toBe(2)
     expect(where()).toBe('/projects/golden-residence?view=list')
     expect(within(panel('list')).getByRole('group', { name: 'Статус' })).toBeInTheDocument()
   })
 
-  // A switch from „Визуално“ waits for the list before the tab changes: one
+  // A switch from „По етажи“ waits for the list before the tab changes: one
   // that fails changes nothing, and the next one tries again.
-  it('stays on „Визуално“ when a switch’s list fails, and loads it on the next', async () => {
+  it('stays on „По етажи“ when a switch’s list fails, and loads it on the next', async () => {
     renderSection('/projects/golden-residence')
-    fireEvent.click(tab('По критерии'))
+    fireEvent.click(tab('Всички апартаменти'))
     await waitFor(() => expect(consoleError).toHaveBeenCalledTimes(1))
-    expect(tab('Визуално')).toHaveAttribute('aria-selected', 'true')
+    expect(tab('По етажи')).toHaveAttribute('aria-selected', 'true')
     expect(where()).toBe('/projects/golden-residence')
 
     network.down = false
-    fireEvent.click(tab('По критерии'))
-    await waitFor(() => expect(tab('По критерии')).toHaveAttribute('aria-selected', 'true'))
+    fireEvent.click(tab('Всички апартаменти'))
+    await waitFor(() => expect(tab('Всички апартаменти')).toHaveAttribute('aria-selected', 'true'))
     expect(network.loads).toBe(2)
   })
 })

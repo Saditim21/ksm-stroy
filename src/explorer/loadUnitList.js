@@ -1,9 +1,9 @@
-// Loads the list, „По критерии“ (UnitList.jsx, with its filters,
+// Loads the list, „Всички апартаменти“ (UnitList.jsx, with its filters,
 // filterUnits.js, and the views' switch with motion, viewMotion.js: the
 // chunk listChunk.js), once, for the explorer of the page and every later
 // visit to it. A chunk of its own, so the list never travels with a route's
 // first-load JS (ruling C8.5): the explorer asks for it on the first switch
-// to „По критерии“ or on a ?view=list landing (ExplorerSection.jsx).
+// to „Всички апартаменти“ or on a ?view=list landing (ExplorerSection.jsx).
 //
 // The surfaces' chunk imports it (surfaces.js): the list's rows open their
 // units in the unit panel there, and on the Golden Residence page that chunk

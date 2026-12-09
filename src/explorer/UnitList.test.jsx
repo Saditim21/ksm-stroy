@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { rulesFor, rulesOf, valueOf } from '../test/css'
 import { buildModel } from './model'
@@ -6,11 +6,11 @@ import { GR_PROJECT } from './projects/gr'
 import { snapshotData } from './testing'
 import UnitList from './UnitList'
 
-// „По критерии“ (spec §7.8; extract §4.26; the concept's gr.js:106-183): all
-// 192 apartments in one table, with the filters Блок, Етаж, Вид, Площ,
-// Изложение and Статус, the live meta „N от 192 · K свободни“, sorting by
-// Имот, Етаж and Обща площ, and rows that open their unit. On the sheets
-// snapshot the concept shows (extract §5.4).
+// „Всички апартаменти“ (spec §7.8; extract §4.26; the concept's gr.js:106-183):
+// all 192 apartments in one table, with the filters Блок, Етаж, Вид, Площ,
+// Изложение and Статус, the live meta „N от 192 · K свободни“, sorting by Имот,
+// Етаж and Обща площ, and rows that open their unit. On the sheets snapshot the
+// concept shows (extract §5.4).
 
 const MODEL = buildModel(snapshotData(), GR_PROJECT)
 const text = (element) => element.textContent.replace(/\s+/g, ' ').trim()
@@ -252,6 +252,101 @@ describe('for an older reader', () => {
     expect(box.length).toBeGreaterThan(2)
     for (const rule of box) expect(valueOf(rule, 'overscroll-behavior'), rule.selector).toBeUndefined()
     expect(valueOf(rulesFor(box, '.lv__table')[0], 'overflow')).toBe('auto')
+  })
+})
+
+// Client feedback 2026-12 (B5; the phone check's P4: in a small box of its
+// own five apartments showed, and it looked as if there were no more). Up to
+// 809 px, where a row takes two lines, the rows run on the page, a few at a
+// time: the first 12, then „Покажете още 24“ (fewer when fewer are left),
+// which adds the next ones and keeps the focus. A filter or another order
+// starts at 12 again. Every row is in the markup; those not yet on show are
+// marked (data-later), and from 810 px, where the box stays, the mark and
+// the button do nothing (explorer.css). jsdom applies no CSS, so these read
+// the marks and the rules.
+describe('on a phone, a few at a time', () => {
+  const later = (row) => row.hasAttribute('data-later')
+  const onShow = () => rows().filter((row) => !later(row))
+  const more = () => screen.queryByRole('button', { name: /^Покажете още/ })
+  const css = rulesOf('src/explorer/explorer.css')
+  const PHONE = '@media (max-width: 809px)'
+  const declared = (selector, atRules = []) => Object.assign({}, ...rulesFor(css, selector)
+    .filter((rule) => rule.atRules.join(' / ') === atRules.join(' / '))
+    .map((rule) => Object.fromEntries(rule.declarations.map(({ prop, value }) => [prop, value]))))
+
+  it('shows the first 12, then „Покажете още 24“ under the table', () => {
+    renderList()
+    expect(rows()).toHaveLength(192)
+    expect(onShow()).toEqual(rows().slice(0, 12))
+    expect(more()).toHaveTextContent(/^Покажете още 24$/)
+    expect(more()).toHaveAttribute('type', 'button')
+    expect(document.querySelector('.lv__table').compareDocumentPosition(more()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('adds the next ones and keeps the focus, then fewer when fewer are left', () => {
+    renderList({ block: 'Б' })
+    expect(rows()).toHaveLength(96)
+    const button = more()
+    button.focus()
+    fireEvent.click(button)
+    expect(onShow()).toEqual(rows().slice(0, 36))
+    expect(more()).toBe(button)
+    expect(document.activeElement).toBe(button)
+    fireEvent.click(button)
+    fireEvent.click(button)
+    expect(onShow()).toHaveLength(84)
+    expect(more()).toHaveTextContent(/^Покажете още 12$/)
+    // The last ones in, the button goes: the focus goes on to the first of
+    // them.
+    fireEvent.click(button)
+    expect(onShow()).toHaveLength(96)
+    expect(more()).toBeNull()
+    expect(document.activeElement).toBe(rows()[84])
+  })
+
+  it('starts at 12 again on a filter or another order', () => {
+    renderList()
+    fireEvent.click(more())
+    expect(onShow()).toHaveLength(36)
+    fireEvent.click(pill('Блок', 'А'))
+    expect(onShow()).toHaveLength(12)
+    fireEvent.click(more())
+    expect(onShow()).toHaveLength(36)
+    fireEvent.click(screen.getByRole('button', { name: 'Обща площ' }))
+    expect(onShow()).toHaveLength(12)
+    expect(more()).toHaveTextContent(/^Покажете още 24$/)
+  })
+
+  // The unit panel gives the focus back to its row as it closes
+  // (ExplorerDialogs.jsx): the row of the unit open in it (`unitId`, the
+  // address's ?unit as written) is on show, the rows before it too, and
+  // stays so once the panel has closed.
+  it('shows the row of the unit open in its panel, for the focus to come back to', () => {
+    const onUnit = renderList()
+    const label = text(rows()[40].querySelector('.uid'))
+    const list = (unitId) => <UnitList project={GR_PROJECT} model={MODEL} onUnit={onUnit} unitId={unitId} />
+    cleanup()
+    const { rerender } = render(list(label.replace(' ', '').toLowerCase()))
+    expect(onShow()).toEqual(rows().slice(0, 41))
+    rerender(list(null))
+    expect(onShow()).toEqual(rows().slice(0, 41))
+    expect(more()).toHaveTextContent(/^Покажете още 24$/)
+    // A unit the list leaves out shows no more.
+    fireEvent.click(pill('Блок', 'Б'))
+    rerender(list(label))
+    expect(onShow()).toHaveLength(12)
+  })
+
+  it('runs the rows on the page up to 809 px, the rows not yet on show left out; from 810 px the box stays', () => {
+    expect(declared('.lv__table', [PHONE])).toMatchObject({ 'max-height': 'none', overflow: 'visible' })
+    expect(declared('.lv .utable tr.row[data-later]', [PHONE])).toEqual({ display: 'none' })
+    expect(rulesFor(css, '.lv .utable tr.row[data-later]').map((rule) => rule.atRules)).toEqual([[PHONE]])
+    // The button: none from 810 px, 48 px tall at least where it shows.
+    expect(declared('.lv__more')).toMatchObject({ display: 'none' })
+    expect(declared('.lv__more', [PHONE]).display).toBe('flex')
+    expect(Number.parseFloat(declared('.lv__more .btn', [PHONE])['min-height'])).toBeGreaterThanOrEqual(48)
+    // The box itself is as it was from 810 px.
+    expect(declared('.lv__table')).toMatchObject({ overflow: 'auto' })
   })
 })
 

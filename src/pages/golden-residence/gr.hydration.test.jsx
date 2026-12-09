@@ -71,13 +71,13 @@ it('hydrates with a fine pointer and motion allowed, and no recoverable error', 
 })
 
 // Spec §7.10: ?view=list is read once the page has hydrated, so the HTML,
-// built at „Визуално“, hydrates as it is; then „По критерии“ is selected and
-// the list, loaded on the landing (ruling C8.5), comes in.
-it('hydrates at ?view=list with no error, then selects „По критерии“', async () => {
+// built at „По етажи“, hydrates as it is; then „Всички апартаменти“ is selected
+// and the list, loaded on the landing (ruling C8.5), comes in.
+it('hydrates at ?view=list with no error, then selects „Всички апартаменти“', async () => {
   const { errors, logged } = await hydrateAt(`${PATH}?view=list`)
 
-  await waitFor(() => expect(screen.getByRole('tab', { name: 'По критерии' })).toHaveAttribute('aria-selected', 'true'))
-  expect(screen.getByRole('tab', { name: 'Визуално' })).toHaveAttribute('aria-selected', 'false')
+  await waitFor(() => expect(screen.getByRole('tab', { name: 'Всички апартаменти' })).toHaveAttribute('aria-selected', 'true'))
+  expect(screen.getByRole('tab', { name: 'По етажи' })).toHaveAttribute('aria-selected', 'false')
   expect(await screen.findByRole('group', { name: 'Статус' }, { timeout: 15000 })).toBeInTheDocument()
   expect(errors).toEqual([])
   expect(logged.mock.calls).toEqual([])

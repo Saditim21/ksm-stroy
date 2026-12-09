@@ -111,20 +111,20 @@ it('prerenders the explorer at rest', () => {
   expect(explorer.textContent).not.toMatch(/Наличността не се зареди/)
 })
 
-// The two ways in (spec §7.8): the prerendered page is „Визуално“'s, its
+// The two ways in (spec §7.8): the prerendered page is „По етажи“'s, its
 // underline under it by CSS alone; the list's panel is there for the tabs
 // to name, hidden and empty, for ?view=list is read once the page has
 // hydrated (gr.hydration.test.jsx) and the list loads only then (ruling
 // C8.5). The list's „етаж 3“ thus comes after the floor list's „Етаж 3“,
 // which the availability contract finds first.
-it('prerenders the ways in at „Визуално“, the list’s panel hidden and empty', () => {
+it('prerenders the ways in at „По етажи“, the list’s panel hidden and empty', () => {
   const doc = parse(prerender())
   const tabs = doc.querySelector('#explorer [role="tablist"]')
 
   expect(tabs.getAttribute('aria-label')).toBe('Как да търсите')
   expect(tabs.getAttribute('data-view')).toBe('visual')
   expect([...tabs.querySelectorAll('[role="tab"]')].map((tab) => [textOf(tab), tab.getAttribute('aria-selected')]))
-    .toEqual([['Визуално', 'true'], ['По критерии', 'false']])
+    .toEqual([['По етажи', 'true'], ['Всички апартаменти', 'false']])
   const [visual, list] = doc.querySelectorAll('#explorer [role="tabpanel"]')
   expect(visual.hasAttribute('hidden')).toBe(false)
   expect(visual.querySelector('.fp')).not.toBeNull()

@@ -77,8 +77,8 @@ describe.each([
   })
 })
 
-// Spec §7.11, ruling FR3: „По критерии“ on a block page starts on that block,
-// as its floors do: 96 of the 192, its pill pressed.
+// Spec §7.11, ruling FR3: „Всички апартаменти“ on a block page starts on that
+// block, as its floors do: 96 of the 192, its pill pressed.
 it.each([
   ['block-a', 'А'],
   ['block-b', 'Б'],

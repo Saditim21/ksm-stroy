@@ -94,39 +94,63 @@ describe('ExplorerSection', () => {
 // Spec §7.8, §7.10: the two ways in. The tabs switch the address's ?view;
 // the list loads on the first switch (ruling C8.5, loaded already here), and
 // the floor picker's panel waits hidden, keeping its state.
-describe('„Визуално“ and „По критерии“', () => {
+describe('„По етажи“ and „Всички апартаменти“', () => {
   const tab = (name) => screen.getByRole('tab', { name })
   const panels = () => [...document.querySelectorAll('section#explorer [role="tabpanel"]')]
 
-  it('puts the tabs right before the views, „Визуално“ selected', () => {
+  it('puts the tabs right before the views, „По етажи“ selected', () => {
     renderSection()
     const tabs = screen.getByRole('tablist', { name: 'Как да търсите' })
     expect(tabs.nextElementSibling).toBe(document.querySelector('section#explorer .views'))
-    expect(tab('Визуално')).toHaveAttribute('aria-selected', 'true')
+    expect(tab('По етажи')).toHaveAttribute('aria-selected', 'true')
     expect(panels().map((panel) => panel.hidden)).toEqual([false, true])
     expect(panels()[0]).toContainElement(document.querySelector('.fp'))
     expect(panels()[1]).toBeEmptyDOMElement()
   })
 
-  it('shows the list for „По критерии“, ?view=list in the address, and the floors back for „Визуално“', async () => {
+  it('shows the list for „Всички апартаменти“, ?view=list in the address, and the floors back for „По етажи“', async () => {
     renderSection()
-    fireEvent.click(tab('По критерии'))
+    fireEvent.click(tab('Всички апартаменти'))
 
-    await waitFor(() => expect(tab('По критерии')).toHaveAttribute('aria-selected', 'true'))
+    await waitFor(() => expect(tab('Всички апартаменти')).toHaveAttribute('aria-selected', 'true'))
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/projects\/golden-residence\?view=list$/)
     expect(panels().map((panel) => panel.hidden)).toEqual([true, false])
     expect(within(panels()[1]).getByRole('group', { name: 'Статус' })).toBeInTheDocument()
-    expect(panels()[1]).toHaveAttribute('aria-labelledby', tab('По критерии').id)
+    expect(panels()[1]).toHaveAttribute('aria-labelledby', tab('Всички апартаменти').id)
 
-    fireEvent.click(tab('Визуално'))
-    await waitFor(() => expect(tab('Визуално')).toHaveAttribute('aria-selected', 'true'))
+    fireEvent.click(tab('По етажи'))
+    await waitFor(() => expect(tab('По етажи')).toHaveAttribute('aria-selected', 'true'))
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/projects\/golden-residence$/)
     expect(panels().map((panel) => panel.hidden)).toEqual([false, true])
   })
 
+  // Client feedback 2026-12 (B5): the heading follows the view. „По етажи“
+  // keeps „Изберете етаж“ with its line; „Всички апартаменти“ reads
+  // „Изберете апартамент“ with a line of its own.
+  it('heads the section by the view on show', async () => {
+    renderSection()
+    const heading = () => document.getElementById('ex-h')
+    const lead = () => text(document.querySelector('#explorer .explorer__head .lead'))
+    expect(text(heading())).toBe('Изберете етаж')
+    expect(heading().querySelector('em')).toHaveTextContent('етаж')
+    expect(lead()).toMatch(/^Изберете блок, после етаж/)
+
+    fireEvent.click(tab('Всички апартаменти'))
+    await waitFor(() => expect(text(heading())).toBe('Изберете апартамент'))
+    expect(heading().querySelector('em')).toHaveTextContent('апартамент')
+    expect(heading().tagName).toBe('H2')
+    expect(screen.getByRole('region', { name: 'Изберете апартамент' })).toBe(document.getElementById('explorer'))
+    expect(lead()).toBe('Филтрирайте по блок, етаж, вид и площ. Изберете ред, за да отворите апартамента.')
+    expect(document.querySelector('#explorer .explorer__head .lead').textContent).toContain('и площ')
+
+    fireEvent.click(tab('По етажи'))
+    await waitFor(() => expect(text(heading())).toBe('Изберете етаж'))
+    expect(lead()).toMatch(/^Изберете блок, после етаж/)
+  })
+
   it('opens the list at once from ?view=list', async () => {
     renderSection({}, '/projects/golden-residence?view=list')
-    await waitFor(() => expect(tab('По критерии')).toHaveAttribute('aria-selected', 'true'))
+    await waitFor(() => expect(tab('Всички апартаменти')).toHaveAttribute('aria-selected', 'true'))
     expect(within(panels()[1]).getByText((_, element) => element?.classList.contains('lv__meta') && text(element) === '192 от 192 · 69 свободни')).toBeInTheDocument()
   })
 
@@ -134,7 +158,7 @@ describe('„Визуално“ and „По критерии“', () => {
   // its floors do; the Golden Residence page's (above) on both.
   it('starts the list on a block page’s own block', async () => {
     renderSection({ routeBlock: 'Б' }, '/projects/golden-residence?view=list')
-    await waitFor(() => expect(tab('По критерии')).toHaveAttribute('aria-selected', 'true'))
+    await waitFor(() => expect(tab('Всички апартаменти')).toHaveAttribute('aria-selected', 'true'))
     const blocks = within(panels()[1]).getByRole('group', { name: 'Блок' })
     expect(within(blocks).getByRole('button', { name: 'Б' })).toHaveAttribute('aria-pressed', 'true')
     expect(within(panels()[1]).getByText((_, element) => element?.classList.contains('lv__meta') && text(element) === '96 от 192 · 27 свободни')).toBeInTheDocument()
@@ -166,7 +190,7 @@ describe('„Визуално“ and „По критерии“', () => {
 // browser, focuses inside a hidden subtree, so the focus on the unit's row or
 // the tab also shows that the explorer never tries the hidden floor's row.
 describe('the focus after a dialog over the list', () => {
-  const selectedTab = () => screen.getByRole('tab', { name: 'По критерии' })
+  const selectedTab = () => screen.getByRole('tab', { name: 'Всички апартаменти' })
   const row = (label) => screen.queryByRole('row', { name: new RegExp(`^${label}\\b`) })
   afterEach(() => vi.restoreAllMocks())
 

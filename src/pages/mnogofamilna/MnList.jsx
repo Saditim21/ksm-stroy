@@ -5,15 +5,15 @@ import useExplorer from '../../explorer/useExplorer'
 import useReveals from '../../motion/useReveals'
 
 // „Всички 144 апартамента“, #spisak (spec M3 §6.2 #3; the concept's
-// mnogofamilna.html:102-109): the explorer's „По критерии“ list as a section
-// of its own, since the opening is already the visual way in. The hinge's
-// heading and lead are in the HTML, the lead saying how old the numbers are
-// and that the sold ones stay in the list; the list (UnitList.jsx, its
-// filters, its table, the live meta „144 от 144 · 16 свободни“) is a lazy
-// chunk (loadUnitList.js, ruling C8.5), which loads
+// mnogofamilna.html:102-109): the explorer's „Всички апартаменти“ list as a
+// section of its own, since the opening is already the visual way in. The
+// hinge's heading and lead are in the HTML, the lead saying how old the numbers
+// are and that the sold ones stay in the list; the list (UnitList.jsx, its
+// filters, its table, the live meta „144 от 144 · 16 свободни“) is a lazy chunk
+// (loadUnitList.js, ruling C8.5), which loads
 // - as the section nears the screen;
-// - at once when the section takes the focus: „По критерии“ glides here and
-//   focuses it (glideToHash), as a keyboard does reaching it;
+// - at once when the section takes the focus: „Всички апартаменти“ glides here
+//   and focuses it (glideToHash), as a keyboard does reaching it;
 // - at once on a ?view=list landing, which the explorer's provider lands
 //   here (ExplorerContext.jsx).
 // It takes the room kept for it (mn.css), so nothing visible moves when it
@@ -34,7 +34,7 @@ const rowOf = (section, label) => [...section.querySelectorAll('tr.row')].find((
 export default function MnList() {
   const ref = useRef(null)
   useReveals(ref)
-  const { project, model, dated, view, openUnit } = useExplorer()
+  const { project, model, dated, view, unitId, openUnit } = useExplorer()
   const [list, setList] = useState(loadedUnitList)
   const mounted = useRef(true)
   useEffect(() => {
@@ -83,7 +83,7 @@ export default function MnList() {
         </p>
         <Seam draw />
       </div>
-      <div className="mnl__list">{UnitList ? <UnitList project={project} model={model} onUnit={toUnit} /> : null}</div>
+      <div className="mnl__list">{UnitList ? <UnitList project={project} model={model} unitId={view === 'list' ? unitId : null} onUnit={toUnit} /> : null}</div>
     </section>
   )
 }

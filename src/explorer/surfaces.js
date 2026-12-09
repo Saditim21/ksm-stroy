@@ -14,18 +14,18 @@ import { loadFlip } from '../motion/flip'
 // clicked.
 //
 // It also loads what the views' switch shows (ExplorerSection.jsx): the
-// list, „По критерии“ (listChunk.js, a chunk of its own; loadUnitList.js),
-// whose rows open their units in the unit panel here, and Flip (loadFlip,
-// src/motion/flip.js, which only this chunk imports). Their loaders live in
-// this chunk so that neither they nor the list of the chunks Vite preloads
-// beside the list are in a route's first-load JS (rulings C8.5, C8.13); a
-// switch waits for this chunk anyway, for the list.
+// list, „Всички апартаменти“ (listChunk.js, a chunk of its own;
+// loadUnitList.js), whose rows open their units in the unit panel here, and
+// Flip (loadFlip, src/motion/flip.js, which only this chunk imports). Their
+// loaders live in this chunk so that neither they nor the list of the chunks
+// Vite preloads beside the list are in a route's first-load JS (rulings C8.5,
+// C8.13); a switch waits for this chunk anyway, for the list.
 //
 // And it preloads them (spec §12, ruling C8.6): once this chunk is in, the
 // browser's next idle moment starts the list's chunk, and Flip where motion
 // may play (the motion gate's `js` on <html>, spec §5.2), so the first switch
-// to „По критерии“ need not wait for either. Each loads once; a load that
-// fails here is tried again by the switch, which says so.
+// to „Всички апартаменти“ need not wait for either. Each loads once; a load
+// that fails here is tried again by the switch, which says so.
 export { FacadePanels, FacadeSheet } from './FacadeSurfaces'
 export { default as ExplorerDialogs } from './ExplorerDialogs'
 export { hasPlans, loadPlans, plansOf } from './plans'

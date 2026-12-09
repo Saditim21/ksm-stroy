@@ -10,7 +10,7 @@ import { useFreshArrival } from './landingHold'
 // an address typed. Back, Forward and a reload bring the visitor back to the
 // place they left, which React Router's ScrollRestoration restores, and a
 // landing's jump would take them off it (the Task 7 review: Home's
-// „Визуално“, a scroll down to the gallery, another page, Back, and the page
+// „По етажи“, a scroll down to the gallery, another page, Back, and the page
 // was back on the explorer). useFreshArrival() tells the two apart: by the
 // page's arrival (src/root.jsx's PageFrame, src/shell/arrival.js) for the
 // address it opened at, and by React Router's navigation for one it came to

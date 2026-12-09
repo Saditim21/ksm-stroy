@@ -134,13 +134,13 @@ describe('the story (spec §6.15)', () => {
   })
 })
 
-// Spec §7.10: ?view=list opens „По критерии“, read once the page has
-// hydrated (the prerendered HTML is „Визуално“'s, gr.hydration.test.jsx).
-it('/projects/golden-residence?view=list selects „По критерии“ after hydration, and shows the list', async () => {
+// Spec §7.10: ?view=list opens „Всички апартаменти“, read once the page has
+// hydrated (the prerendered HTML is „По етажи“'s, gr.hydration.test.jsx).
+it('/projects/golden-residence?view=list selects „Всички апартаменти“ after hydration, and shows the list', async () => {
   cleanup()
   renderSiteAt('/projects/golden-residence?view=list')
-  await waitFor(() => expect(screen.getByRole('tab', { name: 'По критерии' })).toHaveAttribute('aria-selected', 'true'))
-  expect(screen.getByRole('tab', { name: 'Визуално' })).toHaveAttribute('aria-selected', 'false')
+  await waitFor(() => expect(screen.getByRole('tab', { name: 'Всички апартаменти' })).toHaveAttribute('aria-selected', 'true'))
+  expect(screen.getByRole('tab', { name: 'По етажи' })).toHaveAttribute('aria-selected', 'false')
   expect(await screen.findByRole('group', { name: 'Статус' }, { timeout: 15000 })).toBeInTheDocument()
   expect(document.querySelector('#explorer .fx').closest('[role="tabpanel"]')).toHaveAttribute('hidden')
 }, 30000)

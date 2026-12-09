@@ -12,17 +12,22 @@ import ViewTabs from './ViewTabs'
 // The explorer's section, #explorer (spec §7, §8.2 #3; client feedback
 // 2026-12, §5.3): the head, „Изберете *етаж*“ with a line of help and the
 // key to the statuses, the stale-data notice where spec §9 calls for it, then
-// the two ways in, „Визуално“ and „По критерии“ (ViewTabs), and their views:
-// the floor picker (FloorPicker.jsx) or the list (UnitList). The heading
-// rises line by line and the copy fades in as the section comes into view
-// (useReveals); the markup is the final state.
+// the two ways in, „По етажи“ and „Всички апартаменти“ (ViewTabs), and their
+// views: the floor picker (FloorPicker.jsx) or the list (UnitList). The
+// heading rises line by line and the copy fades in as the section comes into
+// view (useReveals); the markup is the final state.
+//
+// The head follows the view (client feedback 2026-12, Task B5): the list's
+// reads „Изберете *апартамент*“, with a line of its own. Each view's heading
+// is an element of its own, so a switch never changes one the reveal has
+// split into lines: the new one stands as it is.
 //
 // It sits inside the page's ExplorerProvider (ExplorerContext.jsx), whose
 // project and model it shows: the picker opens its floors in place
 // (openFloor), the list's rows their unit (openUnit).
 //
 // - The view is the address's ?view (useExplorerState), read once the page
-//   has hydrated: the prerendered HTML is „Визуално“'s.
+//   has hydrated: the prerendered HTML is „По етажи“'s.
 // - Both panels are in the page, the picker's first, so the list's „етаж 3“
 //   comes after the picker's own (the availability contract clicks the
 //   first). The panel not on show is hidden, and keeps its state.
@@ -33,7 +38,7 @@ import ViewTabs from './ViewTabs'
 //   first switch to it, or on a ?view=list landing, and usually before
 //   either, as the surfaces' chunk preloads it (surfaces.js, ruling C8.6). It
 //   stays once shown. If it fails on a landing, the explorer goes back to
-//   „Визуално“, never an empty panel, and a later switch tries again (ruling
+//   „По етажи“, never an empty panel, and a later switch tries again (ruling
 //   C8.7).
 // - The switch (spec §5.7, §7.8; the concept's gr.js:79-93): Flip (a lazy
 //   chunk of its own, whose loader the surfaces' chunk hands over, with the
@@ -52,7 +57,7 @@ const ID = 'ex'
 export default function ExplorerSection({ headingLevel = 2, routeBlock }) {
   const ref = useRef(null)
   useReveals(ref)
-  const { project, model, view, setView, openUnit } = useExplorer()
+  const { project, model, view, unitId, setView, openUnit } = useExplorer()
   const motionNow = useMotionNow()
   const Heading = `h${headingLevel}`
 
@@ -136,14 +141,24 @@ export default function ExplorerSection({ headingLevel = 2, routeBlock }) {
   return (
     <section ref={ref} className="explorer" id="explorer" aria-labelledby="ex-h">
       <div className="explorer__head">
-        <Heading className="h2" id="ex-h" data-split="">
-          Изберете <em>етаж</em>
-        </Heading>
+        {view === 'list' ? (
+          <Heading key="list" className="h2" id="ex-h" data-split="">
+            Изберете <em>апартамент</em>
+          </Heading>
+        ) : (
+          <Heading key="visual" className="h2" id="ex-h" data-split="">
+            Изберете <em>етаж</em>
+          </Heading>
+        )}
         <div data-fade="">
-          <p className="lead">
-            Изберете блок, после етаж: ще видите плана на етажа с&nbsp;всеки апартамент и&nbsp;площите на стаите.
-            Наличността е&nbsp;от таблиците на КСМ&nbsp;Строй.
-          </p>
+          {view === 'list' ? (
+            <p className="lead">Филтрирайте по блок, етаж, вид и&nbsp;площ. Изберете ред, за да отворите апартамента.</p>
+          ) : (
+            <p className="lead">
+              Изберете блок, после етаж: ще видите плана на етажа с&nbsp;всеки апартамент и&nbsp;площите на стаите.
+              Наличността е&nbsp;от таблиците на КСМ&nbsp;Строй.
+            </p>
+          )}
           <StatusLegend />
         </div>
       </div>
@@ -154,7 +169,7 @@ export default function ExplorerSection({ headingLevel = 2, routeBlock }) {
           <FloorPicker routeBlock={routeBlock} />
         </div>
         <div id={`${ID}-list`} role="tabpanel" aria-labelledby={`${ID}-tab-list`} data-view="list" hidden={view !== 'list'}>
-          {UnitList ? <UnitList project={project} model={model} block={routeBlock ?? undefined} onUnit={openUnit} /> : null}
+          {UnitList ? <UnitList project={project} model={model} block={routeBlock ?? undefined} unitId={view === 'list' ? unitId : null} onUnit={openUnit} /> : null}
         </div>
       </div>
     </section>

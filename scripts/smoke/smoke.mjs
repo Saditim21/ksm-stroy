@@ -125,9 +125,10 @@
 //   - floor rows, the same page 320 to 390 px wide (ROW_WIDTHS), as it is and
 //     then with TEXT_SPACING: no text of a floor's row reaches the row's
 //     „Вижте етажа“;
-//   - list, „По критерии“ on the same page (?view=list), LIST_WIDTHS wide, as
-//     it is and then with TEXT_SPACING: no text past the screen's edge, the
-//     table no wider than its box, its three sort buttons in one row;
+//   - list, „Всички апартаменти“ on the same page (?view=list), LIST_WIDTHS
+//     wide, as it is and then with TEXT_SPACING: no text past the screen's
+//     edge, the table no wider than its box, its three sort buttons in one
+//     row;
 //   - list, wheel, at 1440×900: a real wheel over the table scrolls it, and
 //     at the table's two ends the page;
 //   - deep link at 320×568 and at 390×844, as it lands and then with
@@ -251,7 +252,7 @@ const VISITS = [
   // Each lands on the explorer, the EU row in view.
   { path: '/projects/golden-residence?floor=%D0%90-5', dialog: 'Блок А · Етаж 5' },
   { path: '/projects/golden-residence#explorer', lands: 'explorer' },
-  { path: '/projects/golden-residence?view=list#explorer', lands: 'explorer', tab: 'По критерии' },
+  { path: '/projects/golden-residence?view=list#explorer', lands: 'explorer', tab: 'Всички апартаменти' },
   // Многофамилна's deep links (spec M3 §12): a floor's plan stage, and a
   // unit's panel, each landing with its dialog open; and its list, whose
   // section the page lands on (M3 §6.4, §8).
@@ -1889,15 +1890,25 @@ async function pickerRows(page, problems) {
 }
 
 // In the page: what of the list's table and of the room kept for the list
-// (Многофамилна's) does not fit.
+// (Многофамилна's) does not fit. The room is the one kept before the list
+// is in, as an empty list's holder keeps it: up to 809 px it goes once the
+// list is in (mn.css).
 function listOverflows() {
   const table = document.querySelector('.lv__table')
   const room = document.querySelector('.mnl__list')
   const rows = new Set([...table.querySelectorAll('th button')].map((button) => Math.round(button.getBoundingClientRect().top)))
+  let kept = 0
+  if (room) {
+    const empty = document.createElement('div')
+    empty.className = 'mnl__list'
+    room.after(empty)
+    kept = Number.parseFloat(getComputedStyle(empty).minHeight)
+    empty.remove()
+  }
   return {
     table: table.scrollWidth - table.clientWidth,
     sortRows: rows.size,
-    room: room ? Math.round(room.offsetHeight - Number.parseFloat(getComputedStyle(room).minHeight)) : 0,
+    room: room ? Math.round(room.offsetHeight - kept) : 0,
   }
 }
 

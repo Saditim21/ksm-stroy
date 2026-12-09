@@ -1,11 +1,12 @@
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import StatusChip from '../components/ui/StatusChip'
 import { statusWord } from '../components/ui/status'
 import { formatArea } from '../utils/format'
 import { typeName } from '../utils/roomTypes'
 import { filterUnits, sortUnitsBy } from './filterUnits'
+import { findUnit } from './model'
 
-// „По критерии“ (spec §7.8; M3 §6.2 #3; extract §4.26; the concept's
+// „Всички апартаменти“ (spec §7.8; M3 §6.2 #3; extract §4.26; the concept's
 // gr.js:106-183): all of a project's apartments in one table, with its
 // filters in a bar above it and the live meta „**N** от 192 · K свободни“ at
 // the bar's end, out of the project's total.
@@ -18,10 +19,21 @@ import { filterUnits, sortUnitsBy } from './filterUnits'
 //   are in the tab order, named by their unit first; a click, Enter or Space
 //   opens the unit (onUnit, with its label, ruling F10). Sold rows are
 //   dimmed.
-// - It scrolls in a box of its own, and at the box's ends the page scrolls
-//   on: no data-lenis-prevent, which would keep the wheel there.
-// - On a phone each row takes two lines (explorer.css), under the three sort
-//   buttons. The table's roles are its elements' own: Safari drops them
+// - From 810 px it scrolls in a box of its own, and at the box's ends the
+//   page scrolls on: no data-lenis-prevent, which would keep the wheel
+//   there.
+// - Up to 809 px each row takes two lines (explorer.css), under the three
+//   sort buttons, and the rows run on the page, a few at a time (client
+//   feedback 2026-12, Task B5: in a box of their own, five showed, and it
+//   looked as if there were no more). The first 12 show, then „Покажете
+//   още 24“ (fewer when fewer are left) adds the next ones and keeps the
+//   focus, or, with the last ones in, gives it to the first of them. A
+//   filter or another order starts at 12 again. Every row is in the markup,
+//   those not yet on show marked (data-later), which only a phone reads;
+//   the button shows on a phone alone. The row of the unit open in its
+//   panel (`unitId`, the address's ?unit as written) is on show, for the
+//   focus to come back to as the panel closes (ExplorerDialogs.jsx), and
+//   stays so. The table's roles are its elements' own: Safari drops them
 //   where the rows are no longer laid out as a table's.
 // - An empty list says so. Where the project has a word on its exposures
 //   (Golden Residence's), the footnote explains the sold rows and the
@@ -40,6 +52,9 @@ const STATUSES = [[ALL, 'Всички'], ['available', 'Свободни'], ['re
 const AREAS = [['', 'Всяка'], ['do-70', 'до 70\u00a0м²'], ['70-100', '70–100\u00a0м²'], ['nad-100', 'над 100\u00a0м²']]
 const EXPOSURES = [['', 'Всяко'], ['юг', 'юг'], ['изток', 'изток'], ['запад', 'запад'], ['север', 'север']]
 const NO_FILTERS = Object.freeze({ block: ALL, floor: ALL, type: ALL, area: ALL, exposure: ALL, status: ALL })
+// On a phone: the rows on show at first, and how many more a press adds.
+const FIRST = 12
+const MORE = 24
 
 function Pills({ label, options, value, onChange }) {
   const id = useId()
@@ -95,15 +110,42 @@ function optionsOf({ types, floors: { min, max } }) {
   }
 }
 
-export default function UnitList({ project, model, block = ALL, onUnit }) {
+export default function UnitList({ project, model, block = ALL, unitId = null, onUnit }) {
   const { types, floors } = useMemo(() => optionsOf(project), [project])
   const [filters, setFilters] = useState(() => ({ ...NO_FILTERS, block }))
   const [sort, setSort] = useState({ key: 'id', dir: 'asc' })
+  const [limit, setLimit] = useState(FIRST)
   const rows = useMemo(() => (model ? sortUnitsBy(filterUnits(model.units, filters), sort) : []), [model, filters, sort])
   const free = model ? rows.filter((unit) => unit.status === 'available').length : null
 
-  const filter = (name) => (value) => setFilters((current) => ({ ...current, [name]: value }))
-  const sortBy = (key) => setSort((current) => ({ key, dir: current.key === key && current.dir === 'asc' ? 'desc' : 'asc' }))
+  // The open unit's row, and those before it, on show.
+  const open = findUnit(model, unitId)
+  const openAt = open ? rows.findIndex((unit) => unit.id === open.id) : -1
+  if (openAt >= limit) setLimit(openAt + 1)
+  const left = rows.length - limit
+
+  // With the last ones in, the button goes: the focus it had goes on to the
+  // first of them, once they are in the page.
+  const body = useRef(null)
+  const focusAt = useRef(null)
+  useEffect(() => {
+    if (focusAt.current === null) return
+    body.current?.rows[focusAt.current]?.focus({ preventScroll: true })
+    focusAt.current = null
+  })
+  const showMore = (event) => {
+    if (left <= MORE && event.currentTarget === document.activeElement) focusAt.current = limit
+    setLimit(limit + MORE)
+  }
+
+  const filter = (name) => (value) => {
+    setFilters((current) => ({ ...current, [name]: value }))
+    setLimit(FIRST)
+  }
+  const sortBy = (key) => {
+    setSort((current) => ({ key, dir: current.key === key && current.dir === 'asc' ? 'desc' : 'asc' }))
+    setLimit(FIRST)
+  }
   const rowKeys = (unit) => (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return
     event.preventDefault()
@@ -135,13 +177,14 @@ export default function UnitList({ project, model, block = ALL, onUnit }) {
               <th scope="col" role="columnheader">Статус</th>
             </tr>
           </thead>
-          <tbody role="rowgroup">
-            {rows.map((unit) => (
+          <tbody ref={body} role="rowgroup">
+            {rows.map((unit, i) => (
               <tr
                 key={unit.id}
                 role="row"
                 className={unit.status === 'sold' ? 'row is-sold' : 'row'}
                 data-status={unit.status}
+                data-later={i >= limit ? '' : undefined}
                 tabIndex={0}
                 onClick={() => onUnit(unit.label)}
                 onKeyDown={rowKeys(unit)}
@@ -166,6 +209,13 @@ export default function UnitList({ project, model, block = ALL, onUnit }) {
           </tbody>
         </table>
       </div>
+      {left > 0 ? (
+        <div className="lv__more">
+          <button type="button" className="btn" onClick={showMore}>
+            Покажете още {Math.min(MORE, left)}
+          </button>
+        </div>
+      ) : null}
       {project.exposureNote ? (
         <p className="small lv__note">
           Продадените остават в&nbsp;списъка. {project.exposureNote}

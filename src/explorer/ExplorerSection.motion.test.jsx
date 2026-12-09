@@ -7,9 +7,9 @@ import { loadUnitList } from './loadUnitList'
 import { GR_PROJECT } from './projects/gr'
 import { snapshotAvailability } from './testing'
 
-// The switch between „Визуално“ and „По критерии“ with motion (spec §5.7,
-// §7.8; extract §4.19; the concept's gr.js:79-93): Flip records the views and
-// the tabs' underline before the switch, then plays them from there, 0.7 s
+// The switch between „По етажи“ and „Всички апартаменти“ with motion (spec
+// §5.7, §7.8; extract §4.19; the concept's gr.js:79-93): Flip records the views
+// and the tabs' underline before the switch, then plays them from there, 0.7 s
 // expo.inOut for the views and the underline's own 0.25 s, while the panel
 // coming in rises 26 px over 0.7 s expo.out, 0.12 s late; ScrollTrigger
 // measures again once the views have settled. Without motion it switches at
@@ -61,13 +61,13 @@ afterEach(() => {
 describe('the switch with motion', () => {
   it('records the views and the underline before the switch, then flips them from there', async () => {
     renderSection()
-    fireEvent.click(tab('По критерии'))
+    fireEvent.click(tab('Всички апартаменти'))
     await waitFor(() => expect(Flip.from).toHaveBeenCalledTimes(2))
 
     expect(Flip.getState).toHaveBeenCalledTimes(1)
     const [state] = Flip.getState.mock.results.map((result) => result.value)
     expect(state.targets).toEqual([views(), bar()])
-    // Recorded while „Визуално“ was still on show.
+    // Recorded while „По етажи“ was still on show.
     expect(state.listHidden).toBe(true)
     expect(panel('list').hidden).toBe(false)
 
@@ -85,7 +85,7 @@ describe('the switch with motion', () => {
 
   it('raises the panel coming in, 26 px over 0.7 s expo.out, 0.12 s late', async () => {
     renderSection()
-    fireEvent.click(tab('По критерии'))
+    fireEvent.click(tab('Всички апартаменти'))
     await waitFor(() => expect(motion.gsap.fromTo).toHaveBeenCalled())
     expect(motion.gsap.fromTo).toHaveBeenCalledWith(
       panel('list'),
@@ -93,7 +93,7 @@ describe('the switch with motion', () => {
       { opacity: 1, y: 0, duration: 0.7, ease: 'expo.out', delay: 0.12, clearProps: 'opacity,transform' },
     )
 
-    fireEvent.click(tab('Визуално'))
+    fireEvent.click(tab('По етажи'))
     await waitFor(() => expect(motion.gsap.fromTo).toHaveBeenCalledTimes(2))
     expect(motion.gsap.fromTo.mock.calls[1][0]).toBe(panel('visual'))
   })
@@ -126,12 +126,12 @@ describe('a switch still waiting', () => {
 
   it('is called off by a click on the tab still selected', async () => {
     renderSection()
-    fireEvent.click(tab('По критерии'))
-    expect(tab('Визуално')).toHaveAttribute('aria-selected', 'true')
-    fireEvent.click(tab('Визуално'))
+    fireEvent.click(tab('Всички апартаменти'))
+    expect(tab('По етажи')).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(tab('По етажи'))
     await settles()
 
-    expect(tab('Визуално')).toHaveAttribute('aria-selected', 'true')
+    expect(tab('По етажи')).toHaveAttribute('aria-selected', 'true')
     expect(panel('visual').hidden).toBe(false)
     expect(panel('list').hidden).toBe(true)
     expect(Flip.getState).not.toHaveBeenCalled()
@@ -140,16 +140,16 @@ describe('a switch still waiting', () => {
 
   it('is called off by an arrow back, the focus on the tab that stays selected', async () => {
     renderSection()
-    tab('Визуално').focus()
-    fireEvent.keyDown(tab('Визуално'), { key: 'ArrowRight' })
-    expect(document.activeElement).toBe(tab('По критерии'))
-    fireEvent.keyDown(tab('По критерии'), { key: 'ArrowLeft' })
-    expect(document.activeElement).toBe(tab('Визуално'))
+    tab('По етажи').focus()
+    fireEvent.keyDown(tab('По етажи'), { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(tab('Всички апартаменти'))
+    fireEvent.keyDown(tab('Всички апартаменти'), { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(tab('По етажи'))
     await settles()
 
-    expect(tab('Визуално')).toHaveAttribute('aria-selected', 'true')
-    expect(tab('Визуално')).toHaveAttribute('tabindex', '0')
-    expect(document.activeElement).toBe(tab('Визуално'))
+    expect(tab('По етажи')).toHaveAttribute('aria-selected', 'true')
+    expect(tab('По етажи')).toHaveAttribute('tabindex', '0')
+    expect(document.activeElement).toBe(tab('По етажи'))
     expect(panel('list').hidden).toBe(true)
     expect(Flip.getState).not.toHaveBeenCalled()
   })
@@ -157,14 +157,14 @@ describe('a switch still waiting', () => {
   // Without a switch waiting, the selected tab asks for nothing.
   it('switches once Flip is in when nothing calls it off, and a click on the selected tab then does nothing', async () => {
     renderSection()
-    fireEvent.click(tab('По критерии'))
+    fireEvent.click(tab('Всички апартаменти'))
     await settles()
-    await waitFor(() => expect(tab('По критерии')).toHaveAttribute('aria-selected', 'true'))
+    await waitFor(() => expect(tab('Всички апартаменти')).toHaveAttribute('aria-selected', 'true'))
     expect(Flip.getState).toHaveBeenCalledTimes(1)
 
-    fireEvent.click(tab('По критерии'))
+    fireEvent.click(tab('Всички апартаменти'))
     await flush()
-    expect(tab('По критерии')).toHaveAttribute('aria-selected', 'true')
+    expect(tab('Всички апартаменти')).toHaveAttribute('aria-selected', 'true')
     expect(Flip.getState).toHaveBeenCalledTimes(1)
     expect(loadFlip).toHaveBeenCalledTimes(1)
   })
@@ -174,8 +174,8 @@ describe('the switch without motion', () => {
   it('switches at once, and never loads Flip', async () => {
     motion = null
     renderSection()
-    fireEvent.click(tab('По критерии'))
-    await waitFor(() => expect(tab('По критерии')).toHaveAttribute('aria-selected', 'true'))
+    fireEvent.click(tab('Всички апартаменти'))
+    await waitFor(() => expect(tab('Всички апартаменти')).toHaveAttribute('aria-selected', 'true'))
     expect(panel('list').hidden).toBe(false)
     expect(loadFlip).not.toHaveBeenCalled()
     expect(Flip.getState).not.toHaveBeenCalled()

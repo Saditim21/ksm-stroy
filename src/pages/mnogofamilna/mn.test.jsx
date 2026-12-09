@@ -81,11 +81,11 @@ describe('the opening (spec M3 §6.2 #1)', () => {
     expect(address()).toBe(PATH)
   })
 
-  // „По критерии“ glides to the list's own section, which loads at once.
-  it('„По критерии“ goes to #spisak, and the list loads', async () => {
+  // „Всички апартаменти“ glides to the list's own section, which loads at once.
+  it('„Всички апартаменти“ goes to #spisak, and the list loads', async () => {
     const lenis = lenisStandIn()
     placeAt(section('spisak'), 1700)
-    const criteria = within(section('explorer')).getByRole('link', { name: 'По критерии' })
+    const criteria = within(section('explorer')).getByRole('link', { name: 'Всички апартаменти' })
     expect(criteria).toHaveAttribute('href', '#spisak')
 
     expect(fireEvent.click(criteria)).toBe(false)
@@ -156,7 +156,7 @@ it('#galeriya: the drawings’ spread says its titles to screen readers only', (
 // meta.
 it('lists all 144 apartments, 16 of them free', async () => {
   renderSiteAt(PATH)
-  fireEvent.click(within(section('explorer')).getByRole('link', { name: 'По критерии' }))
+  fireEvent.click(within(section('explorer')).getByRole('link', { name: 'Всички апартаменти' }))
 
   const meta = await waitFor(() => {
     const found = section('spisak').querySelector('.lv__meta')
@@ -354,15 +354,15 @@ describe('?view=list lands on #spisak with the EU row in view', () => {
   it('holds nothing where the page has no #spisak', async () => {
     const jumps = landingAt(3000)
     renderSiteAt('/projects/golden-residence?view=list')
-    await screen.findByRole('tab', { name: /По критерии/, selected: true }, { timeout: 15000 })
+    await screen.findByRole('tab', { name: /Всички апартаменти/, selected: true }, { timeout: 15000 })
     await wait(50)
 
     expect(jumps).toEqual([])
     expect(held()).toBe(false)
   }, 30000)
 
-  // An address that names the explorer, #explorer (Home's teaser: „Визуално“
-  // and „По критерии“'s ?view=list#explorer; Продажби's „Разгледайте
+  // An address that names the explorer, #explorer (Home's teaser: „По етажи“
+  // and „Всички апартаменти“'s ?view=list#explorer; Продажби's „Разгледайте
   // апартаментите“), has the browser jump there: the page has landed on it,
   // and holds the row as a list's landing does until the visitor first moves
   // the page, its own jump leaving room for the whole header (infra minor 1,
@@ -370,7 +370,7 @@ describe('?view=list lands on #spisak with the EU row in view', () => {
   it.each(['#explorer', '?view=list#explorer'])('lands on the explorer with the row held where the address is %s', async (tail) => {
     const jumps = landingAt(3000, 'explorer')
     renderSiteAt(`/projects/golden-residence${tail}`)
-    if (tail.startsWith('?view=list')) await screen.findByRole('tab', { name: /По критерии/, selected: true }, { timeout: 15000 })
+    if (tail.startsWith('?view=list')) await screen.findByRole('tab', { name: /Всички апартаменти/, selected: true }, { timeout: 15000 })
 
     await waitFor(() => expect(jumps).toEqual([{ y: 3000, held: true }]), { timeout: 15000 })
     expect(held()).toBe(true)
@@ -400,7 +400,7 @@ describe('?view=list lands on #spisak with the EU row in view', () => {
     expect(held()).toBe(false)
   }, 30000)
 
-  // The review's case (M4 Task 7): Home's „Визуално“ to #explorer, a read
+  // The review's case (M4 Task 7): Home's „По етажи“ to #explorer, a read
   // down to the gallery, another page from the menu, and Back. React
   // Router's ScrollRestoration has put the reader back at the gallery: the
   // page stays there and holds nothing. So does Back to Многофамилна's list.

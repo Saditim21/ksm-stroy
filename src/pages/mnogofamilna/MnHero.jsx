@@ -20,7 +20,7 @@ import { bindAddress, plural } from '../../utils/format'
 //   snapshot, in the prerendered HTML: never `—`, never a zero; the date
 //   goes only with live rows, whose count then rolls in, M3 §5), and the two
 //   ways on: „Запитване“, which presets Многофамилна and glides to the form,
-//   and „По критерии“, which glides to the list (#spisak), its section
+//   and „Всички апартаменти“, which glides to the list (#spisak), its section
 //   loading it as the glide focuses it (MnList.jsx).
 // - Then the night facade (Facade.jsx with Многофамилна's project: its lit
 //   floors, crops and fades are projects/mn.js's and mn-facade.css's), its
@@ -94,7 +94,7 @@ export default function MnHero() {
           <Button href="#zapitvane" variant="solid" onClick={toInquiry}>
             Запитване
           </Button>
-          <Button href="#spisak">По критерии</Button>
+          <Button href="#spisak">Всички апартаменти</Button>
         </div>
       </div>
       <div className="mnx__facade">

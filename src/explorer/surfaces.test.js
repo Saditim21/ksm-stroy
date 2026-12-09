@@ -1,12 +1,12 @@
 import process from 'node:process'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The surfaces' chunk preloads what the first switch to „По критерии“ waits
-// for (spec §12, ruling C8.6): once it is in, the browser's next idle moment
-// starts the list's chunk (listChunk.js), and Flip where motion may play
+// The surfaces' chunk preloads what the first switch to „Всички апартаменти“
+// waits for (spec §12, ruling C8.6): once it is in, the browser's next idle
+// moment starts the list's chunk (listChunk.js), and Flip where motion may play
 // (the motion gate's `js` on <html>, spec §5.2). Nothing of it waits in a
-// route's first-load JS: it runs as the chunk loads, and the switch takes
-// both loaders from here (ExplorerSection.jsx).
+// route's first-load JS: it runs as the chunk loads, and the switch takes both
+// loaders from here (ExplorerSection.jsx).
 //
 // The list's chunk and Flip's loader are stand-ins that count their loads,
 // set up afresh with a fresh module registry for each test (vi.doMock: a

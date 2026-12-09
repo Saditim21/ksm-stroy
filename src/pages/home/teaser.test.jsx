@@ -169,7 +169,7 @@ it('leads to all 192 apartments in the list, on Golden Residence’s page', () =
   expect(section().compareDocumentPosition(link) & Node.DOCUMENT_POSITION_CONTAINED_BY).toBeTruthy()
   expect(section().querySelector('.fp').compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(screen.queryByRole('navigation')).toBeNull()
-  expect(screen.queryByText(/Визуално|По критерии/)).toBeNull()
+  expect(screen.queryByText(/По етажи|Всички апартаменти/)).toBeNull()
 })
 
 // Spec §9: Home never shows the built-in counts without saying so; the notice

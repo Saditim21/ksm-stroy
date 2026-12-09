@@ -832,6 +832,8 @@
   background: none;
 }
 .ps__body--bare .ps__note { border-top: 0; }
+/* How an apartment opens, under the plan: a phone's alone (below). */
+.ps__tap { display: none; }
 @media (min-width: 901px) {
   .ps__body--bare .ps__note,
   .ps__body--bare .ps__scroll,
@@ -1054,6 +1056,9 @@
   scroll-padding-top: 50px;
   border-bottom: 1px solid var(--hair-2);
 }
+/* „Покажете още“ (UnitList.jsx) is a phone's alone, where the rows run on
+   the page (below); from 810 px the box shows them all. */
+.lv__more { display: none; }
 /* A sort button is as high as its head and starts where its cells do, its
    ring inside it: the first one's would pass the box's edge. */
 .lv .utable th {
@@ -1655,6 +1660,20 @@
     border-right: 1px solid var(--hair);
   }
   .ps__note { padding: 12px 16px; }
+  /* The view scrolls as one, its foot far below: right under the plan and
+     its buttons, how an apartment opens, in the plan's ink; the foot then
+     says only what the digits are, or nothing (PlanStage.jsx; client
+     feedback 2026-12, Task B5). */
+  .ps__tap {
+    display: block;
+    padding: 12px 16px;
+    border-top: 1px solid var(--hair);
+    color: var(--ivory);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .ps__how,
+  .ps__foot--how { display: none; }
   .ps__scroll {
     padding: 0 16px;
     overflow: visible;
@@ -1753,19 +1772,34 @@
 /* The list's six columns take up to 630 px, and 717 with a reader's text
    spacing, so up to here each row goes in two lines, with nothing left out:
    its number and its status over „Тристаен · 101,48 м² · етаж 5 · Изток/Юг“,
-   which may wrap between its parts. The three sort buttons stay over them. */
+   which may wrap between its parts. The three sort buttons stay over them.
+   The rows run on the page, with no box of their own, a few at a time
+   (UnitList.jsx; client feedback 2026-12, Task B5: in a box, five showed,
+   and it looked as if there were no more): those not yet on show are left
+   out, and „Покажете още“ under them adds the next ones. */
 @media (max-width: 809px) {
   /* At 360 px „Етаж“ then fits beside „Блок“. */
   .lv__sel { min-width: 120px; }
-  .lv__table { scroll-padding-top: 95px; }
+  .lv__table {
+    max-height: none;
+    overflow: visible;
+  }
+  .lv .utable tr.row[data-later] { display: none; }
+  .lv__more {
+    display: flex;
+    padding-top: 20px;
+  }
+  .lv__more .btn {
+    width: 100%;
+    min-height: 52px;
+  }
   .lv .utable { font-variant-numeric: lining-nums; }
   .lv .utable,
   .lv .utable tbody,
   .lv .utable tbody tr { display: block; }
+  /* The sort buttons go up with the rows. */
   .lv .utable thead {
-    position: sticky;
-    top: 0;
-    z-index: 1;
+    position: relative;
     display: block;
     padding: 10px 0 12px;
     background: var(--onyx);
@@ -1864,13 +1898,6 @@
     clip-path: inset(50%);
   }
 }
-/* On a short screen (a phone on its side, a page zoomed to 200 %) the sort
-   buttons scroll away with the rows: they would take half the box. */
-@media (max-width: 809px) and (max-height: 500px) {
-  .lv__table { scroll-padding-top: 0; }
-  .lv .utable thead { position: relative; }
-}
-
 /* A small phone, and the floor view's 372 px side: the table's four columns,
    at 14 px or more, are wider than that. Each row goes in two lines, its
    number and its status over its type and its area, whose word the head no
@@ -1932,12 +1959,20 @@
   .ps__switch:first-child > span { display: none; }
 }
 
+/* On a phone the two ways in take a smaller step, so that „Всички
+   апартаменти“ stays on one line beside „По етажи“ (their names since the
+   client feedback 2026-12, Task B5). */
+@media (max-width: 429px) {
+  .toggle { column-gap: 24px; }
+  .toggle button { font-size: 22px; }
+}
 /* Under 360 px (spec §11: 320 px holds): the sheet's „Отворете плана“ takes
    its label on two lines beside the stepper, and the two ways in take a
-   smaller step, as the opening's names do (ruling C4.1), so with a reader's
-   text spacing neither they nor the lead run past the section's clip. */
+   smaller step still, as the opening's names do (ruling C4.1), so with a
+   reader's text spacing neither they nor the lead run past the section's
+   clip. */
 @media (max-width: 359px) {
   .sheet__open { padding-inline: 12px; }
-  .toggle { column-gap: 24px; }
-  .toggle button { font-size: 24px; }
+  .toggle { column-gap: 18px; }
+  .toggle button { font-size: 19px; }
 }

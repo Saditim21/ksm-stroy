@@ -279,6 +279,38 @@ describe('the plan', () => {
     update({ ...MN, floor: 10 })
     expect(foot()).toBe('Изберете апартамент в списъка, за да го отворите.')
   })
+
+  // Client feedback 2026-12 (B5): on a phone the floor view scrolls as one,
+  // its foot far under the plan, so right under the plan and its buttons a
+  // line says how an apartment opens, and the foot keeps only what the
+  // digits are: nothing is said twice (explorer.css shows the one line or
+  // the other). A floor with no drawing has no plan to tap, and its foot
+  // says how.
+  it('says right under the plan and its buttons how an apartment opens, for a phone', () => {
+    const { update } = renderStage()
+    const tap = () => document.querySelector('.ps__tap')
+    const how = () => document.querySelector('.ps__foot .ps__how')
+    const foot = () => document.querySelector('.ps__foot')
+    const told = 'Докоснете апартамент на плана или в списъка, за да го отворите.'
+    expect(text(tap())).toBe(told)
+    expect(tap().textContent).toContain('в списъка')
+    expect(tap().previousElementSibling).toBe(document.querySelector('.ps__sheet'))
+    expect(document.querySelector('.ps__sheet .ps__zoom')).toBeInTheDocument()
+    expect(text(how())).toBe('Изберете апартамент на плана или в списъка, за да го отворите.')
+    expect(foot()).not.toHaveClass('ps__foot--how')
+
+    // A foot that says only how an apartment opens has nothing left to say
+    // on a phone.
+    update({ ...MN, block: 'Б' })
+    expect(text(tap())).toBe(told)
+    expect(tap().nextElementSibling).toBe(document.querySelector('.ps__note'))
+    expect(foot()).toHaveClass('ps__foot--how')
+
+    update({ ...MN, floor: 10 })
+    expect(tap()).toBeNull()
+    expect(how()).toBeNull()
+    expect(foot()).not.toHaveClass('ps__foot--how')
+  })
 })
 
 describe('the side', () => {

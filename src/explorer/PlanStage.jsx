@@ -27,7 +27,9 @@ import usePlanZoom from './usePlanZoom'
 //   with no drawing has the line alone, over the rest.
 // - The side: the key to the colours, the counts, the table of the floor's
 //   apartments, and the foot: how one opens and, where the sheet prints the
-//   rooms' areas, what the digits are.
+//   rooms' areas, what the digits are. On a phone, where the view scrolls
+//   as one, how one opens is said right under the sheet and its buttons
+//   instead (client feedback 2026-12, Task B5).
 // An apartment on the plan or a row of the table opens the apartment (onUnit,
 // with its label), and pointing at either marks both.
 //
@@ -365,6 +367,11 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
         <div className={plan.drawing ? 'ps__body' : 'ps__body ps__body--bare'}>
           <div className={plan.drawing ? 'ps__plan paper' : 'ps__plan'} onLoadCapture={fetchNeighbours}>
             {plan.drawing ? <Sheet plan={plan} block={block} units={data.units} hot={hot} onHot={setHot} onUnit={(unit) => onUnit(unit.label)} /> : null}
+            {/* On a phone the view scrolls as one, the foot far below: right
+                under the plan and its buttons, how an apartment opens, which
+                the foot then leaves out (explorer.css; client feedback
+                2026-12, Task B5). */}
+            {plan.drawing ? <p className="ps__tap">Докоснете апартамент на плана или в&nbsp;списъка, за да го отворите.</p> : null}
             {plan.note ? <p className="ps__note">{plan.note}</p> : null}
           </div>
           <div className="ps__side">
@@ -416,8 +423,14 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
                 </tbody>
               </table>
             </div>
-            <p className="ps__foot">
-              Изберете апартамент {plan.drawing ? 'на плана или ' : null}в&nbsp;списъка, за да го отворите.
+            {/* What the digits are stays at the end; a foot with nothing
+                else to say has none on a phone. */}
+            <p className={plan.drawing && !plan.areas ? 'ps__foot ps__foot--how' : 'ps__foot'}>
+              {plan.drawing ? (
+                <span className="ps__how">Изберете апартамент на плана или в&nbsp;списъка, за да го отворите.</span>
+              ) : (
+                <>Изберете апартамент в&nbsp;списъка, за да го отворите.</>
+              )}
               {plan.areas ? (
                 <>
                   {' '}

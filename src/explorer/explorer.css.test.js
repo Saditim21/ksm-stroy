@@ -235,6 +235,16 @@ describe('the floor view', () => {
     expect(declaredFor('.ps__body--bare')['grid-template']).toBe('auto minmax(0, 1fr) / minmax(0, 1fr)')
   })
 
+  // Client feedback 2026-12 (B5): on a phone the line under the plan says
+  // how an apartment opens, in the plan's ink, and the foot no longer does;
+  // from 901 px the foot alone says it, beside the plan.
+  it('says how an apartment opens under the plan on a phone, and in the foot from 901 px', () => {
+    expect(declaredFor('.ps__tap')).toEqual({ display: 'none' })
+    expect(declaredFor('.ps__tap', [PHONE])).toMatchObject({ display: 'block', color: 'var(--ivory)', 'font-size': '16px' })
+    expect(declaredFor('.ps__how', [PHONE])).toEqual({ display: 'none' })
+    expect(declaredFor('.ps__foot--how', [PHONE])).toEqual({ display: 'none' })
+  })
+
   // The paper every Golden Residence sheet is drawn on: around it, another
   // tone would show the sheet's edge.
   it('lies the sheet on its own paper’s tone, as the apartment view does', () => {
@@ -460,7 +470,7 @@ it('leaves the key to the statuses out on a phone, and starts the section higher
   expect(Number.parseFloat(declaredFor('.explorer', SMALL)['padding-top'])).toBeLessThan(36)
 })
 
-describe('„Визуално“ and „По критерии“ (spec §7.8; extract §4.19)', () => {
+describe('„По етажи“ and „Всички апартаменти“ (spec §7.8; extract §4.19)', () => {
   it('sets the tabs in the serif, stone, the selected one ivory, 34 px apart', () => {
     expect(declaredFor('.toggle')).toMatchObject({ display: 'grid', 'grid-template-columns': 'auto auto', 'column-gap': '34px' })
     // 46 px tall: a touch target.
@@ -490,14 +500,21 @@ describe('„Визуално“ and „По критерии“ (spec §7.8; ex
     expect(declaredFor('.views').position).toBe('relative')
   })
 
-  // Spec §11, WCAG 1.4.12: under 360 px the two tabs at 28 px need more than
-  // the head's column, so with a reader's text spacing „По критерии“ and the
-  // lead's line ends ran past the section's clip. A smaller step there, as
-  // the opening's names take (ruling C4.1); from 360 px the extract's size.
-  it('sets the tabs smaller and closer under 360 px', () => {
+  // Client feedback 2026-12 (B5): „Всички апартаменти“ is longer than the
+  // name it took over, so on a phone the tabs take a smaller step, both on
+  // one line (from 360 px; smoke and the screens measure them). Spec §11,
+  // WCAG 1.4.12: under 360 px a smaller one still, so that with a reader's
+  // text spacing neither they nor the lead's line ends run past the
+  // section's clip, as the opening's names take (ruling C4.1). From 430 px
+  // the extract's size.
+  it('sets the tabs smaller and closer on a phone, smaller still under 360 px', () => {
+    const PHONE_TABS = '@media (max-width: 429px)'
     const NARROW = '@media (max-width: 359px)'
-    expect(declaredFor('.toggle', [NARROW])).toEqual({ 'column-gap': '24px' })
-    expect(declaredFor('.toggle button', [NARROW])).toEqual({ 'font-size': '24px' })
+    expect(declaredFor('.toggle button')).toMatchObject({ font: '500 26px/1 var(--serif)' })
+    expect(declaredFor('.toggle', [PHONE_TABS])).toEqual({ 'column-gap': '24px' })
+    expect(declaredFor('.toggle button', [PHONE_TABS])).toEqual({ 'font-size': '22px' })
+    expect(declaredFor('.toggle', [NARROW])).toEqual({ 'column-gap': '18px' })
+    expect(declaredFor('.toggle button', [NARROW])).toEqual({ 'font-size': '19px' })
   })
 })
 
@@ -580,11 +597,12 @@ describe('the list (spec §7.8; extract §4.26)', () => {
     expect(Number(share)).toBeLessThanOrEqual(0.8)
   })
 
-  // WCAG 2.4.11. The head is 48 px high, and 93 over two-line rows, with
-  // „Подредете по“.
+  // WCAG 2.4.11. The head is 48 px high. Up to 809 px the rows run on the
+  // page (client feedback 2026-12, B5), whose own padding keeps them clear
+  // of its bar.
   it('stops what the keyboard reaches below the head', () => {
     expect(px(declaredFor('.lv__table')['scroll-padding-top'])).toBeGreaterThanOrEqual(48)
-    expect(px(declaredFor('.lv__table', [TWO_LINES])['scroll-padding-top'])).toBeGreaterThanOrEqual(93)
+    expect(declaredFor('.lv__table', [TWO_LINES])).toEqual({ 'max-height': 'none', overflow: 'visible' })
   })
 
   // The sort's indicator: a brass triangle, turned up for ascending.
@@ -615,26 +633,24 @@ describe('the list (spec §7.8; extract §4.26)', () => {
   })
 
   // They share the row, so that a reader's text spacing leaves them in it at
-  // 320 px.
+  // 320 px. With the rows on the page, they go up with them.
   it('keeps the sort buttons over them in one row, under „Подредете по“', () => {
-    expect(declaredFor('.lv .utable thead', [TWO_LINES])).toMatchObject({ position: 'sticky', top: '0', background: 'var(--onyx)', 'box-shadow': declaredFor('.ps .utable th')['box-shadow'] })
+    expect(declaredFor('.lv .utable thead', [TWO_LINES])).toMatchObject({ position: 'relative', background: 'var(--onyx)', 'box-shadow': declaredFor('.ps .utable th')['box-shadow'] })
+    expect(declaredFor('.lv .utable thead', [TWO_LINES]).top).toBeUndefined()
     expect(declaredFor('.lv .utable thead tr::before', [TWO_LINES])).toMatchObject({ content: "'Подредете по'", 'flex-basis': '100%' })
     expect(declaredFor('.lv .utable .c-sort', [TWO_LINES])).toEqual({ flex: '1 1 auto', 'max-width': '140px' })
     expect(declaredFor('.lv .utable th button', [TWO_LINES])).toMatchObject({ width: '100%', padding: '0 5px' })
   })
 
-  // A phone on its side, or a page zoomed to 200 %: stuck, they would take
-  // half the box.
-  it('lets the sort buttons scroll away with the rows on a short screen', () => {
-    const SHORT = '@media (max-width: 809px) and (max-height: 500px)'
-    expect(declaredFor('.lv .utable thead', [SHORT])).toEqual({ position: 'relative' })
-    expect(declaredFor('.lv__table', [SHORT])).toEqual({ 'scroll-padding-top': '0' })
-  })
-
   // Out of sight, the heads with nothing to sort by and the „—“ of no
   // exposure: still there for a screen reader, which counts a row's cells.
-  it('hides nothing at any width', () => {
-    expect(ofList.filter((rule) => valueOf(rule, 'display') === 'none' || valueOf(rule, 'visibility') === 'hidden').map((rule) => rule.selector)).toEqual([])
+  // Left out: the rows not yet on show on a phone, and „Покажете още“ where
+  // the box shows them all (B5; UnitList.test.jsx).
+  it('hides nothing at any width, but the rows a phone does not show yet', () => {
+    expect(ofList.filter((rule) => valueOf(rule, 'display') === 'none' || valueOf(rule, 'visibility') === 'hidden').map((rule) => [rule.selector, rule.atRules])).toEqual([
+      ['.lv__more', []],
+      ['.lv .utable tr.row[data-later]', [TWO_LINES]],
+    ])
     const unseen = ofList.filter((rule) => rule.declarations.some(({ prop }) => /^clip/.test(prop)))
     expect(unseen.flatMap((rule) => [rule.selectors, rule.atRules])).toEqual([['.lv .utable th:not(.c-sort)', '.lv .utable .is-none'], [TWO_LINES]])
   })

@@ -180,10 +180,31 @@ it('leaves a fifth of a phone’s screen free of the list’s box', () => {
   expect(declaredFor(page, '.mnl .lv__table', [PHONE])).toEqual({ 'max-height': 'calc(var(--screen-h) * .8)' })
 })
 
-// A jump to the list, a ?view=list landing's or „По критерии“'s, leaves its
-// heading 28 px clear of the header, as Контакти's landing leaves its own
-// (src/pages/contact/ContactInquiry.jsx, CLEAR): the section has no padding
-// of its own above its heading (M4 Task 8; src/utils/scroll.js honours it).
+// Client feedback 2026-12 (B5): up to 809 px the list's rows run on the
+// page, the first 12, then „Покажете още 24“ (UnitList.jsx), with no box of
+// their own. The room kept is theirs and the button's, measured, more as
+// narrower rows wrap (smoke measures it in Chrome), and the table is as tall
+// as its rows. Once the list is in, the room goes, so that a filter that
+// leaves a few rows leaves no gap under them.
+it('keeps the room of the first 12 rows up to 809 px, the table as tall as its rows, until the list is in', () => {
+  const TWO_LINES = '@media (max-width: 809px)'
+  const steps = page
+    .filter((rule) => rule.selectors.includes('.mnl') && valueOf(rule, '--list-table') && /^@media \(max-width: \d+px\)$/.test(rule.atRules.join()))
+    .map((rule) => [Number.parseFloat(/\d+/.exec(rule.atRules[0])[0]), valueOf(rule, '--list-table')])
+    .filter(([width]) => width <= 809)
+    .sort(([a], [b]) => b - a)
+  expect(steps[0]).toEqual([809, expect.stringMatching(/^\d+px$/)])
+  for (const [, value] of steps) expect(value).toMatch(/^\d+px$/)
+  const heights = steps.map(([, value]) => Number.parseFloat(value))
+  expect(heights).toEqual([...heights].sort((a, b) => a - b))
+  expect(declaredFor(page, '.mnl .lv__table', [TWO_LINES])).toEqual({ flex: 'none', height: 'auto', 'max-height': 'none' })
+  expect(declaredFor(page, '.mnl__list:not(:empty)', [TWO_LINES])).toEqual({ 'min-height': '0' })
+})
+
+// A jump to the list, a ?view=list landing's or „Всички апартаменти“'s, leaves
+// its heading 28 px clear of the header, as Контакти's landing leaves its own
+// (src/pages/contact/ContactInquiry.jsx, CLEAR): the section has no padding of
+// its own above its heading (M4 Task 8; src/utils/scroll.js honours it).
 it('lands the list’s heading 28 px clear of the header', () => {
   expect(declaredFor(page, '.sec + .mnl')['padding-top']).toBe('0')
   expect(declaredFor(page, '.mnl')['scroll-margin-top']).toBe('28px')

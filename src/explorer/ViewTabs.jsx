@@ -1,7 +1,7 @@
 // The explorer's two ways in (spec §7.8; extract §4.19; the concept's
 // golden-residence.html:137-141, gr.js:67-104): a tablist named „Как да
-// търсите“, „Визуално“ and „По критерии“, the selected one in the tab order
-// alone (a roving tabindex), ← and → selecting the other one and focusing
+// търсите“, „По етажи“ and „Всички апартаменти“, the selected one in the tab
+// order alone (a roving tabindex), ← and → selecting the other one and focusing
 // it. `value` is the parent's ('visual' or 'list', the address's ?view;
 // ExplorerSection.jsx), and onChange(view) asks for a view.
 //
@@ -17,13 +17,13 @@
 // `${idBase}-${view}`, which the parent renders.
 
 const TABS = [
-  ['visual', 'Визуално'],
-  ['list', 'По критерии'],
+  ['visual', 'По етажи'],
+  ['list', 'Всички апартаменти'],
 ]
 
 export default function ViewTabs({ value, onChange, idBase }) {
   // There are two tabs, so ← and → both go to the other one: the next for
-  // „Визуално“, the one before for „По критерии“.
+  // „По етажи“, the one before for „Всички апартаменти“.
   const onKeyDown = (event, view) => {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
     event.preventDefault()

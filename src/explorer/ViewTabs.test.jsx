@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import ViewTabs from './ViewTabs'
 
 // The two ways in (spec §7.8; extract §4.19): a tablist named „Как да
-// търсите“, „Визуално“ and „По критерии“, with a roving tabindex and ←→.
+// търсите“, „По етажи“ and „Всички апартаменти“, with a roving tabindex and ←→.
 // The selected tab is the parent's (the address's ?view, ExplorerSection).
 
 const tab = (name) => screen.getByRole('tab', { name })
@@ -25,61 +25,61 @@ function Kept({ onChange, initial = 'visual' }) {
 }
 
 describe('ViewTabs', () => {
-  it('is a tablist named „Как да търсите“ with the tabs „Визуално“ and „По критерии“', () => {
+  it('is a tablist named „Как да търсите“ with the tabs „По етажи“ and „Всички апартаменти“', () => {
     render(<ViewTabs value="visual" idBase="v" onChange={() => {}} />)
     const list = screen.getByRole('tablist', { name: 'Как да търсите' })
-    expect(screen.getAllByRole('tab').map((each) => each.textContent)).toEqual(['Визуално', 'По критерии'])
-    expect(list).toContainElement(tab('Визуално'))
+    expect(screen.getAllByRole('tab').map((each) => each.textContent)).toEqual(['По етажи', 'Всички апартаменти'])
+    expect(list).toContainElement(tab('По етажи'))
   })
 
   it('marks the selected tab and keeps only it in the tab order', () => {
     const { rerender } = render(<ViewTabs value="visual" idBase="v" onChange={() => {}} />)
-    expect(tab('Визуално')).toHaveAttribute('aria-selected', 'true')
-    expect(tab('По критерии')).toHaveAttribute('aria-selected', 'false')
-    expect(tab('Визуално')).toHaveAttribute('tabindex', '0')
-    expect(tab('По критерии')).toHaveAttribute('tabindex', '-1')
+    expect(tab('По етажи')).toHaveAttribute('aria-selected', 'true')
+    expect(tab('Всички апартаменти')).toHaveAttribute('aria-selected', 'false')
+    expect(tab('По етажи')).toHaveAttribute('tabindex', '0')
+    expect(tab('Всички апартаменти')).toHaveAttribute('tabindex', '-1')
 
     rerender(<ViewTabs value="list" idBase="v" onChange={() => {}} />)
-    expect(tab('Визуално')).toHaveAttribute('aria-selected', 'false')
-    expect(tab('По критерии')).toHaveAttribute('aria-selected', 'true')
-    expect(tab('Визуално')).toHaveAttribute('tabindex', '-1')
-    expect(tab('По критерии')).toHaveAttribute('tabindex', '0')
+    expect(tab('По етажи')).toHaveAttribute('aria-selected', 'false')
+    expect(tab('Всички апартаменти')).toHaveAttribute('aria-selected', 'true')
+    expect(tab('По етажи')).toHaveAttribute('tabindex', '-1')
+    expect(tab('Всички апартаменти')).toHaveAttribute('tabindex', '0')
   })
 
   // Each tab controls its panel, which ExplorerSection names after idBase.
   it('names each tab’s panel', () => {
     render(<ViewTabs value="visual" idBase="v" onChange={() => {}} />)
-    expect(tab('Визуално')).toHaveAttribute('id', 'v-tab-visual')
-    expect(tab('Визуално')).toHaveAttribute('aria-controls', 'v-visual')
-    expect(tab('По критерии')).toHaveAttribute('id', 'v-tab-list')
-    expect(tab('По критерии')).toHaveAttribute('aria-controls', 'v-list')
+    expect(tab('По етажи')).toHaveAttribute('id', 'v-tab-visual')
+    expect(tab('По етажи')).toHaveAttribute('aria-controls', 'v-visual')
+    expect(tab('Всички апартаменти')).toHaveAttribute('id', 'v-tab-list')
+    expect(tab('Всички апартаменти')).toHaveAttribute('aria-controls', 'v-list')
   })
 
-  it('selects „По критерии“ with ArrowRight, focusing it, and calls onChange(\'list\')', () => {
+  it('selects „Всички апартаменти“ with ArrowRight, focusing it, and calls onChange(\'list\')', () => {
     const onChange = vi.fn()
     render(<Kept onChange={onChange} />)
-    tab('Визуално').focus()
+    tab('По етажи').focus()
 
-    fireEvent.keyDown(tab('Визуално'), { key: 'ArrowRight' })
+    fireEvent.keyDown(tab('По етажи'), { key: 'ArrowRight' })
     expect(onChange).toHaveBeenCalledWith('list')
-    expect(document.activeElement).toBe(tab('По критерии'))
-    expect(tab('По критерии')).toHaveAttribute('aria-selected', 'true')
+    expect(document.activeElement).toBe(tab('Всички апартаменти'))
+    expect(tab('Всички апартаменти')).toHaveAttribute('aria-selected', 'true')
 
     // ←, and → again from the last tab, go round to the other one.
-    fireEvent.keyDown(tab('По критерии'), { key: 'ArrowLeft' })
+    fireEvent.keyDown(tab('Всички апартаменти'), { key: 'ArrowLeft' })
     expect(onChange).toHaveBeenLastCalledWith('visual')
-    expect(document.activeElement).toBe(tab('Визуално'))
-    fireEvent.keyDown(tab('Визуално'), { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(tab('По етажи'))
+    fireEvent.keyDown(tab('По етажи'), { key: 'ArrowLeft' })
     expect(onChange).toHaveBeenLastCalledWith('list')
-    expect(document.activeElement).toBe(tab('По критерии'))
+    expect(document.activeElement).toBe(tab('Всички апартаменти'))
   })
 
   it('switches on a click', () => {
     const onChange = vi.fn()
     render(<Kept onChange={onChange} />)
-    fireEvent.click(tab('По критерии'))
+    fireEvent.click(tab('Всички апартаменти'))
     expect(onChange).toHaveBeenCalledWith('list')
-    expect(tab('По критерии')).toHaveAttribute('aria-selected', 'true')
+    expect(tab('Всички апартаменти')).toHaveAttribute('aria-selected', 'true')
   })
 
   // Ruling C8.8: while a switch waits for what it shows, the tab it left is
@@ -89,26 +89,26 @@ describe('ViewTabs', () => {
   it('passes a click on the selected tab on, and an arrow back to it', () => {
     const onChange = vi.fn()
     render(<ViewTabs value="visual" idBase="v" onChange={onChange} />)
-    fireEvent.click(tab('Визуално'))
+    fireEvent.click(tab('По етажи'))
     expect(onChange).toHaveBeenLastCalledWith('visual')
 
     // The parent has not switched yet: → asks for the list and focuses it,
-    // and ← asks for „Визуално“ again, the focus back on it.
-    tab('Визуално').focus()
-    fireEvent.keyDown(tab('Визуално'), { key: 'ArrowRight' })
+    // and ← asks for „По етажи“ again, the focus back on it.
+    tab('По етажи').focus()
+    fireEvent.keyDown(tab('По етажи'), { key: 'ArrowRight' })
     expect(onChange).toHaveBeenLastCalledWith('list')
-    expect(document.activeElement).toBe(tab('По критерии'))
-    fireEvent.keyDown(tab('По критерии'), { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(tab('Всички апартаменти'))
+    fireEvent.keyDown(tab('Всички апартаменти'), { key: 'ArrowLeft' })
     expect(onChange).toHaveBeenLastCalledWith('visual')
-    expect(document.activeElement).toBe(tab('Визуално'))
+    expect(document.activeElement).toBe(tab('По етажи'))
     expect(onChange).toHaveBeenCalledTimes(3)
   })
 
   it('leaves other keys alone', () => {
     const onChange = vi.fn()
     render(<Kept onChange={onChange} />)
-    fireEvent.keyDown(tab('Визуално'), { key: 'ArrowDown' })
-    fireEvent.keyDown(tab('Визуално'), { key: 'a' })
+    fireEvent.keyDown(tab('По етажи'), { key: 'ArrowDown' })
+    fireEvent.keyDown(tab('По етажи'), { key: 'a' })
     expect(onChange).not.toHaveBeenCalled()
   })
 

@@ -143,11 +143,12 @@
    filters' bar, as tall as it wraps at the screen's width (measured: 194 px
    from 1050 px, two rows of filters; the steps below), over its table's box,
    .68 of the screen or 720 px at most (--list-table), .64 of it on a phone
-   (explorer.css). Once in, the table's box fills what its bar leaves of the
-   room, so a bar on fewer rows leaves no gap under the list. A jump to the
-   list (a ?view=list landing, „По критерии“) leaves its heading 28 px clear
-   of the header, as Контакти's landing leaves its own (ContactInquiry.jsx,
-   CLEAR; src/utils/scroll.js honours the margin). */
+   (explorer.css), and up to 809 px, where it has no box, its first rows
+   (below). Once in, the table's box fills what its bar leaves of the room,
+   so a bar on fewer rows leaves no gap under the list. A jump to the list
+   (a ?view=list landing, „Всички апартаменти“) leaves its heading 28 px
+   clear of the header, as Контакти's landing leaves its own
+   (ContactInquiry.jsx, CLEAR; src/utils/scroll.js honours the margin). */
 .mnl {
   --list-table: min(calc(var(--screen-h) * .68), 720px);
   scroll-margin-top: 28px;
@@ -359,6 +360,32 @@
     padding: 40px 0 0;
     border-top: 1px solid var(--brass);
   }
+}
+/* Up to 809 px the list's rows run on the page, the first 12, then
+   „Покажете още 24“ (UnitList.jsx, explorer.css; client feedback 2026-12,
+   Task B5), and the table is as tall as its rows. The room kept for the
+   list is its bar's (above) over those rows and the button: --list-table,
+   measured, which grows as narrower rows wrap (on Многофамилна's rows: 1109
+   px of rows from 426 px, 1162 from 370, 1241 from 340, 1400 at 320, and
+   72 px of button). Once the list is in, the room goes, so that a filter
+   that leaves a few rows leaves no gap under them. */
+@media (max-width: 809px) {
+  .mnl { --list-table: 1181px; }
+  .mnl .lv__table {
+    flex: none;
+    height: auto;
+    max-height: none;
+  }
+  .mnl__list:not(:empty) { min-height: 0; }
+}
+@media (max-width: 425px) {
+  .mnl { --list-table: 1234px; }
+}
+@media (max-width: 369px) {
+  .mnl { --list-table: 1313px; }
+}
+@media (max-width: 339px) {
+  .mnl { --list-table: 1472px; }
 }
 /* The squares take the whole width on a small phone. */
 @media (max-width: 560px) {
