@@ -358,10 +358,10 @@ describe('ScrollTrigger', () => {
 })
 
 // `vt-cut` (src/utils/viewTransition.js) turns the doors off for one route
-// change: the hero move's, or Back's and Forward's. Once that change is over,
-// the next one has its doors again. The end of its view transition lifts it
-// (RouteTransition, src/root.jsx); this lifts it where no transition does, so
-// it never sticks.
+// change: Back's and Forward's, or a link's that asks for it. Once that change
+// is over, the next one has its doors again. The end of its view transition
+// lifts it (RouteTransition, src/root.jsx); this lifts it where no transition
+// does, so it never sticks.
 describe('the doors\' cut', () => {
   const html = document.documentElement
   afterEach(() => html.classList.remove('vt-cut'))

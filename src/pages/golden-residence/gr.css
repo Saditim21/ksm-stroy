@@ -19,7 +19,7 @@
    the split and the hinge are the site's (src/styles/diptych.css), the
    inquiry's styles its component's (src/components/inquiry/inquiry.css).
 
-   The hero moves by CSS from first paint (spec §5.5), and only under the
+   The hero comes in by CSS from first paint (spec §5.5), and only under the
    motion gate (`:root.js`, src/utils/motionGate.js) inside
    @media (prefers-reduced-motion: no-preference). The markup is the final
    state: each entrance's starting state lives in its keyframes, held by a
@@ -29,10 +29,8 @@
 
 /* ---------- the hero (client feedback, 2026-12) ---------- */
 /* One screen, 640 px at least, less the header above it, as Home's opening
-   is: the hero move from Home lands on the same picture, framed the same, at
-   the same height. It grows only for a reader's text spacing. The entrance's
-   starts: a normal arrival's, and the hero move's, sooner, its picture
-   already in place. */
+   is. It grows only for a reader's text spacing. The entrance's starts, the
+   same however the page is reached (spec §5.5). */
 .grhero {
   --gr-addr: .25s;
   --gr-title: .3s;
@@ -47,17 +45,16 @@
   background: var(--onyx);
   container-type: inline-size;
 }
-[data-arrive="hero"] .grhero {
-  --gr-addr: .05s;
-  --gr-title: .1s;
-  --gr-facts: .25s;
-  --gr-mix: .32s;
-  --gr-actions: .4s;
-}
 .grhero__media {
   position: absolute;
   inset: 0;
   overflow: hidden;
+}
+/* The box round both themes' pictures, which settles as the page comes in
+   (below). */
+.grhero__settle {
+  position: absolute;
+  inset: 0;
 }
 .grhero__media picture,
 .grhero__media img {
@@ -66,14 +63,16 @@
   height: 100%;
 }
 /* 10 % down keeps the whole roof under the header in any window, however
-   wide and low. */
+   wide and low. The night picture (gr-dusk) is wider than the day one and
+   its tower stands further right: framed further right, the tower stands
+   clear of the text wherever the window is wider than it is tall. */
 .grhero__media img {
   max-width: none;
   object-fit: cover;
   object-position: 62% 10%;
 }
-/* The wash: the theme's ground at the left, under the text, clear from 60 %.
-   Home's hero move brings in the same one (home.css). */
+.grhero__media .grhero__night { object-position: 80% 10%; }
+/* The wash: the theme's ground at the left, under the text, clear from 60 %. */
 .grhero::after {
   content: '';
   position: absolute;
@@ -537,6 +536,9 @@
     inset: auto;
     height: clamp(max(180px, 26cqw), calc(var(--screen-h) - var(--header-h) - 510px), 78cqw);
   }
+  /* At night, the crop of the tower (gr-dusk-m), from its top, so its roof
+     shows whole. */
+  .grhero__media .grhero__night { object-position: 50% 0; }
   .grhero__in {
     --w: 100%;
     padding: 18px var(--gut) 32px;
@@ -611,17 +613,17 @@
 
 /* ---------- the hero's entrance (spec §5.5) ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  /* The picture settles from 1.12 (never faded: it is the page's LCP), but
-     not after the hero move, which brings it in place from Home. The address
-     comes up 14 px, the title's two words rise from their masks, 0.1 s
-     apart; a mask clips only while its word rises, so nothing cuts a glyph
-     once it lands (spec §3.3). Then the counts, the status bar with its words
-     and the actions come up 16 px. */
-  :root.js .grhero__media img {
+  /* The picture settles from 1.12 (never faded: the day one is the page's
+     LCP), on the box that holds both themes' pictures, so the one the theme
+     switch brings in never plays it again. The address comes up 14 px, the
+     title's two words rise from their masks, 0.1 s apart; a mask clips only
+     while its word rises, so nothing cuts a glyph once it lands
+     (spec §3.3). Then the counts, the status bar with its words and the
+     actions come up 16 px. */
+  :root.js .grhero__settle {
     animation: gr-settle 1.4s var(--e-out) both;
     animation-delay: var(--arrive);
   }
-  :root.js [data-arrive="hero"] .grhero__media img { animation: none; }
   :root.js .grhero__addr {
     animation: gr-up-short .9s var(--e-out) both;
     animation-delay: calc(var(--arrive) + var(--gr-addr));

@@ -87,7 +87,7 @@ describe('the doors', () => {
   })
 })
 
-describe('vt-cut, the hero move and Back/Forward', () => {
+describe('vt-cut: Back/Forward, and a link that asks for it', () => {
   // What the rules for `selector` declare, together, later over earlier.
   const declared = (selector) => Object.fromEntries(rulesFor(rules, selector).flatMap((rule) => rule.declarations.map(({ prop, value }) => [prop, value])))
 
@@ -114,8 +114,7 @@ describe('vt-cut, the hero move and Back/Forward', () => {
   // Back and Forward are instant (spec §5.6), as a browser's own Back from its
   // page cache is: the root (the footer, the ground) switches with the page,
   // under the grain, a group of its own. A root that faded would show the old
-  // view's footer through the new page for a moment. The hero move's two roots
-  // are both onyx.
+  // view's footer through the new page for a moment.
   it('switches the root at once', () => {
     expect(declared(':root.vt-cut::view-transition-old(root)').display).toBe('none')
     expect(declared(':root.vt-cut::view-transition-new(root)').animation).toBe('none')
@@ -185,8 +184,8 @@ it('keeps an open menu over the header during the change, as it lies live', () =
 // root and a menu beneath it, and uncover onyx under it, as the live ground
 // shows it. In the root snapshot, which the browser paints beneath the page's
 // group, the grain went missing over an opaque arriving page (Home's halves,
-// the Golden Residence hero) until the change was over: the hero move dipped
-// 3.9/255 from the cut, and Back onto Home ended on a step of as much.
+// the Golden Residence hero) until the change was over: a cut change dipped
+// 3.9/255, and Back onto Home ended on a step of as much.
 describe('the grain', () => {
   it('is a group of its own over all the others, as it lies live, with or without motion', () => {
     const grain = only('::view-transition-group(grain)')
@@ -215,15 +214,17 @@ describe('the grain', () => {
 })
 
 // The entrance delay (spec §5.5): the first page waits for the intro, a page
-// the doors bring waits for them to open, the hero move's target and a page
-// Back or Forward brings start at once.
+// the doors bring waits for them to open, a page a link brings without the
+// doors and a page Back or Forward brings start at once. The hero move's
+// arrival is gone.
 it('sets --arrive for each way a page arrives', () => {
   const arrive = (selector) => valueOf(only(selector), '--arrive')
   expect(arrive(':root')).toBe('0s')
   expect(arrive(':root.intro')).toBe('.95s')
   expect(arrive('[data-arrive="doors"]')).toBe('.52s')
-  expect(arrive('[data-arrive="hero"]')).toBe('0s')
+  expect(arrive('[data-arrive="cut"]')).toBe('0s')
   expect(arrive('[data-arrive="pop"]')).toBe('0s')
+  expect(rules.filter((rule) => rule.selector.includes('"hero"'))).toEqual([])
 })
 
 // Hidden starting states exist only under :root.js (spec §5.5).

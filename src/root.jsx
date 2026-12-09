@@ -122,9 +122,8 @@ function ConditionalAnalytics() {
 //   Back to the first page for a first load (and replay the intro there). No
 //   module state either, so every mounted app starts fresh;
 // - 'pop' for a page Back or Forward brought;
-// - 'hero' for the hero move's target, and 'cut' for a page a link brings
-//   without the doors, as the floor picker's other block (FloorPicker.jsx):
-//   both by location.state.arrive;
+// - 'cut' for a page a link brings without the doors, as the floor picker's
+//   other block (FloorPicker.jsx), by location.state.arrive;
 // - 'doors' for any other client navigation.
 //
 // Back and Forward are instant: a popstate that brings another page cuts its
@@ -157,7 +156,7 @@ function RouteTransition() {
   let arrive
   if (!firstRender.current) {
     if (navigationType === 'POP') arrive = 'pop'
-    else arrive = ['hero', 'cut'].includes(location.state?.arrive) ? location.state.arrive : 'doors'
+    else arrive = location.state?.arrive === 'cut' ? 'cut' : 'doors'
   }
   return (
     <ViewTransition key={page} enter="page-in" exit="page-out" default="none" onEnter={liftCutWhenDone} onExit={liftCutWhenDone}>
@@ -178,10 +177,10 @@ function RouteTransition() {
 //
 // A page the doors bring has its doors. A cut still on then was left by a
 // change that never came (Back to a page still loading when a link was
-// followed, a hero move given up), so the frame lifts it as React applies the
-// page: in a view transition, before the browser sets up the doors. The hero
-// move's target and a page Back or Forward brings keep theirs. A page that
-// comes without the doors makes its cut there and then.
+// followed), so the frame lifts it as React applies the page: in a view
+// transition, before the browser sets up the doors. A page Back or Forward
+// brings keeps its cut. A page that comes without the doors makes its cut
+// there and then.
 //
 // The page reads its arrival too (Arrival, src/shell/arrival.js): it lands on
 // a deep link or on its form only where the visitor came afresh, never where

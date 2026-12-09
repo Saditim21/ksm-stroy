@@ -13,8 +13,8 @@ import { bindAddress, plural } from '../../utils/format'
 // its own, two blocks either side of a courtyard, and the seam runs down
 // that courtyard, through the name and the facade.
 // - The H1 reads across the seam, „Многофамилна | жилищна *сграда*“, each
-//   part in a mask of its own, authored by hand, as Home's slogan is (spec
-//   M3 §4.2): never split by script above the fold.
+//   part in a mask of its own, authored by hand (spec M3 §4.2): never split
+//   by script above the fold.
 // - Under it, the УПИ address, the facts, „144 апартамента в 2 блока“ |
 //   „16 свободни по данни към 01.12.2025“ (the model's, from the dated
 //   snapshot, in the prerendered HTML: never `—`, never a zero; the date

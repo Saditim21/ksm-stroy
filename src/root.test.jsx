@@ -117,8 +117,9 @@ it('drops a double click’s second click in a dialog the first one opened', asy
 // How a page arrives (spec §5.5, §5.6): the keyed page frame's data-arrive
 // sets the entrance delay (src/styles/motion.css). The first page the app
 // renders, prerendered and then hydrated, has none; a page Back or Forward
-// brings is `pop`; the hero move's target is `hero`; every other page comes
-// through the doors. On every page but the first, focus moves to <main>.
+// brings is `pop`; a page a link brings without the doors (the floor
+// picker's other block) is `cut`; every other page comes through the doors.
+// On every page but the first, focus moves to <main>.
 //
 // renderSiteAt's memory router never reads window.history, so these cases
 // build the router themselves, with a page for each path, and keep it. The
@@ -225,11 +226,14 @@ describe('arrival and focus', () => {
     await waitFor(() => expect(document.activeElement).toBe(document.querySelector('main#main')))
   })
 
-  it('gives the hero move’s target data-arrive="hero"', async () => {
+  // The hero move, Home's way into Golden Residence, is gone (client
+  // feedback, 2026-12): an arrival a link's state names that the frame does
+  // not know comes through the doors.
+  it('brings a page through the doors whatever else its state asks for', async () => {
     const { router } = renderApp('/')
     await act(() => router.navigate('/about', { state: { arrive: 'hero' } }))
     await shows('Страницата за нас')
-    expect(frame()).toHaveAttribute('data-arrive', 'hero')
+    expect(frame()).toHaveAttribute('data-arrive', 'doors')
   })
 
   // The frame is keyed by the path: a hash or query change is the same page,
@@ -307,9 +311,9 @@ describe('arrival and focus', () => {
     })
 
     // A cut still on when a link is followed was left by a change that never
-    // came (Back to a page still loading when the link was followed, a hero
-    // move given up). The page the doors bring lifts it as React applies the
-    // page, before the view transition sets up the doors.
+    // came (Back to a page still loading when the link was followed). The
+    // page the doors bring lifts it as React applies the page, before the
+    // view transition sets up the doors.
     it('lifts a cut left over when a page comes through the doors', async () => {
       renderApp('/eu-proekt')
       html.classList.add('vt-cut')
@@ -319,14 +323,12 @@ describe('arrival and focus', () => {
       expect(html.classList.contains('vt-cut')).toBe(false)
     })
 
-    // The hero move's cut and Back's are theirs to keep, until their change is
-    // over (below).
-    it('keeps the cut of a page the hero move or Back brings', async () => {
+    // Back's cut is its own to keep, until its change is over (below).
+    it('keeps the cut of a page Back brings', async () => {
       const { router } = renderApp('/')
-      html.classList.add('vt-cut')
-      await act(() => router.navigate('/about', { state: { arrive: 'hero' } }))
+      await act(() => router.navigate('/about'))
       await shows('Страницата за нас')
-      expect(html.classList.contains('vt-cut')).toBe(true)
+      html.classList.add('vt-cut')
 
       await act(() => router.navigate(-1))
       await shows('Начало')

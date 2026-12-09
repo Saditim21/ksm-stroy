@@ -16,7 +16,7 @@ import { HOME_INQUIRY } from './home/inquiry'
 import './home/home.css'
 
 // Home, `/` (spec §8.1): the seam intro, once per session; the split
-// opening, slogan A over the two buildings by day; the company; the services;
+// opening, the two buildings in the theme's light; the company; the services;
 // the completed works; Golden Residence floor by floor, the explorer's
 // teaser; the closing inquiry; and production's EU poster section, always
 // last.
@@ -25,11 +25,12 @@ import './home/home.css'
 // „Запитване“ goes to the inquiry on the page.
 export const handle = { inquiry: true }
 
-// The availability API, for the Golden Residence count, and both display
-// faces, which the opening sets in its first viewport: preloaded with the
+// The availability API, for the Golden Residence count, and the upright
+// display face, which the opening sets in its first viewport (the names and
+// the counts; it has no italic since the slogan went): preloaded with the
 // document Home is first loaded as, never again on a client-side visit
 // (src/utils/documentPreloads.js).
-const PRELOADS = [availabilityPreload, ...DISPLAY_FONT_PRELOADS]
+const PRELOADS = [availabilityPreload, DISPLAY_FONT_PRELOADS[0]]
 
 // The page's head (root.jsx <Meta/>). Its share image is Golden Residence at
 // dusk (spec M3/M4 §11; scripts/images/sources.json, gr-dusk's og).

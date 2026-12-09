@@ -34,7 +34,7 @@ describe('the hero’s entrance (spec §5.5)', () => {
   // up, each from --arrive.
   it('animates what spec §5.5 animates, each from --arrive', () => {
     const animated = [
-      ':root.js .grhero__media img',
+      ':root.js .grhero__settle',
       ':root.js .grhero__title .split-line',
       ':root.js .grhero__addr',
       ':root.js .fact',
@@ -46,31 +46,38 @@ describe('the hero’s entrance (spec §5.5)', () => {
       expect(rule, selector).toBeDefined()
       expect(valueOf(rule, 'animation-delay'), selector).toMatch(/^(calc\()?var\(--arrive\)/)
     }
-    expect(valueOf(rulesFor(rules, ':root.js .grhero__media img')[0], 'animation')).toMatch(/^gr-settle 1\.4s var\(--e-out\) both$/)
+    expect(valueOf(rulesFor(rules, ':root.js .grhero__settle')[0], 'animation')).toMatch(/^gr-settle 1\.4s var\(--e-out\) both$/)
     expect(valueOf(rulesFor(rules, ':root.js .grhero__title .split-line')[0], 'animation')).toMatch(/^gr-rise \.9s var\(--e-out\) both$/)
   })
 
-  // Spec §5.5: the starts of a normal entrance, and of the hero move's,
-  // which lands on Home's own picture: that does not settle again.
-  it('starts the entrance as spec §5.5 says, sooner after the hero move, whose picture does not settle again', () => {
+  // Spec §5.5: the starts of the entrance's parts. The page comes in the same
+  // way however it is reached: the hero move from Home, which landed on its
+  // picture already in place, is gone.
+  it('starts the entrance as spec §5.5 says, the same for every arrival', () => {
     expect(declaredFor('.grhero')).toMatchObject({ '--gr-addr': '.25s', '--gr-title': '.3s', '--gr-facts': '.5s', '--gr-mix': '.6s', '--gr-actions': '.7s' })
-    expect(declaredFor('[data-arrive="hero"] .grhero')).toEqual({
-      '--gr-addr': '.05s', '--gr-title': '.1s', '--gr-facts': '.25s', '--gr-mix': '.32s', '--gr-actions': '.4s',
-    })
-    expect(declaredFor(':root.js [data-arrive="hero"] .grhero__media img', [NO_PREFERENCE])).toEqual({ animation: 'none' })
+    expect(rules.filter((rule) => rule.selector.includes('data-arrive')).map((rule) => rule.selector)).toEqual([])
   })
 
   // Spec §5.5: the LCP image is never faded; it only settles in scale.
   it('never fades the picture', () => {
-    const picture = rules.filter((rule) => rule.selectors.some((selector) => selector.includes('.grhero__media')))
+    const picture = rules.filter((rule) => rule.selectors.some((selector) => /\.grhero__(media|settle|night)/.test(selector)))
     for (const rule of picture) expect(valueOf(rule, 'opacity'), rule.selector).toBeUndefined()
     const settle = rules.filter((rule) => rule.atRules.at(-1) === '@keyframes gr-settle')
     expect(settle.flatMap((frame) => frame.declarations.map(({ prop }) => prop))).toEqual(['transform'])
   })
+
+  // The pictures settle on a box of their own, which holds both themes'
+  // pictures (ThemePicture): a picture the theme switch brings in never
+  // replays the entrance, as one whose display: none ends would.
+  it('settles the pictures on a box the theme never switches', () => {
+    expect(declaredFor(':root.js .grhero__settle', [NO_PREFERENCE]).animation).toBe('gr-settle 1.4s var(--e-out) both')
+    const switched = rules.filter((rule) => valueOf(rule, 'animation') && rule.selectors.some((selector) => /\b(picture|img)\b|\.only-|\.grhero__night/.test(selector)))
+    expect(switched.map((rule) => rule.selector)).toEqual([])
+  })
 })
 
-// Ruling F8: the hero move lands through vt-cut and an identical frame, not a
-// shared element, which would fade the LCP picture on its own.
+// Ruling F8: no shared element between pages, which would fade the LCP
+// picture on its own.
 it('names no view transition', () => {
   for (const rule of rules) expect(valueOf(rule, 'view-transition-name'), rule.selector).toBeUndefined()
 })
@@ -78,10 +85,6 @@ it('names no view transition', () => {
 // The day opening (client feedback, 2026-12): the picture under a light wash
 // at the left, where the text stands on the theme's own ground.
 const WASH = 'linear-gradient(90deg, color-mix(in srgb, var(--onyx) 97%, transparent) 0%, color-mix(in srgb, var(--onyx) 93%, transparent) 30%, color-mix(in srgb, var(--onyx) 55%, transparent) 46%, transparent 60%)'
-const MOVING = [NO_PREFERENCE, '@media (hover: hover) and (pointer: fine) and (min-width: 901px)']
-const home = rulesOf('src/pages/home/home.css')
-const homeValue = (selector, prop, atRules = []) =>
-  valueOf(rulesFor(home, selector).find((rule) => rule.atRules.join() === atRules.join() && valueOf(rule, prop) !== undefined), prop)
 // Every object-position a stylesheet gives the picture, whatever the screen.
 const framingsOf = (sheet, selector) => rulesFor(sheet, selector).map((rule) => valueOf(rule, 'object-position')).filter(Boolean)
 
@@ -93,27 +96,32 @@ describe('the hero (client feedback 2026-12)', () => {
     }
   })
 
-  // The move from Home ends on this page's first frame: the same shade over
-  // the same picture, framed the same, as tall.
-  it('keeps Home’s shade equal to the hero’s', () => {
-    expect(homeValue(':root.js .hero[data-moving] .half--gr .half__media::after', 'background', MOVING)).toBe(WASH)
-  })
-
-  it('frames the picture as Home’s half does, at the same height', () => {
+  // The day picture as before; the night one (gr-dusk, wider) further right,
+  // so its tower stands clear of the text and whole wherever the window is
+  // squarer than the picture. On a phone the night picture is its crop
+  // (gr-dusk-m), from its top.
+  it('frames the day picture as before, and the night one by its tower', () => {
     expect(declaredFor('.grhero')['min-height']).toBe('calc(max(640px, var(--screen-h)) - var(--header-h))')
-    expect(homeValue('.hero', '--h')).toBe('calc(max(640px, var(--screen-h)) - var(--header-h))')
     expect(framingsOf(rules, '.grhero__media img')).toEqual(['62% 10%'])
-    expect(framingsOf(home, '.half--gr .half__media img')).toEqual(['62% 10%'])
+    expect(declaredFor('.grhero__media .grhero__night')['object-position']).toBe('80% 10%')
+    expect(declaredFor('.grhero__media .grhero__night', [PHONE])['object-position']).toBe('50% 0')
   })
 
-  // The picture is 2222 × 1728, its roof's top 164 px down. It covers the
-  // opening, so a wide, low window hides the most of it: the share framed
-  // away above never reaches the roof.
-  it('keeps the whole roof under the header in any window', () => {
-    const down = parseFloat(framingsOf(rules, '.grhero__media img')[0].split(' ')[1]) / 100
-    for (const width of [901, 1440, 1920, 2560, 3440, 5120]) {
-      const drawn = width * 1728 / 2222
-      expect(down * (drawn - (640 - 76)), `${width} × 640`).toBeLessThan(drawn * 164 / 1728)
+  // The day picture is 2222 × 1728, its roof's top 164 px down; the night
+  // one 2400 × 1380, its roof's 136 px. Each covers the opening, so a wide,
+  // low window hides the most of it: the share framed away above never
+  // reaches the roof.
+  it('keeps the whole roof under the header in any window, by day and at night', () => {
+    const pictures = [
+      { framing: framingsOf(rules, '.grhero__media img')[0], w: 2222, h: 1728, roof: 164 },
+      { framing: declaredFor('.grhero__media .grhero__night')['object-position'], w: 2400, h: 1380, roof: 136 },
+    ]
+    for (const { framing, w, h, roof } of pictures) {
+      const down = parseFloat(framing.split(' ')[1]) / 100
+      for (const width of [901, 1440, 1920, 2560, 3440, 5120]) {
+        const drawn = width * h / w
+        expect(down * (drawn - (640 - 76)), `${framing} at ${width} × 640`).toBeLessThan(drawn * roof / h)
+      }
     }
   })
 

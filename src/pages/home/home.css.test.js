@@ -11,9 +11,11 @@ const rules = rulesOf(HOME)
 // What answers a pointer needs one that hovers, and the halves side by side.
 const FINE_WIDE = '@media (hover: hover) and (pointer: fine) and (min-width: 901px)'
 const PHONE = '@media (max-width: 900px)'
-const NARROW_PHONE = '@media (max-width: 359px)'
-// The first viewport's blocks: the hero, its halves and slogan, the intro.
-const FIRST_VIEWPORT = '.hero, .half, .sl, .intro-doors, .door, .doors'
+// A phone held upright, where each half shows its building's phone crop
+// (SplitHero.jsx: UPRIGHT).
+const UPRIGHT = '@media (max-width: 900px) and (max-aspect-ratio: 4/5)'
+// The first viewport's blocks: the opening, its halves, the intro.
+const FIRST_VIEWPORT = '.hero, .half, .intro-doors, .door, .doors'
 
 // What the rules for `selector` inside exactly these at-rules declare,
 // together, later over earlier.
@@ -32,13 +34,12 @@ describe('the first viewport’s motion (spec §5.5)', () => {
     expect(firstViewportMotionProblems(HOME, FIRST_VIEWPORT)).toEqual([])
   })
 
-  // The checked rules exist: the slogan rises, the images settle, the infos
-  // fade up, the doors part, the mark draws.
+  // The checked rules exist: the pictures settle, the words fade up, the
+  // doors part, the mark draws.
   it('animates what spec §5.5 animates, each from --arrive', () => {
     const animated = rules.filter((rule) => valueOf(rule, 'animation'))
     expect(animated.flatMap((rule) => rule.selectors)).toEqual(expect.arrayContaining([
-      ':root.js .hero__title .split-line',
-      ':root.js .half__media picture',
+      ':root.js .half__settle',
       ':root.js .half__info',
       ':root.js.intro .intro-doors',
       ':root.js.intro .door--l',
@@ -46,9 +47,21 @@ describe('the first viewport’s motion (spec §5.5)', () => {
       ':root.js.intro .doors__seam',
       ':root.js.intro .door__mark path',
     ]))
-    for (const selector of [':root.js .hero__title .split-line', ':root.js .half__media picture', ':root.js .half__info']) {
+    for (const selector of [':root.js .half__settle', ':root.js .half__info']) {
       expect(valueOf(rulesFor(rules, selector)[0], 'animation-delay'), selector).toMatch(/^(calc\()?var\(--arrive\)/)
     }
+  })
+
+  // The pictures settle from 1.12 (never faded: the light Golden Residence
+  // one is the page's LCP image) on a box of their own, which holds both
+  // themes' pictures: a picture the theme switch brings in never replays
+  // the entrance, as one whose display: none ends would.
+  it('settles the pictures on a box the theme never switches', () => {
+    expect(declaredFor(':root.js .half__settle', [NO_PREFERENCE])).toMatchObject({ animation: 'home-settle 1.4s var(--e-out) both', 'animation-delay': 'var(--arrive)' })
+    const frames = rules.filter((rule) => rule.atRules.at(-1) === '@keyframes home-settle')
+    expect(frames.flatMap((frame) => frame.declarations.map(({ prop, value }) => `${prop}: ${value}`))).toEqual(['transform: scale(1.12)'])
+    const switched = rules.filter((rule) => valueOf(rule, 'animation') && rule.selectors.some((selector) => /\b(picture|img)\b|\.only-/.test(selector)))
+    expect(switched.map((rule) => rule.selector)).toEqual([])
   })
 
   it('outside no-preference, nothing shows the intro doors', () => {
@@ -78,141 +91,235 @@ describe('the first viewport’s motion (spec §5.5)', () => {
   })
 })
 
-// The day opening (client feedback, 2026-12): on paper the slogan in one row
-// across the seam, the two photographs clear under it, and under each its
-// words. The smoke run measures it in Chrome.
+// The opening (client feedback, 2026-12): acecc2c's split hero, the one the
+// owner liked. Each half is a link across the whole opening, clipped at the
+// seam, the registered number --s; in it its building, on a light sky or at
+// night as the theme has it (ThemePicture), kept in its half by --xg and
+// --xm; at its foot its words, on a wash of the ground. The smoke run
+// measures it in Chrome.
 describe('the opening', () => {
-  it('gives the slogan 15 % and the words 25 % of one screen, the photographs the rest, and grows for a reader’s spacing', () => {
+  it('is one screen under the header, 640 px at least, split at --s', () => {
     expect(declaredFor('.hero')).toMatchObject({
-      'grid-template-columns': 'minmax(0, 1fr) minmax(0, 1fr)',
-      'grid-template-rows': 'minmax(min-content, calc(var(--h) * .15)) minmax(200px, 1fr) minmax(min-content, calc(var(--h) * .25))',
-      'min-height': 'var(--h)',
+      '--s': '.5',
+      '--xg': 'min(0px, max(calc((var(--s) - 1) * 100cqw), calc(var(--s) * 50cqw - 68cqw)))',
+      '--xm': 'min(calc(var(--s) * 100cqw), max(0px, calc((1 + var(--s)) * 50cqw - 73cqw)))',
+      height: 'calc(max(640px, var(--screen-h)) - var(--header-h))',
+      overflow: 'hidden',
       'container-type': 'inline-size',
     })
-    expect(declaredFor('.half')).toMatchObject({ 'grid-row': '2 / 4', 'grid-template-rows': 'subgrid' })
+    const registered = atRulesOf(HOME).filter((atRule) => atRule.name === 'property' && atRule.params === '--s')
+    expect(registered.map((atRule) => Object.fromEntries(atRule.declarations.map(({ prop, value }) => [prop, value]))))
+      .toEqual([{ syntax: "'<number>'", inherits: 'true', 'initial-value': '.5' }])
   })
 
-  it('runs the seam down the middle, the opening’s whole height', () => {
-    expect(declaredFor('.hero__seam')).toMatchObject({ top: '0', bottom: '0', left: '50%', width: '1px', 'margin-left': '-.5px' })
+  it('lays each half across the whole opening, clipped at the seam, its building kept in it', () => {
+    expect(declaredFor('.half')).toMatchObject({ position: 'absolute', inset: '0', display: 'grid', 'grid-template-rows': 'minmax(0, 1fr) auto' })
+    expect(declaredFor('.half--gr')['clip-path']).toBe('inset(0 calc((1 - var(--s)) * 100%) 0 0)')
+    expect(declaredFor('.half--mn')['clip-path']).toBe('inset(0 0 0 calc(var(--s) * 100%))')
+    expect(declaredFor('.half--gr .half__media').transform).toBe('translateX(var(--xg))')
+    expect(declaredFor('.half--mn .half__media').transform).toBe('translateX(var(--xm))')
   })
 
-  it('leaves the photographs clear: no shade and no text on them', () => {
-    expect(rules.filter((rule) => rule.selectors.some((selector) => /\.half(--\w+)?::before|\.half__shade/.test(selector)))).toEqual([])
-    for (const rule of rules.filter((r) => r.selectors.some((selector) => /\.(hero|half)\b/.test(selector)))) {
-      for (const { prop, value } of rule.declarations) expect(value, `${rule.selector} { ${prop} }`).not.toMatch(/rgba\(14, 13, 11/)
+  it('runs the seam at --s, the opening’s whole height', () => {
+    expect(declaredFor('.hero__seam')).toMatchObject({ top: '0', bottom: '0', width: '1px', 'margin-left': '-.5px', transform: 'translateX(calc(var(--s) * 100cqw))' })
+  })
+
+  // The header is in the flow, above the opening (src/root.jsx): an offset
+  // that added its height, the bar's or the EU row's would count it twice.
+  // The opening's screen takes it off, once.
+  it('counts the header once: no offset adds it', () => {
+    const opening = rules.filter((rule) => rule.selectors.some((selector) => /\.(hero|half)\b/.test(selector)))
+    const adding = opening.flatMap((rule) => rule.declarations
+      .filter(({ value }) => [...value.matchAll(/(^|\S)\s*var\(--(header|bar|eu)-h\)/g)].some(([, before]) => before !== '-'))
+      .map(({ prop, value }) => `${rule.selector} { ${prop}: ${value} }`))
+    expect(adding).toEqual([])
+  })
+
+  // acecc2c's framing, 62 % and 58 % down, but never above a roof: the
+  // vertical position is also a length, the roof's height in the picture (a
+  // share of its width, which covers the opening's) less 16 px, and the
+  // larger of the two holds. Across, where a squarer window shows less of a
+  // picture's width than the picture has, Golden Residence's peak stays where
+  // a wide window has it, clear of the seam, and Многофамилна's pair inside
+  // its half (acecc2c's 50 % and 70 % took them past the seam and the edge
+  // at 1024 × 768). Measured on the renders, which the light and the night
+  // picture share pixel for pixel: Golden Residence's roof peaks 136 px down
+  // its 2400 × 1380, 2122 px across; Многофамилна's roofs stand 385 px down
+  // its 2400 × 1465, its pair from 1350 to 2300 px across. So from 600 px of
+  // window height, 1024 to 1920 px wide, both roofs are whole under 16 px of
+  // picture or more, and no window leaves a gap at the picture's foot; and
+  // in every window from 5:4 on, wider, the roofs are whole across too.
+  it('frames the buildings as acecc2c did, their roofs whole under 16 px of picture', () => {
+    const renders = {
+      gr: { w: 2400, h: 1380, roof: 136, framing: [88, 62] },
+      mn: { w: 2400, h: 1465, roof: 385, framing: [90, 58] },
+    }
+    for (const [half, { w, h, roof, framing }] of Object.entries(renders)) {
+      const position = declaredFor(`.half--${half} .half__media img`)['object-position']
+      const [, x, y, share] = /^(\d+)% max\((\d+)%, calc\(16px - ([\d.]+)cqw\)\)$/.exec(position) ?? []
+      expect([Number(x), Number(y)], position).toEqual(framing)
+      for (const width of [1024, 1280, 1366, 1440, 1536, 1680, 1920]) {
+        for (const height of [600, 650, 700, 768, 800, 900, 1024, 1080, 1200]) {
+          const at = `${half} at ${width} × ${height}`
+          const opening = Math.max(640, height) - 76
+          const scale = Math.max(width / w, opening / h)
+          const overflow = opening - h * scale
+          const top = Math.max((y / 100) * overflow, 16 - (share / 100) * width)
+          expect(top + roof * scale, at).toBeGreaterThanOrEqual(15.5)
+          expect(top, at).toBeGreaterThanOrEqual(overflow - 1e-9)
+          if (width < 1.25 * height) continue
+          // Across, at --s .5: the picture's left edge, and --xg or --xm.
+          const left = (x / 100) * (width - w * scale)
+          const across = (px) => left + px * scale
+          if (half === 'gr') {
+            const xg = Math.min(0, Math.max(-0.5 * width, 0.25 * width - 0.68 * width))
+            expect(across(2122) + xg, at).toBeLessThanOrEqual(0.5 * width - 16)
+          } else {
+            const xm = Math.min(0.5 * width, Math.max(0, 0.75 * width - 0.73 * width))
+            expect(across(1350) + xm, at).toBeGreaterThanOrEqual(0.5 * width)
+            expect(across(2300) + xm, at).toBeLessThanOrEqual(width)
+          }
+        }
+      }
     }
   })
 
-  // The Golden Residence photograph is that page's opening picture (gr.css),
-  // .62 of its size, so a click only has to scale it up.
-  it('shows the Golden Residence page’s picture at .62 of its size', () => {
-    expect(declaredFor('.hero')['--k']).toBe('.62')
-    expect(declaredFor('.half--gr .half__media img')).toMatchObject({
-      left: '-5.5cqw',
-      width: 'calc(var(--k) * 100cqw)',
-      height: 'calc(var(--k) * var(--h))',
-    })
+  // The words' wash is the theme's ground, paper in light and black in dark
+  // (--onyx, mixed), on their foot: it starts its padding above the name, so
+  // a block that a reader spaces taller takes the wash up with it.
+  it('washes the words with the ground, from the top of their block', () => {
+    const foot = declaredFor('.half__foot')
+    expect(foot['grid-row']).toBe('2')
+    expect(foot.padding).toMatch(/^\d+px /)
+    const WASH = /^linear-gradient\(180deg, transparent 0(px)?(, color-mix\(in srgb, var\(--onyx\) \d+%, transparent\) \d+px)+\)$/
+    expect(foot.background).toMatch(WASH)
+    expect(declaredFor(':root[data-theme="dark"] .half__foot').background).toMatch(WASH)
   })
 
-  it('names the free count in the free status’s ink, bold', () => {
-    expect(declaredFor('.half__count b')).toEqual({ color: 'var(--status-free-ink)', 'font-weight': '700' })
+  // Golden Residence at the left gutter, Многофамилна at the right one; each
+  // within what shows of its half when the other one widens to .62.
+  it('sets the words of each half at its own gutter, clear of the seam', () => {
+    expect(declaredFor('.half__foot')).toMatchObject({ display: 'flex', padding: '110px var(--gut) clamp(24px, calc(var(--screen-h) * .044), 48px)' })
+    expect(declaredFor('.half--mn .half__foot')['justify-content']).toBe('flex-end')
+    expect(declaredFor('.half__info')['max-width']).toMatch(/^calc\(38cqw - var\(--gut\) - \d+px\)$/)
+    expect(declaredFor('.half--mn .half__info')).toMatchObject({ 'justify-items': 'end', 'text-align': 'right' })
   })
 
-  // Where the place takes a line of its own, the dot before it falls outside
-  // the count's box, which clips it: no line starts or ends on a loose dot.
-  it('drops the dot between the count and the place where the line breaks there', () => {
-    expect(declaredFor('.half__count')).toMatchObject({ display: 'flex', 'flex-wrap': 'wrap', 'column-gap': '.62em', 'clip-path': 'inset(-1em 0)' })
-    expect(declaredFor('.half__at').position).toBe('relative')
-    expect(declaredFor('.half__dot')).toMatchObject({ position: 'absolute', right: '100%', width: '.62em', 'text-align': 'center' })
-  })
-
-  it('stacks on a phone, each photograph giving way on a short screen', () => {
-    expect(declaredFor('.hero', [PHONE])).toMatchObject({ 'grid-template-columns': 'minmax(0, 1fr)', 'min-height': '0' })
-    expect(declaredFor('.half__media', [PHONE]).height).toMatch(/^clamp\(max\(170px, 26cqw\), calc\(var\(--screen-h\) - var\(--header-h\) - \d+px\), 62cqw\)$/)
-    expect(declaredFor('.hero__seam', [PHONE])).toMatchObject({ 'grid-area': '3 / 1', height: '1px' })
+  // The name; the free count in the serif, green, beside its two lines, how
+  // many of all and the place; the solid action, 52 px tall. The count is a
+  // RollingNumber in both halves, so the two names stand on one baseline.
+  it('sets the words on a desktop: the name, the free count beside its two lines, the action', () => {
+    expect(declaredFor('.half__name')).toMatchObject({ 'font-family': 'var(--serif)', 'font-size': 'clamp(34px, 3.3vw, 56px)', 'line-height': '1' })
+    expect(declaredFor('.half__count')).toMatchObject({ display: 'flex', 'align-items': 'center' })
+    expect(declaredFor('.half__count .num')).toMatchObject({ color: 'var(--status-free-ink)', 'font-family': 'var(--serif)', 'font-size': 'clamp(50px, 4.2vw, 68px)' })
+    expect(declaredFor('.half__of')).toMatchObject({ display: 'block', 'font-size': '18px', 'font-weight': '600' })
+    expect(declaredFor('.half__place')).toMatchObject({ display: 'block', 'font-size': '16px' })
+    expect(declaredFor('.half__cta')['min-height']).toBe('52px')
+    expect(declaredFor('.half__short').display).toBe('none')
   })
 })
 
-// Nothing moves under the pointer: the halves no longer widen. The half
-// pointed at, or focused, grows its photograph, and the other one pales.
+// Pointing at a half, or focusing it, widens it: the seam to .62 or .38
+// over 0.9 s, the pictures with it, and the other half shades 40 % with the
+// ground. Only where a pointer hovers and the halves sit side by side, and
+// with motion: a tap, a pen, a phone and reduced motion keep them equal.
 describe('pointing at a half', () => {
-  it('grows its photograph to 1.03, only with motion, a fine pointer and the halves side by side', () => {
-    const growing = rules.filter((rule) => valueOf(rule, 'transform') === 'scale(1.03)' && rule.selector.includes('.half'))
-    expect(growing.flatMap((rule) => rule.selectors)).toEqual([':root.js .half:hover .half__zoom', ':root.js .half:focus-visible .half__zoom'])
-    expect(growing[0].atRules).toEqual([NO_PREFERENCE, FINE_WIDE])
+  const WIDEN = [NO_PREFERENCE, FINE_WIDE]
+
+  it('moves the seam to .62 or .38 over .9 s, only with motion, a fine pointer and the halves side by side', () => {
+    expect(declaredFor(':root.js .hero', WIDEN).transition).toBe('--s .9s var(--e-out)')
+    expect(declaredFor(':root.js .hero:has(.half--gr:hover, .half--gr:focus-visible)', WIDEN)['--s']).toBe('.62')
+    expect(declaredFor(':root.js .hero:has(.half--mn:hover, .half--mn:focus-visible)', WIDEN)['--s']).toBe('.38')
+    const moving = rules.filter((rule) => valueOf(rule, '--s') !== undefined && rule.selector !== '.hero')
+    for (const rule of moving) expect(rule.atRules, rule.selector).toEqual(WIDEN)
   })
 
-  it('pales only the other photograph', () => {
-    const paled = declaredFor('.hero:has(.half:hover, .half:focus-visible) .half:not(:hover, :focus-visible) .half__zoom', [FINE_WIDE])
-    expect(Object.keys(paled)).toEqual(['opacity'])
-    expect(Number(paled.opacity)).toBeGreaterThan(0.6)
-  })
-
-  it('moves neither the seam, nor the slogan, nor the words', () => {
-    const answering = rules.filter((rule) => /\.half[\w-]*:(hover|focus)/.test(rule.selector) && !rule.selector.endsWith('::after') && rule.selector !== '.half:focus-visible')
-    for (const rule of answering) for (const selector of rule.selectors) expect(selector).toMatch(/ \.half__zoom$/)
-    expect(atRulesOf(HOME).filter((atRule) => atRule.name === 'property' && atRule.params === '--s')).toEqual([])
-  })
-})
-
-// A click on the Golden Residence half (SplitHero.jsx) sets data-moving and
-// where its photograph stands in the opening (--x, --y, --r, --b).
-describe('the hero move', () => {
-  const MOVE = [NO_PREFERENCE, FINE_WIDE]
-  const moving = rules.filter((rule) => rule.selectors.some((selector) => selector.includes('[data-moving]')))
-
-  it('lives only with motion, where a fine pointer hovers and the halves sit side by side', () => {
-    expect(moving.length).toBeGreaterThan(0)
-    for (const rule of moving) {
-      expect(rule.atRules, rule.selector).toEqual(MOVE)
-      for (const selector of rule.selectors) expect(selector).toMatch(/^:root\.js \.hero\[data-moving\]/)
-    }
-  })
-
-  // The end is the markup's own: the picture laid out as the Golden
-  // Residence page lays it out, untransformed, so the two frames are one.
-  it('scales the photograph up to that page’s picture over 0.8 s, its frame opening with it', () => {
-    const picture = declaredFor(':root.js .hero[data-moving] .half--gr .half__media img', MOVE)
-    expect(picture).toMatchObject({ width: '100cqw', height: 'var(--h)', animation: 'home-grow .8s var(--e-io) backwards' })
-    expect(picture.transform).toBeUndefined()
-    expect(declaredFor(':root.js .hero[data-moving] .half--gr .half__media picture', MOVE)).toEqual({ animation: 'none' })
-    const frames = rules.filter((rule) => rule.atRules.at(-1) === '@keyframes home-grow')
-    expect(frames.map((rule) => rule.selector)).toEqual(['from'])
-    expect(valueOf(frames[0], 'transform')).toMatch(/scale\(var\(--k\)\)$/)
-    expect(declaredFor(':root.js .hero[data-moving] .half--gr .half__media', MOVE)).toMatchObject({ position: 'absolute', inset: '0', animation: 'home-open .8s var(--e-io) backwards' })
-    expect(declaredFor(':root.js .hero[data-moving] .half--gr .half__zoom', MOVE)).toMatchObject({ transform: 'none', transition: 'transform .8s var(--e-io)' })
-  })
-
-  // An ended animation that still fills holds the opacity it animated, and the
-  // words would vanish at the click. The smoke run reads the fade in Chrome.
-  it('leaves the words’ opacity free once they have come in', () => {
-    expect(declaredFor(':root.js .half__info', [NO_PREFERENCE]).animation).toBe('home-info 1s var(--e-out) backwards')
-  })
-
-  it('fades the slogan and the words over 0.3 s, and brings the wash in', () => {
-    for (const part of ['.hero__title', '.half__info']) {
-      expect(declaredFor(`:root.js .hero[data-moving] ${part}`, MOVE), part).toMatchObject({ opacity: '0', transition: 'opacity .3s var(--e-soft)' })
-    }
-    expect(declaredFor(':root.js .hero[data-moving] .half--gr .half__media::after', MOVE).animation).toBe('home-wash .8s var(--e-io) backwards')
+  it('shades the other half 40 % with the ground', () => {
+    expect(declaredFor('.half__shade')).toEqual({ position: 'absolute', inset: '0', 'pointer-events': 'none' })
+    expect(declaredFor(':root.js .half__shade', WIDEN)).toEqual({ background: 'var(--onyx)', opacity: '0', transition: 'opacity .9s var(--e-out)' })
+    expect(declaredFor(':root.js .hero:has(.half--gr:hover, .half--gr:focus-visible) .half--mn .half__shade', WIDEN).opacity).toBe('.4')
+    expect(declaredFor(':root.js .hero:has(.half--mn:hover, .half--mn:focus-visible) .half--gr .half__shade', WIDEN).opacity).toBe('.4')
   })
 })
 
-// Spec §3.2: the phone slogan takes two lines down to 320 px, and its floor
-// is 28 px, the italic's (§3.3, §14.11). At the role's -.01em, „Създаваме
-// пространства“ is 10.5 em: 294 px at 28 px, where a 320 px phone has 280 px
-// between the gutters. So below 360 px the title tracks tighter and gives
-// its ragged right 12 px, and it never gets smaller. The smoke run's phone
-// opening measures the two lines in Chrome.
-it('keeps the phone slogan on two lines down to 320 px: tighter below 360 px, never smaller', () => {
-  expect(declaredFor('.hero__title', [PHONE])['font-size']).toBe('clamp(28px, 8.4cqw, 56px)')
-  expect(declaredFor('.hero__title', [NARROW_PHONE])).toEqual({ 'padding-right': '12px', 'letter-spacing': '-.03em' })
-  expect(rules.filter((rule) => rule.atRules.includes(NARROW_PHONE)).flatMap((rule) => rule.selectors)).toEqual(['.hero__title'])
+// Phones (client feedback, 2026-12: the buildings first). The halves stack,
+// two equal rows that fill the screen under the header, each its building's
+// phone crop over the whole half and its words at the very bottom.
+describe('the opening on a phone', () => {
+  it('fills the screen under the header with two equal halves, 248 px tall at least', () => {
+    expect(declaredFor('.hero', [PHONE])).toMatchObject({
+      display: 'grid',
+      'grid-template-rows': '1fr 1fr',
+      height: 'auto',
+      'min-height': 'calc(max(560px, var(--screen-h)) - var(--header-h))',
+    })
+    expect(declaredFor('.half', [PHONE])).toMatchObject({ position: 'relative', inset: 'auto', 'clip-path': 'none', 'min-height': '248px' })
+    expect(declaredFor('.hero', [PHONE])).toMatchObject({ '--xg': '0px', '--xm': '0px' })
+  })
+
+  // The building's room above the words keeps a floor, so a half that a
+  // reader's spacing makes taller grows, and both with it (the opening's
+  // equal rows), rather than cutting its words.
+  it('keeps its words at the very bottom of each half, which grows with them', () => {
+    expect(declaredFor('.half', [PHONE])['grid-template-rows']).toMatch(/^minmax\(\d+px, 1fr\) auto$/)
+    expect(declaredFor('.half__info', [PHONE])).toMatchObject({ 'grid-template-columns': 'minmax(0, 1fr) auto', 'max-width': 'none' })
+  })
+
+  // 320 × 568, the smallest screen the opening is drawn for, leaves each half
+  // (568 − 64) / 2 = 252 px under the 64 px header. Multifamily's words take
+  // five lines there: the name, then „16 свободни / от 144“ and its place,
+  // two lines each beside „Вижте“. The building's floor, the foot's wash
+  // above the words and the words themselves must fit in it, or the halves
+  // grow past the screen.
+  it('fits the building’s floor and the longest words into a half at 320 × 568', () => {
+    const floor = parseFloat(declaredFor('.half', [PHONE])['grid-template-rows'].match(/^minmax\((\d+)px/)[1])
+    const [above, , below] = declaredFor('.half__foot', [PHONE]).padding.split(' ').map(parseFloat)
+    const words = 27 * 1.12 + 2 + 2 * 16.5 * 1.35 + 2 * 14.5 * 1.4
+    expect(floor + above + words + below).toBeLessThanOrEqual((568 - 64) / 2)
+  })
+
+  // Upright, the crops: the whole roof at the top, then the floors down to
+  // the words. On its side, a phone shows the wide picture, framed as on a
+  // desktop, its roof 16 px down at least (above).
+  it('frames each phone crop from its roof, and the wide picture as a desktop does', () => {
+    expect(declaredFor('.half--gr .half__media img', [UPRIGHT])['object-position']).toBe('92% 0')
+    expect(declaredFor('.half--mn .half__media img', [UPRIGHT])['object-position']).toBe('88% 0')
+    for (const half of ['gr', 'mn']) {
+      expect(rulesFor(rules, `.half--${half} .half__media img`).map((rule) => rule.atRules.join(' / ')), half).toEqual(['', UPRIGHT])
+    }
+  })
+
+  // The name in 27 px, smaller only where „Многофамилна сграда“ would no
+  // longer fit on one line (below 283 px); „69 свободни от 192“ in 16.5 px,
+  // its first two words green and bold; the place in 14.5 px; and „Вижте →“
+  // at the right of those two lines, 44 px tall at least.
+  it('sets the words on a phone: 27 px, 16.5 px and 14.5 px, „Вижте“ at the right', () => {
+    expect(declaredFor('.half__name', [PHONE])['font-size']).toBe('min(27px, calc((100cqw - 2 * var(--gut)) / 9))')
+    expect(declaredFor('.half__count', [PHONE])).toMatchObject({ display: 'block', 'font-size': '16.5px' })
+    expect(declaredFor('.half__count .num', [PHONE])).toMatchObject({ color: 'var(--status-free-ink)', 'font-family': 'inherit', 'font-size': 'inherit', 'font-weight': '700' })
+    // No `font` shorthand on the count: it would reset the tabular figures
+    // (.nums), and a narrow 1 would stand apart in its digit's column.
+    for (const rule of rulesFor(rules, '.half__count .num')) expect(valueOf(rule, 'font'), rule.atRules.join(' / ')).toBeUndefined()
+    expect(declaredFor('.half__of i', [PHONE])).toMatchObject({ color: 'var(--status-free-ink)', 'font-weight': '700' })
+    expect(declaredFor('.half__place', [PHONE])['font-size']).toBe('14.5px')
+    const cta = declaredFor('.half__cta', [PHONE])
+    expect(parseFloat(cta['min-height'])).toBeGreaterThanOrEqual(44)
+    expect(cta).toMatchObject({ 'grid-area': '2 / 2', 'align-self': 'end', 'justify-self': 'end' })
+    expect(declaredFor('.half__long', [PHONE]).display).toBe('none')
+    expect(declaredFor('.half__short', [PHONE]).display).toBe('inline')
+  })
+
+  it('lays the seam across, between the halves', () => {
+    expect(declaredFor('.hero__seam', [PHONE])).toMatchObject({ top: '50%', bottom: 'auto', width: 'auto', height: '1px', transform: 'none' })
+  })
 })
 
 // Spec §11: a link over positioned media carries its ring on an inset
-// overlay. It runs over the photograph too, so it lies on a band of the
-// ground.
-it('rings a focused half 4 px inside its edges, on a band of the ground', () => {
+// overlay, over what shows of the half (--s), from the opening's top. It runs
+// over the picture too, so it lies on a band of the ground.
+it('rings a focused half 4 px inside what shows of it, on a band of the ground', () => {
+  expect(declaredFor('.half::after')).toMatchObject({ top: '0', bottom: '0', left: '0', width: 'calc(var(--s) * 100%)' })
+  expect(declaredFor('.half--mn::after')).toMatchObject({ left: 'auto', right: '0', width: 'calc((1 - var(--s)) * 100%)' })
   const ring = declaredFor('.half:focus-visible::after')
   expect(ring).toMatchObject({ outline: '2px solid var(--ivory)', 'outline-offset': '-4px', 'box-shadow': 'inset 0 0 0 6px var(--onyx)' })
   expect(declaredFor('.half:focus-visible').outline).toBe('none')
@@ -241,14 +348,6 @@ it('stacks the triad wherever its column is too narrow for its row, a phone’s 
   expect(rulesFor(rules, '.bros__story .triad').map((rule) => rule.atRules)).toEqual([[], [NARROW_COLUMN]])
 })
 
-// Ruling C4.1: the phone name keeps its binding 32 px (extract §2.2) wherever
-// „Многофамилна сграда“ fits on one line at that size, from about 328 px
-// (287 px of text between two 20 px gutters), and only below that scales
-// with the hero's width (its container, so a scrollbar never counts).
-it('keeps the phone name at 32 px, smaller only where 32 px no longer fits on a line', () => {
-  expect(declaredFor('.half__name', [PHONE])['font-size']).toBe('min(32px, calc((100cqw - 2 * var(--gut)) / 9))')
-})
-
 // Ruling C4.2: a @keyframes name is global, and the stylesheet loaded last
 // wins for every rule that names it, so Home's own never share a name with
 // Tailwind's (HeroTitle's `hero-rise`) or another stylesheet's.
@@ -256,7 +355,7 @@ it('names its keyframes apart from Tailwind’s and the site’s', () => {
   const keyframesOf = (path) => [...new Set(rulesOf(path).flatMap((rule) => rule.atRules)
     .filter((atRule) => atRule.startsWith('@keyframes ')).map((atRule) => atRule.slice('@keyframes '.length)))]
   const own = keyframesOf(HOME)
-  expect(own).toEqual(expect.arrayContaining(['home-rise', 'home-settle', 'home-info', 'home-mask']))
+  expect(own).toEqual(expect.arrayContaining(['home-settle', 'home-info']))
   const elsewhere = [
     ...Object.keys(tailwindConfig.theme.extend.keyframes),
     ...Object.keys(defaultTheme.keyframes),

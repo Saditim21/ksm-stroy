@@ -1,16 +1,14 @@
 // The doors' off switch (spec §5.6). The route change's doors are CSS
 // (src/styles/motion.css) on React's view transition (root.jsx). `vt-cut` on
 // <html> turns them off for the next change:
-// - the hero move (Home → Golden Residence), which lands on an identical frame
-//   and must not close doors over it;
 // - Back and Forward, which are instant;
 // - a link to a page that differs in its block alone (FloorPicker.jsx).
 // The cut comes off once that change's view transition is over (liftCutWhenDone,
 // below), or after TRANSITION_MAX_MS where no transition ends it
 // (LenisScrollSync), so it never sticks. A cut left over from a change that
-// never came (Back to a page still loading when a link was followed, a hero
-// move given up) is lifted by the next page the doors bring, before its doors
-// are set up (root.jsx).
+// never came (Back to a page still loading when a link was followed) is
+// lifted by the next page the doors bring, before its doors are set up
+// (root.jsx).
 export const VT_CUT = 'vt-cut'
 
 // How many cuts have been made: the number of the latest. Each cut is one

@@ -45,16 +45,32 @@ it('prerenders one H1, the building’s name', () => {
   expect(textOf(doc.querySelector('#top h1'))).toBe('Golden Residence')
 })
 
-// The day opening's picture (client feedback, 2026-12): the page's first,
-// and fetched first.
-it('opens on the day render, fetched first', () => {
-  const img = parse(prerender()).querySelector('img')
+// The opening's picture (client feedback, 2026-12), through ThemePicture: the
+// day render in the light theme, the page's first picture and fetched first,
+// and the night one in the dark theme, lazy, so a light visitor never
+// downloads it, its phone crop (gr-dusk-m) on a phone. The theme picks one
+// in CSS alone (src/index.css); the HTML serves both.
+it('opens on the day picture in light and the night one in dark', () => {
+  const doc = parse(prerender())
+  const pictures = [...doc.querySelectorAll('#top .grhero__media picture')]
+  const img = (picture) => picture.querySelector('img')
 
-  expect(img.closest('#top')).not.toBeNull()
-  expect(img.getAttribute('src')).toBe('/img/gr-day-2222.webp')
-  expect(img.getAttribute('fetchpriority')).toBe('high')
-  expect(img.getAttribute('alt')).toBe('Golden Residence, визуализация')
-  expect(img.closest('picture').querySelector('source').getAttribute('sizes')).toBe('100vw')
+  expect(pictures.map((picture) => picture.className)).toEqual(['block only-light', 'block only-dark'])
+  const [day, night] = pictures
+  expect(img(day)).toBe(doc.querySelector('img'))
+  expect(img(day).getAttribute('src')).toBe('/img/gr-day-2222.webp')
+  expect(['loading', 'fetchpriority'].map((name) => img(day).getAttribute(name))).toEqual(['eager', 'high'])
+  expect(img(night).getAttribute('src')).toBe('/img/gr-dusk-2400.webp')
+  expect(['loading', 'fetchpriority'].map((name) => img(night).getAttribute(name))).toEqual(['lazy', null])
+  expect(img(night).getAttribute('class')).toBe('grhero__night')
+  for (const picture of pictures) {
+    expect(img(picture).getAttribute('alt')).toBe('Golden Residence, визуализация')
+    for (const source of picture.querySelectorAll('source')) expect(source.getAttribute('sizes')).toBe('100vw')
+  }
+  const crop = [...night.querySelectorAll('source[media]')]
+  expect(crop.map((source) => source.getAttribute('media'))).toEqual(['(max-width: 900px)', '(max-width: 900px)'])
+  expect(crop[1].getAttribute('srcset')).toContain('/img/gr-dusk-m-1560.webp 1560w')
+  expect(day.querySelector('source[media]')).toBeNull()
 })
 
 // The free counts arrive at hydration (spec §9): `—` until then, never a

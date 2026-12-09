@@ -39,14 +39,15 @@ function viewTransitionDone() {
 // footer.
 //
 // The doors' cut (`vt-cut`, src/utils/viewTransition.js), set for this change
-// by the hero move or a popstate, comes off when the change's view transition
-// has finished (RouteTransition, src/root.jsx), not when its animations have:
-// the browser keeps the transition up until the next frame, and the cut taken
-// off in between would start the doors on it. Where no transition ends it (no
-// view transitions in the browser, none that started, or one that never
-// settles), this takes it off after TRANSITION_MAX_MS, so the next change has
-// its doors. A newer change's cut is its own, and stays on: Back pressed again
-// before then, to a page still loading, cuts its change before it comes.
+// by a popstate or a link that asks for it, comes off when the change's view
+// transition has finished (RouteTransition, src/root.jsx), not when its
+// animations have: the browser keeps the transition up until the next frame,
+// and the cut taken off in between would start the doors on it. Where no
+// transition ends it (no view transitions in the browser, none that started,
+// or one that never settles), this takes it off after TRANSITION_MAX_MS, so
+// the next change has its doors. A newer change's cut is its own, and stays
+// on: Back pressed again before then, to a page still loading, cuts its
+// change before it comes.
 //
 // Without Lenis (no motion, or the engine not loaded yet) the router's scroll
 // stands alone, and there is no ScrollTrigger to re-measure.

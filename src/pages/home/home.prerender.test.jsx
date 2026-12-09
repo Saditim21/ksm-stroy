@@ -6,15 +6,19 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { goOffline } from '../../../tests/contracts/site'
 import App from '../../root'
 import { availabilityPreload } from '../../data/availability/useAvailability'
+import buildings from '../../data/images/buildings.json'
+import grImages from '../../data/images/golden-residence.json'
+import mnNight from '../../data/images/mn-night.json'
 import { DISPLAY_FONT_PRELOADS } from '../../utils/fontLinks'
 import Home, { handle } from '../Home'
 
 // The build prerenders Home in Node, where there is no window, and that HTML
 // is the final visual state until the JS runs (plan, global rules; spec §5.5,
-// §6.2): the slogan, the dated Многофамилна count, the intro's doors, every
-// section and the inquiry's empty form are in it, the Golden Residence count
-// is `—`, and nothing starts hidden, faded or moved: the opening's motion is
-// CSS under the gate (home.css), the rest is GSAP's after the load. This file
+// §6.2): the page's one H1, both pictures of each half, the dated
+// Многофамилна count, the intro's doors, every section and the inquiry's
+// empty form are in it, the Golden Residence count is `—`, and nothing starts
+// hidden, faded or moved: the opening's motion is CSS under the gate
+// (home.css), the rest is GSAP's after the load. This file
 // renders as the build does, in Node; the HTML is then only read (jsdom's
 // parser, no window of its own). The hydration of that HTML is
 // home.hydration.test.jsx's.
@@ -36,34 +40,36 @@ afterEach(() => {
 
 it('renders with no window, as the build does', () => {
   expect(typeof window).toBe('undefined')
-  expect(prerender()).toContain('Създаваме')
+  expect(prerender()).toContain('КСМ Строй: апартаменти в две нови сгради в София')
 })
 
 // Spec M3 §6.6: the Многофамилна half leads to its page, „Изберете
-// апартамент“, its count dated as before.
-it('prerenders the slogan, the dated Многофамилна count and the intro’s doors', () => {
+// апартамент“, its count dated as before. Each half is named by its own
+// words (WCAG 2.5.3), so no aria-label; CSS shows one of the action's two
+// words.
+it('prerenders the page’s one H1, the dated Многофамилна count and the intro’s doors', () => {
   const html = prerender()
   const doc = parse(html)
 
-  expect(textOf(doc.querySelector('h1'))).toBe('Създаваме пространства за мечтания живот')
   expect(doc.querySelectorAll('h1')).toHaveLength(1)
+  expect(doc.querySelector('h1').textContent).toBe('КСМ Строй: апартаменти в две нови сгради в София')
+  expect(doc.querySelector('h1').className).toBe('sr-only')
   expect(html).toContain('class="intro-doors"')
-  expect(textOf(doc.querySelector('.half--mn .half__count'))).toBe('16 свободни от 144 · ж.к. Връбница-1')
-  expect(textOf(doc.querySelector('.half--mn .half__place'))).toBe('По данни към 01.12.2025')
-  expect(doc.querySelector('.half--mn').getAttribute('aria-label'))
-    .toBe('Многофамилна сграда, ж.к. Връбница-1: 16 свободни апартамента от 144 по данни към 01.12.2025. Изберете апартамент.')
+  expect(textOf(doc.querySelector('.half--mn .half__name'))).toBe('Многофамилна сграда')
+  expect(textOf(doc.querySelector('.half--mn .half__count'))).toBe('16 свободни от 144 ж.к. Връбница-1 · към 01.12.2025')
+  expect(doc.querySelector('.half--mn').hasAttribute('aria-label')).toBe(false)
   expect(doc.querySelector('.half--mn').getAttribute('href')).toBe('/projects/mnogofamilna-sgrada')
-  expect(textOf(doc.querySelector('.half--mn .half__cta'))).toBe('Изберете апартамент')
+  expect(textOf(doc.querySelector('.half--mn .half__cta'))).toBe('Изберете апартамент Вижте')
 })
 
-// The Golden Residence count arrives at hydration (spec §9): `—` until then,
-// and a name with no count to read out. The teaser's floors too.
-it('prerenders the Golden Residence count as —, and names the half without it', () => {
+// The Golden Residence count arrives at hydration (spec §9): `—` until then.
+// The teaser's floors too.
+it('prerenders the Golden Residence count as —, its half named by its words', () => {
   const doc = parse(prerender())
   const half = doc.querySelector('section.hero a.half--gr')
 
-  expect(textOf(half.querySelector('.half__count'))).toBe('— свободни от 192 · жк Левски Г')
-  expect(half.getAttribute('aria-label')).toBe('Golden Residence, жк Левски Г. Изберете апартамент.')
+  expect(textOf(half.querySelector('.half__count'))).toBe('— свободни от 192 жк Левски Г, София')
+  expect(half.hasAttribute('aria-label')).toBe(false)
   const rails = [...doc.querySelectorAll('#etazhi .fx__cnt')]
   expect(rails).toHaveLength(16)
   expect(rails.map((rail) => textOf(rail.querySelector('.n')))).toEqual(Array(16).fill('—'))
@@ -71,22 +77,43 @@ it('prerenders the Golden Residence count as —, and names the half without it'
     .toBe('Блок А, етаж 5. Enter отваря плана.')
 })
 
-// The Golden Residence half's picture is the page's LCP image, fetched first;
-// the Многофамилна half's is in the first screen too, at once but at the
-// lowest priority, after it and the page's code (spec M3/M4 §10, Home's
-// step 3).
-it('fetches the Golden Residence half’s picture first and the Многофамилна half’s at the lowest priority', () => {
+// Each half serves its building twice (client feedback, 2026-12;
+// ThemePicture): on a light sky, shown in the light theme, and at night,
+// shown in the dark one, each with its phone crop for a phone held upright.
+// The theme picks one in CSS alone. The light pictures take the first
+// screen's priorities: Golden Residence's is the page's LCP image, fetched
+// first; Многофамилна's at once but at the lowest priority, after it and the
+// page's code (spec M3/M4 §10, Home's step 3). The night ones are lazy, so a
+// light visitor never downloads them. Every source has the same sizes: a
+// crop covers its half of a phone's screen, a wide picture the opening.
+it('serves each half a light and a dark picture', () => {
   const doc = parse(prerender())
-  const img = (half) => doc.querySelector(`section.hero a.half--${half} img`)
+  const UPRIGHT = '(max-width: 900px) and (max-aspect-ratio: 4/5)'
+  const SIZES = `${UPRIGHT} max(100vw, 65vh - 42px), 100vw`
+  const largest = (image) => `${image.path}-${image.widths.at(-1)}.webp`
+  const served = {
+    gr: { light: [buildings['gr-light'], buildings['gr-light-m']], dark: [grImages['gr-dusk'], buildings['gr-dusk-m']] },
+    mn: { light: [buildings['mn-light'], buildings['mn-light-m']], dark: [mnNight['mn-dusk'], buildings['mn-dusk-m']] },
+  }
+  const priorities = { gr: ['eager', 'high'], mn: ['eager', 'low'] }
 
-  expect(['loading', 'fetchpriority'].map((name) => img('gr').getAttribute(name))).toEqual(['eager', 'high'])
-  expect(['loading', 'fetchpriority'].map((name) => img('mn').getAttribute(name))).toEqual(['eager', 'low'])
-  // The day renders (client feedback, 2026-12). Golden Residence's has the
-  // sizes it has on its own page, so the hero move lands on a loaded file.
-  expect(img('gr')).toBe(doc.querySelector('main img'))
-  expect(img('gr').getAttribute('src')).toBe('/img/gr-day-2222.webp')
-  expect(img('gr').closest('picture').querySelector('source').getAttribute('sizes')).toBe('100vw')
-  expect(img('mn').getAttribute('src')).toBe('/img/mn-day-2481.webp')
+  for (const half of ['gr', 'mn']) {
+    const pictures = [...doc.querySelectorAll(`section.hero a.half--${half} picture`)]
+    expect(pictures.map((picture) => picture.className), half).toEqual(['block only-light', 'block only-dark'])
+    for (const [picture, theme] of [[pictures[0], 'light'], [pictures[1], 'dark']]) {
+      const [wide, crop] = served[half][theme]
+      const img = picture.querySelector('img')
+      const sources = [...picture.querySelectorAll('source')]
+      expect(img.getAttribute('src'), `${half} ${theme}`).toBe(largest(wide))
+      expect(img.getAttribute('alt')).toBe('')
+      expect(sources.map((source) => source.getAttribute('media'))).toEqual([UPRIGHT, UPRIGHT, null, null])
+      expect(sources[1].getAttribute('srcset')).toContain(largest(crop))
+      for (const source of sources) expect(source.getAttribute('sizes')).toBe(SIZES)
+      expect(['loading', 'fetchpriority'].map((name) => img.getAttribute(name)), `${half} ${theme}`)
+        .toEqual(theme === 'light' ? priorities[half] : ['lazy', null])
+    }
+  }
+  expect(doc.querySelector('main img')).toBe(doc.querySelector('section.hero a.half--gr .only-light img'))
 })
 
 it('prerenders every section, the first work in the panel and the inquiry’s form ready to fill', () => {
@@ -115,10 +142,12 @@ it('starts nothing hidden, faded, moved or clipped', () => {
 })
 
 // Ruling C4.10: Home's preloads, the availability API for the Golden
-// Residence count and both display faces for the slogan, go out with the
-// document Home is first loaded as, through React's preload(), and are never
-// put in the head again by a client-side navigation (home.test.jsx).
-it('preloads the availability API and both display faces with the document', () => {
+// Residence count and the upright display face for the buildings' names and
+// counts, go out with the document Home is first loaded as, through React's
+// preload(), and are never put in the head again by a client-side navigation
+// (home.test.jsx). The first screen has no italic word now: its face loads
+// when the page sets one, below it.
+it('preloads the availability API and the upright display face with the document', () => {
   const doc = parse(prerender())
   const preloads = [...doc.querySelectorAll('link[rel="preload"]')].map((link) => ({
     href: link.getAttribute('href'),
@@ -126,7 +155,8 @@ it('preloads the availability API and both display faces with the document', () 
     type: link.getAttribute('type'),
     crossOrigin: link.getAttribute('crossorigin'),
   }))
-  for (const { href, as, type } of [availabilityPreload, ...DISPLAY_FONT_PRELOADS]) {
+  for (const { href, as, type } of [availabilityPreload, DISPLAY_FONT_PRELOADS[0]]) {
     expect(preloads).toContainEqual({ href, as, type: type ?? null, crossOrigin: '' })
   }
+  expect(preloads.map(({ href }) => href)).not.toContain(DISPLAY_FONT_PRELOADS[1].href)
 })

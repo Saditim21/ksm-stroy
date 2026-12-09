@@ -57,6 +57,6 @@ it('hydrates with a fine pointer and motion allowed, and no recoverable error', 
 
   expect(errors).toEqual([])
   expect(logged.mock.calls).toEqual([])
-  expect(textOf(container.querySelector('h1'))).toBe('Създаваме пространства за мечтания живот')
+  expect(textOf(container.querySelector('h1'))).toBe('КСМ Строй: апартаменти в две нови сгради в София')
   expect(container.querySelector('#f-name')).not.toBeNull()
 })

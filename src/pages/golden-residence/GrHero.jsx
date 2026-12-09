@@ -1,15 +1,17 @@
 import { Fragment } from 'react'
 import Button from '../../components/ui/Button'
-import ResponsivePicture from '../../components/ui/ResponsivePicture'
 import RollingNumber from '../../components/ui/RollingNumber'
 import { STATUS_ORDER, statusLook, statusWord } from '../../components/ui/status'
+import ThemePicture from '../../components/ui/ThemePicture'
 import { GR_FACTS } from '../../config/facts'
 import { grCounts } from '../../data/availability/select'
 import { useAvailability } from '../../data/availability/useAvailability'
+import buildings from '../../data/images/buildings.json'
 import grDay from '../../data/images/gr-day.json'
+import grImages from '../../data/images/golden-residence.json'
 
-// The Golden Residence hero, #top (client feedback, 2026-12): the building by
-// day, under a light wash at the left, where the text stands: the address,
+// The Golden Residence hero, #top (client feedback, 2026-12): the building,
+// under a wash of the ground at the left, where the text stands: the address,
 // the page's one H1, „Golden Residence“, on two lines, and two counts, the
 // 192 apartments in 2 blocks and the free ones now. Under them the status
 // bar, with its words, and the two actions: the free apartments, in the
@@ -21,14 +23,22 @@ import grDay from '../../data/images/gr-day.json'
 // words keep their room (gr.css), so nothing moves. A status with no
 // apartments has neither a piece of the bar nor words.
 //
-// The picture, its sizes and its framing are those of Home's Golden Residence
-// half, so the hero move from Home (SplitHero.jsx) lands on this very frame.
-// The entrance is gr.css's, all CSS from the first paint; after the hero move
-// the picture is already in place, and the rest starts sooner.
+// The picture follows the theme (ThemePicture): the building by day in the
+// light theme, at night in the dark one, on a phone the night's crop of its
+// tower (gr-dusk-m). gr.css frames each. The entrance is gr.css's, all CSS
+// from the first paint, the same however the page is reached; the pictures
+// settle in a box of their own, so the one the theme switch brings in never
+// replays it.
 
 // A non-breaking space inside „жк Левски Г“ and after a one-letter word
 // (spec §3.3).
 const ADDRESS = <>ул. Ген. Климент Бояджиев, жк&nbsp;Левски&nbsp;Г, София</>
+
+// Day and night (client feedback, 2026-12).
+const PICTURES = {
+  light: { image: grDay['gr-day'] },
+  dark: { image: grImages['gr-dusk'], art: { media: '(max-width: 900px)', image: buildings['gr-dusk-m'] }, imgClassName: 'grhero__night' },
+}
 
 // One word of the title: its mask, and the word that rises inside it.
 function Word({ children }) {
@@ -47,7 +57,9 @@ export default function GrHero() {
   return (
     <section className="grhero" id="top" aria-labelledby="gr-h">
       <div className="grhero__media">
-        <ResponsivePicture image={grDay['gr-day']} alt="Golden Residence, визуализация" sizes="100vw" priority />
+        <div className="grhero__settle">
+          <ThemePicture {...PICTURES} alt="Golden Residence, визуализация" sizes="100vw" priority />
+        </div>
       </div>
       <div className="grhero__in">
         <p className="grhero__addr">{ADDRESS}</p>

@@ -1,8 +1,8 @@
 import { VT_CUT, clearTransitionCut, cutNextTransition, cutOnPop, keepRootSnapshot, liftCutWhenDone } from './viewTransition'
 
 // The doors' off switch (spec §5.6): `vt-cut` on <html> turns the next route
-// change's doors off (src/styles/motion.css), for the hero move and for Back
-// and Forward. It comes off once that change is over.
+// change's doors off (src/styles/motion.css), for Back and Forward and for a
+// link that asks for it. It comes off once that change is over.
 
 const html = document.documentElement
 afterEach(() => {

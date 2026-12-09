@@ -1,16 +1,17 @@
 /* Home (spec docs/superpowers/specs/2026-11-14-ksmstroy-diptych-design.md
    §5.5, §6.7–6.11, §6.13): the seam intro, the split opening, the company,
    the services, the completed works, the floor-by-floor teaser and the EU
-   poster. The opening is the client feedback's (2026-12); the rest is ported
-   from the concept's css/diptych.css (:135-153 the doors, :321-335 and
-   :773-776 the company, :337-370, :777-786 and :915-922 the services,
-   :372-393 and :787-790 the works) with the tokens of src/index.css,
-   --screen-h for vh, and the spec's fixes: the hero move is CSS, the triad
-   is scoped so it renders at its size, hover effects need a fine pointer, and
-   without motion the services only fade and the works' panel stays in place
-   (spec §5.8). The inquiry's styles are its component's
-   (src/components/inquiry/inquiry.css), the teaser's facade the explorer's
-   (src/explorer/explorer.css) and its ways their component's
+   poster. The opening is commit acecc2c's split hero, its pictures following
+   the theme (client feedback, 2026-12); the rest is ported from the
+   concept's css/diptych.css (:135-153 the doors, :321-335 and :773-776 the
+   company, :337-370, :777-786 and :915-922 the services, :372-393 and
+   :787-790 the works) with the tokens of src/index.css, --screen-h for vh,
+   and the spec's fixes: the seam is the registered number --s, widening is
+   CSS, the triad is scoped so it renders at its size, hover effects need a
+   fine pointer, and without motion the services only fade and the works'
+   panel stays in place (spec §5.8). The inquiry's styles are its
+   component's (src/components/inquiry/inquiry.css), the teaser's facade the
+   explorer's (src/explorer/explorer.css) and its ways their component's
    (src/components/ui/ways.css), a section's padding the site's
    (src/styles/diptych.css: .sec).
 
@@ -101,171 +102,194 @@
   transform-origin: 50% 0;
 }
 
-/* ---------- the opening (client feedback, 2026-12) ---------- */
-/* One screen, 640 px at least, less the header above it (--h), shared with
-   the Golden Residence hero so the hero move lands exactly. Three rows: the
-   slogan's, 15 % of it, and the words', 25 %, each more where its text needs
-   more, and the photographs' between them, the rest. It grows only for a
-   reader's text spacing, the photographs 200 px tall then. */
+/* ---------- the opening (spec §6.7; client feedback, 2026-12) ---------- */
+/* The seam's place, from 0 (left) to 1 (right): registered, so widening
+   animates it. Each half's clip, its ring, the seam and the pictures'
+   framing follow it. */
+@property --s {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: .5;
+}
+
+/* Commit acecc2c's split hero, the one the owner liked: one screen, 640 px
+   at least, under the header, which is in the flow above it. --s is 0.5 here
+   too, for a browser that cannot register it (it then jumps rather than
+   glides). --xg and --xm move each building into its half: the point 68 %
+   across the opening, Golden Residence's tall tower where its render spans
+   the opening, and 73 % across, Многофамилна's right pair of towers, to the
+   middle of the half, as far as the picture's edge allows. */
 .hero {
-  --h: calc(max(640px, var(--screen-h)) - var(--header-h));
-  --k: .62;
+  --s: .5;
+  --xg: min(0px, max(calc((var(--s) - 1) * 100cqw), calc(var(--s) * 50cqw - 68cqw)));
+  --xm: min(calc(var(--s) * 100cqw), max(0px, calc((1 + var(--s)) * 50cqw - 73cqw)));
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: minmax(min-content, calc(var(--h) * .15)) minmax(200px, 1fr) minmax(min-content, calc(var(--h) * .25));
-  min-height: var(--h);
+  height: calc(max(640px, var(--screen-h)) - var(--header-h));
   overflow: hidden;
   background: var(--onyx);
   container-type: inline-size;
 }
 
-/* Slogan A (spec §1.2) in one row across the seam, its left part ending
-   .3 em before it, its right part starting .3 em after it. A part wraps only
-   for a reader's text spacing. */
-.hero__title {
-  grid-area: 1 / 1 / 2 / 3;
-  align-self: center;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  padding: 14px 0 18px;
-  font-family: var(--serif);
-  font-size: clamp(34px, 4.1cqw, 80px);
-  font-weight: 500;
-  line-height: 1.06;
-  letter-spacing: -.01em;
-}
-.hero__title em { color: var(--brass-l); }
-.hero__title .split-line { display: block; }
-.sl__l .split-line {
-  padding: 0 .3em 0 var(--gut);
-  text-align: right;
-}
-.sl__r .split-line { padding: 0 var(--gut) 0 .3em; }
-
-/* A half is one link: its photograph, then its words. The two halves share
-   the opening's rows (subgrid), so their photographs end on one line; a
-   browser without subgrid lays each half out on its own. */
+/* Each half is a link across the whole opening, clipped at the seam: its
+   building fills it, and its words stand at its foot, the second row, which
+   takes what they need. */
 .half {
-  grid-row: 2 / 4;
-  position: relative;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(200px, 1fr) auto;
-  grid-template-rows: subgrid;
+  grid-template-rows: minmax(0, 1fr) auto;
   color: var(--ivory);
 }
+.half--gr { clip-path: inset(0 calc((1 - var(--s)) * 100%) 0 0); }
+.half--mn { clip-path: inset(0 0 0 calc(var(--s) * 100%)); }
+
 .half__media {
-  position: relative;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  background: var(--onyx);
 }
-.half__zoom,
-.half__media picture {
+.half--gr .half__media { transform: translateX(var(--xg)); }
+.half--mn .half__media { transform: translateX(var(--xm)); }
+/* The box round both themes' pictures, which settles as the page comes in
+   (below). */
+.half__settle {
   position: absolute;
   inset: 0;
 }
+.half__media picture,
 .half__media img {
-  position: absolute;
-  top: 0;
-  left: 0;
   width: 100%;
   height: 100%;
+}
+.half__media img {
+  display: block;
   max-width: none;
   object-fit: cover;
 }
-/* The Golden Residence page's opening picture (gr.css: .grhero__media img),
-   laid out at --k of its size, so cut and framed the same: from 5.5 % left
-   of the half to 6.5 % past it, its top, with the whole roof, at the
-   photograph's. Многофамилна's: the tall towers whole, their roofs too. */
-.half--gr .half__media img {
-  left: -5.5cqw;
-  width: calc(var(--k) * 100cqw);
-  height: calc(var(--k) * var(--h));
-  object-position: 62% 10%;
-}
-.half--mn .half__media img { object-position: 75% 0; }
+/* Acecc2c's framing, but never above a roof, nor across the seam or the
+   edge. Where a picture covers the opening by its width, as in most
+   windows, its vertical position is also a length: the roof's height in the
+   picture, a share of its width and so of the opening's (Golden
+   Residence's peak 136 px down its 2400 px render, Многофамилна's roofs
+   385 px), less 16 px. The larger of the two holds, so a wide, low window
+   keeps each roof under 16 px of picture, and the percentage never leaves a
+   gap at the foot. Across, acecc2c's 50 % and 70 % only tell where a
+   picture is wider than the opening, in a squarer window, and there they
+   took Golden Residence's peak behind the seam and Многофамилна's right
+   tower past the edge (1024 × 768). 88 % sets Golden Residence's peak, 88 %
+   across its render, where a wide window has it; 90 % holds Многофамилна's
+   pair inside its half. The light and the night render lie over each other
+   pixel for pixel: one framing serves both, and a phone on its side. */
+.half--gr .half__media img { object-position: 88% max(62%, calc(16px - 5.66cqw)); }
+.half--mn .half__media img { object-position: 90% max(58%, calc(16px - 16.04cqw)); }
 
-/* The words: the name, the free count and the place, and the action beside
-   them while the longer count, Многофамилна's, keeps its one line; in a
-   narrower half, under them. */
-.half__info {
-  grid-row: 2;
-  align-self: center;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  column-gap: 14px;
-  padding: 14px 40px 16px var(--gut);
-}
-.half--mn .half__info { padding: 14px var(--gut) 16px 40px; }
-.half__name {
-  grid-column: 1 / -1;
-  margin-bottom: 6px;
-  font-family: var(--serif);
-  font-size: clamp(30px, 2.9cqw, 46px);
-  font-weight: 500;
-  line-height: 1.1;
-}
-/* The count and its neighbourhood, a dot between them. Where the second takes
-   a line of its own, the dot falls outside the box, which clips it (by
-   clip-path: the phones narrow enough for it can be too old for
-   overflow: clip). */
-.half__count {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: .62em;
-  clip-path: inset(-1em 0);
-  color: var(--ivory-2);
-  font-size: 17px;
-  line-height: 1.5;
-}
-.half__at { position: relative; }
-.half__dot {
-  position: absolute;
-  right: 100%;
-  width: .62em;
-  text-align: center;
-}
-.half__count b {
-  color: var(--status-free-ink);
-  font-weight: 700;
-}
-.half__place {
-  margin-top: 2px;
-  color: var(--stone);
-  font-size: 15.5px;
-  line-height: 1.5;
-}
-.half__cta {
-  grid-area: 2 / 2 / span 2;
-  padding-inline: 18px;
-  font-size: 16.5px;
-  font-weight: 600;
-  letter-spacing: .01em;
-}
-@media (min-width: 1480px) {
-  .half__info { column-gap: 24px; }
-  .half__count { font-size: 18px; }
-  .half__cta { padding-inline: 26px; }
-}
-@media (max-width: 1355px) {
-  .half__info { grid-template-columns: minmax(0, 1fr); }
-  .half__cta {
-    grid-area: auto;
-    justify-self: start;
-    margin-top: 12px;
-  }
-}
-
-/* The focus ring (spec §11), on an overlay over the photograph: 4 px inside
-   the half's edges, on a band of the ground, so it shows there too. */
-.half::after {
-  content: '';
+/* The shade the other half's widening lays over the building (below). */
+.half__shade {
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+/* The words' foot: the whole width of the opening, the words at their
+   half's gutter, 24 to 48 px off the opening's foot. Its wash is the
+   theme's ground (--onyx: paper in light, black in dark), from the clear top
+   of its padding, above the name, down behind the words. Its stops are
+   lengths from the foot's top, so words that a reader spaces taller take
+   the wash up with them. */
+.half__foot {
+  grid-row: 2;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  padding: 110px var(--gut) clamp(24px, calc(var(--screen-h) * .044), 48px);
+  background: linear-gradient(180deg, transparent 0, color-mix(in srgb, var(--onyx) 46%, transparent) 79px, color-mix(in srgb, var(--onyx) 84%, transparent) 152px, color-mix(in srgb, var(--onyx) 94%, transparent) 218px, color-mix(in srgb, var(--onyx) 97%, transparent) 330px);
+}
+/* At night it rises faster: the lit façades have near-white pixels, and
+   the name's top stands 110 px down the foot. */
+:root[data-theme="dark"] .half__foot {
+  background: linear-gradient(180deg, transparent 0, color-mix(in srgb, var(--onyx) 50%, transparent) 64px, color-mix(in srgb, var(--onyx) 80%, transparent) 140px, color-mix(in srgb, var(--onyx) 92%, transparent) 330px);
+}
+.half--mn .half__foot { justify-content: flex-end; }
+
+/* The words: the name; the free count in the serif, green, beside how many
+   there are of all and the place; the action. Golden Residence's at the
+   left gutter, Многофамилна's at the right one, each within what shows of
+   its half when the other one widens to .62, 24 px off the seam. */
+.half__info {
+  display: grid;
+  justify-items: start;
+  max-width: calc(38cqw - var(--gut) - 24px);
+}
+.half--mn .half__info {
+  justify-items: end;
+  text-align: right;
+}
+.half__name {
+  margin-bottom: 10px;
+  font-family: var(--serif);
+  font-size: clamp(34px, 3.3vw, 56px);
+  font-weight: 500;
+  line-height: 1;
+}
+/* The count beside its two lines, which start on one edge in both halves.
+   The count is a RollingNumber in both, one em tall, `—` as wide as two
+   digits, so nothing moves when the live one arrives, and the two names
+   stand on one line. */
+.half__count {
+  display: flex;
+  align-items: center;
+  column-gap: 14px;
+  text-align: left;
+}
+.half__count .num {
+  color: var(--status-free-ink);
+  font-family: var(--serif);
+  font-size: clamp(50px, 4.2vw, 68px);
+  font-weight: 600;
+  line-height: 1;
+}
+.half__of {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.half__of i { font-style: normal; }
+.half__place {
+  display: block;
+  color: var(--ivory-2);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.half__cta {
+  min-height: 52px;
+  margin-top: 18px;
+  padding: 0 24px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.half__short { display: none; }
+
+/* The focus ring (spec §11): the half's own outline would fall outside its
+   clip, so the ring rides on an overlay of what shows of the half, 4 px
+   inside its edges, in the theme's text colour on a band of the ground, so
+   it shows over the building too. */
+.half::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  width: calc(var(--s) * 100%);
+  pointer-events: none;
+}
+.half--mn::after {
+  left: auto;
+  right: 0;
+  width: calc((1 - var(--s)) * 100%);
 }
 .half:focus-visible { outline: none; }
 .half:focus-visible::after {
@@ -278,28 +302,22 @@
   .half:focus-visible::after { outline-color: Highlight; }
 }
 
-/* The seam, 1 px of brass, the opening's whole height; the intro's lands on
-   it. */
+/* The seam, 1 px of brass at --s, the opening's whole height; the intro's
+   lands on it. */
 .hero__seam {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 50%;
+  left: 0;
+  z-index: 3;
   width: 1px;
   margin-left: -.5px;
   background: var(--brass);
+  transform: translateX(calc(var(--s) * 100cqw));
   pointer-events: none;
 }
 
-/* Pointing at a half, or focusing it, pales the other one's photograph a
-   little (and grows its own, with motion, below). Nothing else answers: the
-   seam, the slogan and the words stay still. */
-@media (hover: hover) and (pointer: fine) and (min-width: 901px) {
-  .hero:has(.half:hover, .half:focus-visible) .half:not(:hover, :focus-visible) .half__zoom { opacity: .72; }
-}
-
-/* The order things come in: left, then right. */
-.hero__title .sl__r { --n: 1; }
+/* The order the words come in: left, then right. */
 .half--mn .half__info { --n: 1; }
 
 /* ---------- the company (spec §6.8; extract §4.10) ---------- */
@@ -845,64 +863,106 @@
 
 /* ---------- phones: the halves stack (spec §4, §6.7) ---------- */
 @media (max-width: 900px) {
-  /* The slogan on two lines, then the halves one under the other, each its
-     photograph and its words, the seam across between them. A photograph
-     gives way on a short screen, so the slogan and all of the Golden
-     Residence half are on the first one (390 × 664). */
+  /* The buildings first (client feedback, 2026-12): two equal rows that
+     fill the screen under the header, 560 px at least, the seam across
+     between them, nothing widening. Each half is its building over its
+     whole box and its words at its very bottom, 248 px tall at least. The
+     building keeps 64 px above the words' wash, so words a reader spaces
+     taller (WCAG 1.4.12, spec §11) make their half taller, and the other one
+     with it, and nothing is cut. No more: at 320 × 568 a half has 252 px,
+     and Multifamily's words take five lines of them. */
   .hero {
+    --xg: 0px;
+    --xm: 0px;
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    min-height: 0;
+    grid-template-rows: 1fr 1fr;
+    height: auto;
+    min-height: calc(max(560px, var(--screen-h)) - var(--header-h));
   }
   .half {
-    grid-area: 2 / 1;
-    display: block;
+    position: relative;
+    inset: auto;
+    clip-path: none;
+    grid-template-rows: minmax(64px, 1fr) auto;
+    min-height: 248px;
   }
-  .half--mn { grid-area: 3 / 1; }
-  .half__media { height: clamp(max(170px, 26cqw), calc(var(--screen-h) - var(--header-h) - 330px), 62cqw); }
-  .half--gr .half__media img {
+  .half::after,
+  .half--mn::after {
     left: 0;
-    width: 100%;
-    height: 100%;
+    right: 0;
+    width: auto;
   }
   .hero__seam {
-    grid-area: 3 / 1;
+    top: 50%;
     bottom: auto;
     right: 0;
-    left: 0;
     width: auto;
     height: 1px;
     margin: -.5px 0 0;
+    transform: none;
+  }
+  /* The words on a shorter wash, the same in both themes: the name across,
+     then „69 свободни от 192“ over the place, and „Вижте“ at their right. */
+  .half__foot,
+  :root[data-theme="dark"] .half__foot {
+    padding: 44px var(--gut) 12px;
+    background: linear-gradient(180deg, transparent 0, color-mix(in srgb, var(--onyx) 76%, transparent) 41px, color-mix(in srgb, var(--onyx) 94%, transparent) 68px, var(--onyx) 136px);
   }
   .half__info,
   .half--mn .half__info {
-    display: block;
-    padding: 18px var(--gut) 26px;
-  }
-  .half__cta {
-    display: flex;
-    width: min(100%, 480px);
-    margin-top: 18px;
-  }
-  /* 32 px (extract §2.2) wherever „Многофамилна сграда“ fits on one line at
-     that size, 287 px of text between the gutters: from 328 px. Narrower, it
-     scales with the hero (its container, so a scrollbar never counts). */
-  .half__name { font-size: min(32px, calc((100cqw - 2 * var(--gut)) / 9)); }
-
-  /* Two lines, broken after „пространства“. Below 360 px the title tracks
-     tighter (after the small phones' rules). */
-  .hero__title {
-    grid-area: 1 / 1;
-    grid-template-columns: minmax(0, 1fr);
-    padding: 22px var(--gut) 20px;
-    font-size: clamp(28px, 8.4cqw, 56px);
-    line-height: 1.08;
-  }
-  .sl__l .split-line,
-  .sl__r .split-line {
-    padding: 0;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: 12px;
+    justify-items: start;
+    max-width: none;
     text-align: left;
   }
+  /* 27 px wherever „Многофамилна сграда“ fits on one line at that size, from
+     283 px; narrower, it scales with the opening (its container, so a
+     scrollbar never counts) and stays on one line. */
+  .half__name {
+    grid-column: 1 / -1;
+    margin-bottom: 2px;
+    font-size: min(27px, calc((100cqw - 2 * var(--gut)) / 9));
+    line-height: 1.12;
+  }
+  .half__count {
+    display: block;
+    font-size: 16.5px;
+    line-height: 1.35;
+  }
+  /* The count in the line's text face, its figures still tabular (.nums). */
+  .half__count .num {
+    color: var(--status-free-ink);
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: 700;
+    line-height: inherit;
+  }
+  .half__of {
+    display: inline;
+    font-size: inherit;
+    font-weight: 400;
+  }
+  .half__of i {
+    color: var(--status-free-ink);
+    font-weight: 700;
+  }
+  .half__place { font-size: 14.5px; }
+  .half__cta {
+    grid-area: 2 / 2;
+    align-self: end;
+    justify-self: end;
+    min-height: 46px;
+    margin: 0;
+    padding: 0 14px 0 16px;
+    gap: 8px;
+    font-size: 16px;
+  }
+  .half__long { display: none; }
+  .half__short { display: inline; }
 
   .bros__motto {
     justify-content: flex-start;
@@ -936,41 +996,25 @@
   .poster__facts { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* The slogan keeps two lines down to 320 px (spec §3.2), at its 28 px floor,
-   the italic's (§3.3). At the role's -.01em its first row, „Създаваме
-   пространства“, is 10.5 em: 294 px at 28 px, where a 320 px phone has
-   280 px between the gutters, and at 8.4vw it only just fits from 340 px.
-   Below 360 px it tracks -.03em (10.06 em: 282 px) and its ragged right
-   keeps 12 px, so the row fits from 314 px. From 360 px it is the role's. */
-@media (max-width: 359px) {
-  .hero__title {
-    padding-right: 12px;
-    letter-spacing: -.03em;
-  }
+/* A phone held upright shows each building's phone crop (SplitHero.jsx:
+   UPRIGHT): from its top, so the whole roof shows, then the floors down to
+   the words; across, the building in its half. */
+@media (max-width: 900px) and (max-aspect-ratio: 4/5) {
+  .half--gr .half__media img { object-position: 92% 0; }
+  .half--mn .half__media img { object-position: 88% 0; }
 }
 
 /* ---------- motion (spec §5.5, §6.7) ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  /* The entrance: the photographs settle from 1.12 (never faded: the Golden
-     Residence one is the page's LCP); the slogan's two parts rise from their
-     masks, 0.1 s apart from --arrive + .25s; the words fade up 22 px from
-     --arrive + .45s. A mask clips only while its part rises: then it is
-     gone, and nothing cuts a glyph (spec §3.3). Each motion of a photograph
-     has a box of its own: this one the <picture>, the pointer's .half__zoom,
-     the hero move's the <img>. The words' fill only backwards: an ended
-     animation that still fills holds their opacity, and the hero move could
-     not fade them. */
-  :root.js .half__media picture {
+  /* The entrance: the pictures settle from 1.12 (never faded: the light
+     Golden Residence one is the page's LCP image) on the box that holds both
+     themes' pictures, so the one the theme switch brings in never plays it
+     again; the words fade up 22 px from --arrive + .45s, the right ones
+     0.1 s later. Their fill is backwards only: once in, they are the
+     markup's own. */
+  :root.js .half__settle {
     animation: home-settle 1.4s var(--e-out) both;
     animation-delay: var(--arrive);
-  }
-  :root.js .hero__title .line-mask {
-    animation: home-mask .9s linear backwards;
-    animation-delay: calc(var(--arrive) + .25s + var(--n, 0) * .1s);
-  }
-  :root.js .hero__title .split-line {
-    animation: home-rise .9s var(--e-out) both;
-    animation-delay: calc(var(--arrive) + .25s + var(--n, 0) * .1s);
   }
   :root.js .half__info {
     animation: home-info 1s var(--e-out) backwards;
@@ -992,59 +1036,22 @@
     animation-delay: calc(.2s + var(--i) * 6ms);
   }
 
-  /* Pointing at a half, or focusing it, grows its photograph. Only where a
-     pointer hovers and the halves sit side by side. */
+  /* Widening (spec §6.7): pointing at a half, or focusing it, moves the seam
+     to 62 % or 38 % over 0.9 s, the pictures with it, and shades the other
+     half 40 % with the ground. Only where a pointer hovers and the halves
+     sit side by side: a tap, a pen and a phone never widen, nor does reduced
+     motion (outside this query the halves stay at 50/50). */
   @media (hover: hover) and (pointer: fine) and (min-width: 901px) {
-    :root.js .half__zoom { transition: transform .9s var(--e-out), opacity .4s var(--e-soft); }
-    :root.js .half:hover .half__zoom,
-    :root.js .half:focus-visible .half__zoom { transform: scale(1.03); }
-
-    /* The hero move: a click on the Golden Residence half (SplitHero.jsx)
-       sets data-moving, and where its photograph's frame stands from the
-       opening's edges (--x, --y, --r, --b). The frame takes the whole
-       opening, over everything else, and the picture in it the Golden
-       Residence hero's own box; in 0.8 s, expo.inOut, the frame opens and
-       the picture grows from where they stood, and that hero's wash (gr.css:
-       .grhero::after) comes in. The slogan and the words fade over 0.3 s. So
-       the last frame is the one the page lands on, the pointer's 1.03, about
-       the photograph's middle, gone too. */
-    :root.js .hero[data-moving] .half--gr { position: static; }
-    :root.js .hero[data-moving] .half--gr::after { content: none; }
-    :root.js .hero[data-moving] .half--gr .half__media {
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      background: none;
-      animation: home-open .8s var(--e-io) backwards;
-    }
-    :root.js .hero[data-moving] .half--gr .half__zoom {
-      transform: none;
-      transform-origin: calc((100% + var(--x) - var(--r)) / 2) calc((100% + var(--y) - var(--b)) / 2);
-      transition: transform .8s var(--e-io);
-    }
-    /* An ended animation that still fills makes Chrome resample the picture,
-       a hair softer than the landed page's: the settle goes, and the move's
-       own fill only backwards. */
-    :root.js .hero[data-moving] .half--gr .half__media picture { animation: none; }
-    :root.js .hero[data-moving] .half--gr .half__media img {
-      left: 0;
-      width: 100cqw;
-      height: var(--h);
-      transform-origin: 0 0;
-      animation: home-grow .8s var(--e-io) backwards;
-    }
-    :root.js .hero[data-moving] .half--gr .half__media::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(90deg, color-mix(in srgb, var(--onyx) 97%, transparent) 0%, color-mix(in srgb, var(--onyx) 93%, transparent) 30%, color-mix(in srgb, var(--onyx) 55%, transparent) 46%, transparent 60%);
-      animation: home-wash .8s var(--e-io) backwards;
-    }
-    :root.js .hero[data-moving] .hero__title,
-    :root.js .hero[data-moving] .half__info {
+    :root.js .hero { transition: --s .9s var(--e-out); }
+    :root.js .hero:has(.half--gr:hover, .half--gr:focus-visible) { --s: .62; }
+    :root.js .hero:has(.half--mn:hover, .half--mn:focus-visible) { --s: .38; }
+    :root.js .half__shade {
+      background: var(--onyx);
       opacity: 0;
-      transition: opacity .3s var(--e-soft);
+      transition: opacity .9s var(--e-out);
     }
+    :root.js .hero:has(.half--gr:hover, .half--gr:focus-visible) .half--mn .half__shade { opacity: .4; }
+    :root.js .hero:has(.half--mn:hover, .half--mn:focus-visible) .half--gr .half__shade { opacity: .4; }
   }
 }
 
@@ -1055,18 +1062,7 @@
 :root.js.intro [data-arrive] .intro-doors { display: none; }
 
 @keyframes home-settle { from { transform: scale(1.12); } }
-@keyframes home-rise { from { transform: translateY(112%); } }
-/* The mask's clip while its part rises: 1.2 em below the line's top, under
-   the landed line's descenders, and above the ascender tips of Bulgarian
-   д, в and б while the line waits 112 % down. */
-@keyframes home-mask { from, to { clip-path: inset(0 0 .12em 0); } }
 @keyframes home-info { from { opacity: 0; transform: translateY(22px); } }
-@keyframes home-grow { from { transform: translate(calc(var(--x) - 5.5cqw), var(--y)) scale(var(--k)); } }
-@keyframes home-open {
-  from { clip-path: inset(var(--y) var(--r) var(--b) var(--x)); }
-  to { clip-path: inset(0); }
-}
-@keyframes home-wash { from { opacity: 0; } }
 
 @keyframes intro-doors { from { visibility: visible; } to { visibility: hidden; } }
 @keyframes intro-door-l { from { transform: none; } to { transform: translateX(-101%); } }
