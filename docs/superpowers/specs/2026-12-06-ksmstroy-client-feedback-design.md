@@ -115,6 +115,8 @@ The user agreed to every proposal in Claude's reply ("yes, I agree with all list
 
 ### 4.4 Photographs in the dark theme (decided: A)
 
+> **Changed on 2026-12-09 (the user's answer at Gate B).** The buildings' pictures follow the theme: Home's opening and Продажби show both buildings on a light sky in light and at night in dark, and Golden Residence's page shows its day picture in light and the night one in dark. A hovered floor takes its own status colour. The plan's „After Gate B“ has the details and wins where this section differs.
+
 - **A. Day photographs in both themes (chosen by the user on 2026-12-06: "Daytime in both").**
   - One image per section, and preloads that don't depend on the theme: one hero request per visit, with no JS on the light path.
   - The night renders and FacadeLights' lit-floor effect (Многофамилна's facade) retire, which frees first-load bytes on its pages.
@@ -346,6 +348,8 @@ Mockup: `3-apartment.html?b=А&f=5&a=02`, `shots/3-apartment.png`.
 - Outlines must read on the sheets' pastel rooms, checked on the check sheets (yellow first). The fallback is a thin dark halo.
 
 ### 5.8 Sections and pictures
+
+> **Changed on 2026-12-09 (the user's answer at Gate B).** The buildings' pictures follow the theme: Home's opening and Продажби show both buildings on a light sky in light and at night in dark, and Golden Residence's page shows its day picture in light and the night one in dark. A hovered floor takes its own status colour. The plan's „After Gate B“ has the details and wins where this section differs.
 
 The last column applies to both themes under §4.4 A.
 

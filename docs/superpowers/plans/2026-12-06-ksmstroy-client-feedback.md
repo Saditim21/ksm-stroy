@@ -1122,6 +1122,143 @@ it('lets the page scroll on at the table’s ends')                      // the 
 - **Nothing moves under the pointer on Home.** The halves no longer widen. Pointing at a half, or focusing it, grows its photograph to 1.03 and pales the other one a little; the seam, the slogan and the words stay still.
 - **The move from Home into Golden Residence stays, and lands seamlessly.** Golden Residence's photograph on Home is that page's opening picture, at its size and framing, scaled down into the half. A click scales it up over the whole opening as the words fade and the wash comes in, and the page lands on that very frame. Only where it plays today (a fine pointer, 901 px and up, motion on, at the top).
 
+## After Gate B (2026-12-09)
+
+The user's answer, verbatim: "Okay I see the changes. I see that you changed the images in the hero home section, but i really liked it how it was before and I hoped that you would be able to change the background of the images to light as it is on dark, just when switch between dark and light to have the background changed. The продажби page i see its not changed to light, so if we can somehow make the same there that would be really great, if not we can think of another approach. When I hover the floors its yellow collor, but it should be green if there are free apartments on that floor and red for sold out. This text should be removed from the hero section: Създаваме пространства за мечтания живот. For mobile they want to see the picture better of both buildings, so we need to bring the title and the number of free apartments a bit more down and maybe smaller. And chech on mobile if everything is easy to understand and well structured."
+
+Tasks B1 to B5 answer it. They run before Task 14a, and the user sees them before the plan goes on.
+
+**What it changes in this plan:**
+- **The buildings' pictures follow the theme.** Home's opening and Продажби show the two buildings on a light sky in the light theme, and the night pictures in the dark one. Golden Residence's own page keeps its approved day picture in the light theme and shows the night one in the dark. This supersedes "Daytime in both" (spec §4.4, §5.8) for these screens, Task 13's Home opening, and Task 16's gateway.
+- **Task 16 runs now,** as B3.
+- **Task 18 keeps the night pictures:** `mn-dusk`, `src/data/images/mn-night.json` and `public/img/mn-dusk-*` stay.
+- The pictures, the trial and its screens: `C:/ksm-stroy/design/2026-12-09-light-pictures/` (README.md there).
+
+### Task B1: Home's opening, with pictures that follow the theme
+
+**Where the look comes from:**
+- The composition is commit acecc2c's, which the user liked: `git show acecc2c:src/pages/home/SplitHero.jsx` and `acecc2c:src/pages/home/home.css` („the split hero“, its phone block and its motion). Start from that code, not from today's.
+- The trial shows the result: `C:/ksm-stroy/design/2026-12-09-light-pictures/trial/` (`SplitHero.trial.jsx`, `opening.css`, `screens/h-*.png`, `screens/gr-dark*.png`). It is a look reference: it has no focus ring, no entrance, no reduced-motion handling and no room for a reader's text spacing.
+
+**Files:**
+- Create: `src/components/ui/ThemePicture.jsx` and `src/utils/themePictures.js`, each with its test; `src/assets/buildings/gr-light-2400.webp` and `mn-light-2400.webp` (copies of the design folder's); `src/data/images/buildings.json` and the files in `public/img` (by `npm run images`)
+- Modify: `scripts/images/sources.json`; `src/shell/ThemeSwitch.jsx`; `src/pages/home/SplitHero.jsx`, `home.css`; `src/pages/golden-residence/GrHero.jsx`, `gr.css`; `src/root.jsx`, `src/shell/arrival.js`, `src/styles/motion.css` (the hero move goes); `scripts/smoke/smoke.mjs`
+- Delete: `src/pages/home/heroMove.test.jsx`
+- Test: `home.test.jsx`, `home.prerender.test.jsx`, `home.css.test.js`, `GrHero.test.jsx`, `gr.css.test.js`, `gr.prerender.test.jsx`, the theme switch's tests, `root.test.jsx`, `motion.test.js`
+
+**The pictures** (`sources.json`, group `buildings`):
+
+| Id | Source | Crop (left, top, width, height) | Widths |
+| --- | --- | --- | --- |
+| `gr-light` | `src/assets/buildings/gr-light-2400.webp` | | 800, 1400, 1600, 1920, 2400 |
+| `mn-light` | `src/assets/buildings/mn-light-2400.webp` | | 800, 1400, 1600, 1920, 2400 |
+| `gr-light-m` | as `gr-light` | 737, 51, 1560, 1200 | 720, 1000, 1280, 1560 |
+| `gr-dusk-m` | as `gr-dusk` | 737, 51, 1560, 1200 | 720, 1000, 1280, 1560 |
+| `mn-light-m` | as `mn-light` | 857, 206, 1491, 1149 | 720, 1000, 1280, 1491 |
+| `mn-dusk-m` | as `mn-dusk` | 857, 206, 1491, 1149 | 720, 1000, 1280, 1491 |
+
+The light and the dusk picture of a building lie over each other pixel for pixel: the same framing serves both. AVIF quality is yours between 42 and 50, as the LCP allows.
+
+**Interfaces, produced** (B3 and Tasks 14 and 18 use them):
+
+```jsx
+// Two pictures in one place; the page's theme shows one of them. `light` and
+// `dark` are { image, art?, sizes?, imgClassName? }; the other props are shared.
+// The light one takes `priority`, `eager` and `fetchPriority`; the dark one is
+// lazy and hidden, so a light visitor never downloads it.
+<ThemePicture light={…} dark={…} alt sizes priority eager fetchPriority />
+
+// src/utils/themePictures.js
+// Loads the other theme's pictures within a screen of what shows now; resolves
+// when they can be painted.
+export function warmThemePictures(): Promise<void>
+```
+
+**Requirements:**
+
+1. **The theme decides, in CSS alone.** `:root[data-theme="dark"]` shows the dark picture; nothing in React reads the theme, and the prerendered HTML serves both. Only the picture on show is exposed to assistive technology.
+2. **The switch waits for the picture.** Today the circle grows over two empty halves on a slow connection (`screens/toggle-light-1440.png`).
+   - Pointing at the switch, focusing it or pressing it starts `warmThemePictures()`. A hidden lazy picture doesn't load by itself: set `loading = 'eager'`.
+   - A click changes the theme once those pictures can be painted, and after 900 ms at the latest. On a page without such pictures it changes at once, as today.
+   - A second click while it waits starts nothing more.
+   - The same holds without the View Transitions API and under reduced motion.
+   - The incoming picture doesn't replay the entrance: put the entrance's animation on an element that isn't switched.
+3. **Home, the composition** (acecc2c's):
+   - Two halves and one seam, each half one link. `--s`, `--xg`, `--xm`, the clips, object positions 50 % 62 % and 70 % 58 %.
+   - Pointing at a half or focusing it moves the seam to .62 or .38 over .9 s and shades the other half 40 % with the ground, under the same conditions as then (hover, a fine pointer, 901 px, motion allowed).
+   - The entrance: the pictures settle from 1.12, the words come up.
+   - The focus ring, also in forced colours.
+   - The header is in the flow now. Offsets that add `--header-h`, `--bar-h` or `--eu-h` to leave room for it would count it twice: drop them (the ring's and the seam's `top`, the phone rows, `--sy`).
+4. **Home, without the slogan.** „Създаваме пространства за мечтания живот“ leaves the opening. The page keeps one `h1`, for assistive technology and search: „КСМ Строй: апартаменти в две нови сгради в София“ (`sr-only`).
+5. **Home, the words on a desktop.** Golden Residence at the left gutter, Многофамилна at the right one:
+   - the name, `clamp(34px, 3.3vw, 56px)`;
+   - the free count in the serif, green (`--status-free-ink`), `clamp(50px, 4.2vw, 68px)`, beside two lines: „свободни от 192“ (18 px, semi-bold) and „жк Левски Г, София“ (16 px); for Многофамилна „свободни от 144“ and „ж.к. Връбница-1 · към 01.12.2025“;
+   - the solid button „Изберете апартамент →“, 52 px tall.
+   - The count stays live, `—` until the data arrives, and nothing moves when it does.
+6. **The wash** behind the words is mixed from `--onyx`, so it is paper in light and black in dark. The trial's stops are a good start. Tie its height to the words' block, so it still reaches over the name when a reader's text spacing makes the block taller. Every text pair is 4.5:1 or more (the large ones 3:1), at `--s` .38, .5 and .62, in both themes.
+7. **Phones (up to 900 px): the buildings first.** The client wants to see both buildings better.
+   - The opening fills the screen under the header, with two equal halves, each at least 248 px tall.
+   - The phone crops, framed so that the whole roof and nearly every floor show above the words, with the words at the very bottom of each half.
+   - The name in 27 px (smaller on narrow screens, on one line from 320 px), then „**69 свободни** от 192“ in 16.5 px, then the place in 14.5 px („жк Левски Г, София“; „ж.к. Връбница-1 · към 01.12.2025“). The button reads „Вижте →“, at least 44 px tall, at the right beside the last two lines.
+   - With a reader's text spacing the halves grow; nothing is cut off and nothing overlaps.
+8. **Low windows.** At 1366 × 650 today's framing cuts Golden Residence's roof (`screens/h-1366.png`). From 600 px of window height up, both roofs are whole, with 16 px of picture or more above them, at 1024 to 1920 px wide. One way is a length for the vertical object position, limited by where the roof stands in the picture.
+9. **The accessible name** of each half contains the words it shows (WCAG 2.5.3), „Вижте“ on a phone included. Its own text does that without an `aria-label`.
+10. **Golden Residence's opening** shows `gr-day` in light, as now, and `gr-dusk` in dark (on phones `gr-dusk-m`), through `ThemePicture`. Frame the night picture so that the tower stands clear of the text and its roof is whole (`screens/gr-dark.png`, `gr-dark-390.png`).
+11. **The hero move goes.** Home's picture is no longer the page's, so both halves open their page through the doors. Remove `makesTheMove`, the moving state, `arrive: 'hero'`, `[data-arrive="hero"]` and their tests and smoke checks. The `cut` arrival stays.
+
+**Checks:**
+- The pictures: at 1920 × 1080, 1440 × 900, 1366 × 650, 1024 × 768, 820 × 1180, 768 × 1024, 390 × 844, 390 × 664, 360 × 640 and 320 × 568, in both themes; 844 × 390 (a phone on its side) shows the roofs.
+- The switch on a slow connection: `C:/ksm-stroy/design/2026-12-09-light-pictures/scripts/toggle.mjs` films it. No frame shows a half without its building.
+- `MSYS_NO_PATHCONV=1 npm run perf -- / /projects/golden-residence` ≤ 2.50 s each.
+
+- [ ] **Step 1: Tests**
+
+```js
+// ThemePicture
+it('shows the light picture, and the dark one only under data-theme="dark"')   // classes + the CSS rule
+it('loads only the light one by itself')                                        // dark: loading="lazy", no priority
+// themePictures
+it('loads the hidden pictures near the screen and resolves when they decode')
+it('resolves at once on a page without any')
+// ThemeSwitch
+it('waits for the other theme’s pictures before it switches, 900 ms at most')
+it('starts nothing more on a second click while it waits')
+it('warms the pictures when the pointer or the focus reaches it')
+// Home
+it('has no slogan, and one h1 for assistive technology')
+it('serves each half a light and a dark picture')
+it('opens both pages through the doors')                                        // no state, no delay
+// Golden Residence
+it('opens on the day picture in light and the night one in dark')
+```
+
+- [ ] **Step 2:** Run them. Expected: FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4: Verify:** the tests, the full suite, lint, the build, `check:dist`, smoke, then the checks above.
+- [ ] **Step 5:** Commits: `feat(images): the two buildings on a light sky`, `feat(theme): pictures that follow the theme`, `feat(home): the opening as it was, light by day and dark by night`.
+
+### Task B2: A hovered floor in its own colour
+
+The user: "When I hover the floors its yellow collor, but it should be green if there are free apartments on that floor and red for sold out."
+
+**Files:**
+- Modify: `src/explorer/FloorPicker.jsx`, `src/explorer/Facade.jsx` (`PickerFacade`), `src/explorer/floorPicker.css`, `src/explorer/FloorList.jsx`, `src/explorer/floorList.css`
+- Test: theirs
+
+**Requirements:**
+1. The colour is the floor's own, from the model (`summarizeFloor`, `src/utils/availability.js`): green with at least one free apartment; red when every one is sold or blocked; yellow when none is free and at least one is reserved. Before the data arrives, and for `unknown`, the floor lights up neutral (ink on the ground), never in a status colour.
+2. It shows in all three places that light up together: the band across the building (fill and outline), the floor's number beside it, and the row's mark at its left edge.
+3. On the photograph the fill lets the windows show and is plainly green, red or yellow at a glance, in both themes. The outline is the status colour in full.
+4. The number's chip has text at 4.5:1 or more on its colour.
+5. The colour is never the only sign: the row next to it says „6 свободни“, „продадени“ in words, as now.
+6. Pointing, keyboard focus and the row's hover light up the same floor, as now. A tap still opens it at once.
+
+- [ ] **Step 1: Tests:** a fixture with one free, one reserved-only, one sold-out and one unknown floor: the band, the number and the row carry the floor's status class; without data none does. The CSS gives each class its token.
+- [ ] **Step 2:** Run them. Expected: FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4: Verify:** the tests, the full suite, lint, the build, `check:dist`, smoke. Screenshots at 1440 × 900 of a hovered green floor (block А, floor 5) and a red one (block Б, floor 4), in both themes.
+- [ ] **Step 5:** Commit `feat(explorer): a hovered floor in its own colour`.
+
 ### Task 14a: Многофамилна's block Б, the right way round
 
 Added on 2026-12-08; runs right after Gate B, before Task 14. KSM's own drawings show that block Б is the mirror image of block А: Б2 and Б6 mirror А2 and А6, with the same room areas (`C:/ksm-stroy/design/2026-12-06-client-feedback/shots/mn-block-b-mirrors-a.png`). The site shows block Б's floor plan unmirrored, with block А's labels („А7“) and half-legible areas. That is wrong data, which the client asked us never to show.
