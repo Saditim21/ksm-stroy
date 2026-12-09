@@ -1130,7 +1130,7 @@ Tasks B1 to B5 answer it. They run before Task 14a, and the user sees them befor
 
 **What it changes in this plan:**
 - **The buildings' pictures follow the theme.** Home's opening and Продажби show the two buildings on a light sky in the light theme, and the night pictures in the dark one. Golden Residence's own page keeps its approved day picture in the light theme and shows the night one in the dark. This supersedes "Daytime in both" (spec §4.4, §5.8) for these screens, Task 13's Home opening, and Task 16's gateway.
-- **Task 16 runs now,** as B3.
+- **Task 16 runs now,** as B3, which replaces it. B4 replaces Task 17's teaser: Home's „етаж по етаж“ becomes the floor picker itself.
 - **Task 18 keeps the night pictures:** `mn-dusk`, `src/data/images/mn-night.json` and `public/img/mn-dusk-*` stay.
 - The pictures, the trial and its screens: `C:/ksm-stroy/design/2026-12-09-light-pictures/` (README.md there).
 
@@ -1258,6 +1258,127 @@ The user: "When I hover the floors its yellow collor, but it should be green if 
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4: Verify:** the tests, the full suite, lint, the build, `check:dist`, smoke. Screenshots at 1440 × 900 of a hovered green floor (block А, floor 5) and a red one (block Б, floor 4), in both themes.
 - [ ] **Step 5:** Commit `feat(explorer): a hovered floor in its own colour`.
+
+### Task B3: Продажби, light, with the floor list
+
+The user: "The продажби page i see its not changed to light, so if we can somehow make the same there that would be really great, if not we can think of another approach." Simply lightened, today's layout fails: the buildings turn into ghosts behind the text, and the title sits in a roof (`screens/sales-simply-lightened.png`). So the words move under the pictures.
+
+This task replaces Task 16.
+
+**Where the look comes from:** `C:/ksm-stroy/design/2026-12-09-light-pictures/trial/` (`Gateway.trial.jsx`, `gw2.css`, `screens/s-light.png`, `s-dark.png`, `s-390-walk.png`, `s-390-walk-dark.png`; `s-1366.png` shows what to avoid in a low window).
+
+**Files:**
+- Create: `src/pages/projects/projects.clicks.test.jsx` (through `tests/contracts/site.jsx`'s `renderSiteAt`)
+- Modify: `src/pages/projects/Gateway.jsx`, `FloorLedger.jsx`, `FreeList.jsx`, `projects.css`, `src/explorer/projects/mn.units.js`, `mn.js`, `scripts/smoke/smoke.mjs`
+- Test: `projects.test.jsx`, `FloorLedger.test.jsx`, `projects.prerender.test.jsx`, `projects.hydration.test.jsx`, `projects.motion.test.jsx`, `projects.css.test.js`, `lightIslands.test.jsx`
+
+**Interfaces, consumed:**
+- `ThemePicture` and `src/data/images/buildings.json` (B1);
+- `FloorList({ project, model, block })`, with no `onOpen` (Task 11; B2 changed its colours);
+- `floorHref(projectId, letter, floor)` (Task 9).
+
+**The gateway** (its own commit):
+
+1. Two halves on one seam, neither `.dark`. Golden Residence's `gr-light` and `gr-dusk`, Многофамилна's `mn-light` and `mn-dusk`, each building whole, roofs and ends. The light Golden Residence picture has `priority`.
+2. „Продажби“ and „Апартаменти в две нови сгради в София“ stand over the seam in a strip of sky, clear of both roofs.
+3. Under each picture, on the page's ground: the name and the place at the left; the free count at the right, in the green serif, with „свободни от 192“ under it; the status bar, 10 px; „8 резервирани, 115 продадени“ (with „· по данни към 01.12.2025“ for Многофамилна); „**3** ателиета · **26** двустайни · **40** тристайни · от 43,98 до 114,58 м²“.
+4. Two actions: the solid button „Изберете етаж“ → `page + explorer`, and „Само свободните →“, which filters the list below, as now. Both at least 44 px tall.
+5. The halves no longer widen under the pointer: their two actions would move.
+6. In windows from 620 px tall, at 1024 px wide and up, the roofs stay whole and clear of the title, and the solid button is on the first screen.
+7. **Phones (up to 900 px):** the title first, then for each building its picture, its name on a line of its own (one line from 320 px), the place and the count, the bar and the words, and the two actions at full width. A line never starts with „·“.
+8. Every line is there from the first paint, „—“ or empty, so nothing moves when the data comes, as now.
+
+**„Етаж по етаж“** (its own commit):
+
+9. The squares go. `FloorList` shows the floors, its rows links to the floor on its block's page (`/projects/golden-residence/block-a?floor=5`), which opens the floor view.
+10. The building toggle stays, each button with its free count: „Golden Residence · 69 свободни“, „Многофамилна сграда · 16 свободни“.
+11. From 1250 px the two blocks' lists stand side by side, each under „Блок А“ / „Блок Б“ with its free count. Below that the blocks are tabs, in the look of `FloorPicker`'s, and one list shows.
+12. The text: „Изберете сграда, блок и&nbsp;етаж. Ще видите плана на етажа с&nbsp;всеки апартамент.“
+13. Многофамилна's attic row needs `floorWord`, which `MN_UNITS` lacks. Move `floorWord` and `floorMeta` into `mn.units.js`, and have `mn.js` use them from there.
+
+**The free apartments** (with the second commit):
+
+14. Sizes for older readers: the pills, the rows' text and „Вижте“ 16 px, the labels 15 px or more, 44 px targets. The types start with a capital, as in the explorer's list. „Покажи още 75“ becomes „Покажете още 75“.
+
+- [ ] **Step 1: Tests**
+
+```js
+it('shows each building light by day and dark by night')                 // ThemePicture's two pictures; no .dark
+it('says each building’s free count, the rest, the types and the areas')
+it('links each floor to its block’s page')                               // /projects/golden-residence/block-a?floor=5
+it('names the attic in Многофамилна’s list')                             // „Етаж 10 тавански“
+it('opens an apartment in two clicks from /projects')                    // a row → the floor view → a unit → the apartment view
+it('has no squares')                                                     // no .fr__c
+// CSS: the blocks are tabs below 1250 px; the halves don't widen; text 14 px or more
+```
+
+- [ ] **Step 2:** Run them. Expected: FAIL.
+- [ ] **Step 3:** Implement, and update smoke's checks.
+- [ ] **Step 4: Verify:** the tests, the full suite, lint, the build, `check:dist`, smoke; `MSYS_NO_PATHCONV=1 npm run perf -- /projects` ≤ 2.50 s; `MSYS_NO_PATHCONV=1 node scripts/sweep/lightness.mjs --route /projects` passes; screenshots in both themes at 1920 × 1080, 1440 × 900, 1366 × 650, 1024 × 768, 768 × 1024, 390 × 844 and 320 × 568.
+- [ ] **Step 5:** Commits: `feat(projects): both buildings in light and dark, the words under them`, `feat(projects): the floors as a list, the free apartments in larger type`.
+
+### Task B4: Home's floors and the garages, as everywhere
+
+The phone check found two places that still count apartments in a way of their own:
+- **Home's „Golden Residence, етаж по етаж“** sets large counts beside tiny floor numbers („8 ✓ 6“ is floor 8 with six free). On a phone the column „6 5 5 4 4 3 6 9“ reads like floors out of order, and the text speaks of a left and a right block and of clicking.
+- **„Гаражи и паркоместа“** shows 113 and 68 small squares, the kind the client found confusing.
+
+**Files:**
+- Modify: `src/explorer/FloorPicker.jsx`, `src/pages/home/TeaserSection.jsx`, `home.css`, `src/explorer/Facade.jsx` and `explorer.css` (compact mode goes), `src/pages/golden-residence/ParkingSection.jsx`, `gr.css`, `scripts/smoke/smoke.mjs`
+- Create: `src/explorer/FloorPickerView.jsx`, `src/pages/home/home.clicks.test.jsx`
+- Delete: what only compact mode used (the rails, the counts, the live caption), with its tests
+- Test: `teaser.test.jsx`, `home.css.test.js`, `Facade`'s and `FloorPicker`'s tests, the parking tests, `gr.css.test.js`
+
+**Requirements:**
+
+1. **One way to choose a floor.** Home's section is the floor picker: the block tabs with their free counts, the room types, the building with its floor numbers, and the floor rows. It looks and works as on Golden Residence's page.
+2. **`FloorPickerView`** is the picker without the explorer's context: `{ project, model, block, tabs, facadeProject, onOpenFloor, onWarm }`. `FloorPicker` gives it the context's values; Home gives it its own. Adjust the props if the code asks for it, and say so in the report.
+3. **On Home a floor opens on Golden Residence's page**, `?floor=А-5`, as now, with the dialogs' chunk loading from the click. A click with a modifier follows the row's link to the block page.
+4. **The words:** the heading stays „Golden Residence, <em>етаж</em> по етаж“; under it „Изберете блок и&nbsp;етаж. Ще видите плана на етажа с&nbsp;всеки апартамент.“ Under the picker one link in place of the two ways: „Всички 192 апартамента в&nbsp;списък →“ → `/projects/golden-residence?view=list#explorer`.
+5. **The garages and parking places:** the large free count with „свободни от 113“, then the site's status bar (`.flr__bar`'s look) with the counts in words, then the list of the free ones and the inquiry, as now. No squares. The numbers stay live, `—` until the data arrives, and nothing moves when it does.
+6. The list's summary („Свободните гаражи (47)“) is at least 44 px tall, with text of 16 px.
+
+- [ ] **Step 1: Tests**
+
+```js
+it('shows Golden Residence’s floors as rows, with their counts in words')   // Home
+it('opens a floor on Golden Residence’s page')                              // ?floor=А-5
+it('opens an apartment in two clicks from Home')                            // home.clicks.test.jsx
+it('shows the garages as a bar and words, without squares')
+```
+
+- [ ] **Step 2:** Run them. Expected: FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4: Verify:** the tests, the full suite, lint, the build, `check:dist` (`/` stays under its cap), smoke; screenshots in both themes at 1440 × 900, 1024 × 768 and 390 × 844.
+- [ ] **Step 5:** Commits: `feat(home): Golden Residence's floors in the floor picker`, `feat(gr): the garages as a bar, not squares`.
+
+### Task B5: Forms, the list on phones, plainer names
+
+From the phone check.
+
+**Files:**
+- Modify: `src/components/inquiry/inquiry.css` (and `InquiryFields.jsx` if the markup needs it), `src/explorer/UnitList.jsx`, `explorer.css`, `src/explorer/ViewTabs.jsx`, `ExplorerSection.jsx`, `src/explorer/PlanStage.jsx`, `src/pages/mnogofamilna/mn.css` (the room kept for the list)
+- Test: theirs
+
+**Requirements:**
+
+1. **The inquiry form, everywhere it stands** (Home, both projects, Контакти):
+   - Each field is a box: a 1.5 px border in ink at 3:1 or more, on `--card`, at least 52 px tall. The text inside is 17 px.
+   - The label stands above it, 16 px, semi-bold, in ink.
+   - The tick box is 24 px, its text 16 px, and a tap on either ticks it. The whole line is a 44 px target.
+   - The messages under the fields are 15 px or more.
+   - On phones „Изпратете запитване“ takes the full width, 56 px tall.
+   - What is checked, what is sent and when stays exactly as it is. `tests/contracts/*` pass unmodified.
+2. **The apartments' list on phones** (up to 809 px, where its rows take two lines): the rows run on the page, with no box that scrolls inside it. The first 12 show, then a button „Покажете още 24“ (fewer when fewer are left), at least 48 px tall, adds the next ones and keeps the focus. A filter or another order starts at 12 again. Where focus has to come back to a row further down, that row is shown. From 810 px the box stays.
+3. **The two views' names:** „Визуално“ becomes „По етажи“, „По критерии“ becomes „Всички апартаменти“, in the tabs and wherever the site names them. The addresses (`?view=list`) stay.
+4. **The heading follows the view.** On „По етажи“ it stays „Изберете <em>етаж</em>“ with its text. On „Всички апартаменти“ it reads „Изберете <em>апартамент</em>“ with „Филтрирайте по блок, етаж, вид и&nbsp;площ. Изберете ред, за да отворите апартамента.“
+5. **The floor view on phones:** right under the plan and its buttons, „Докоснете апартамент на плана или в&nbsp;списъка, за да го отворите.“ The note about the areas stays at the end, without saying it twice.
+
+- [ ] **Step 1: Tests** for each requirement; the form's behaviour tests pass unchanged.
+- [ ] **Step 2:** Run them. Expected: FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4: Verify:** the tests, the full suite, lint, the build, `check:dist`, smoke; screenshots in both themes at 390 × 844, 320 × 568 and 1440 × 900. Never submit the form.
+- [ ] **Step 5:** Commits: `feat(inquiry): the form's fields as boxes, in larger type`, `feat(explorer): the list runs on the page on phones; plainer names for the two views`.
 
 ### Task 14a: Многофамилна's block Б, the right way round
 
