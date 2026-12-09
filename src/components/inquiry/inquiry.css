@@ -3,9 +3,11 @@
    concept's css/diptych.css (:232-253 the form, :405-412 the contact half,
    :787-790 their phone rules) with the tokens of src/index.css and the
    spec's fixes:
-   - a control's border is hair-ctl, which reaches 3:1 on onyx (spec §2.1);
-   - the fields keep the site's focus ring (spec §11, ruling F9), and the
-     concept's brass-l underline stays as a second cue;
+   - each field is a box, 1.5 px of ink on the card, in larger type (client
+     feedback 2026-12, Task B5: a thin underline read as no field at all);
+     a chip's border is hair-ctl, which reaches 3:1 on onyx (spec §2.1);
+   - the fields keep the site's focus ring (spec §11, ruling F9), and their
+     border turns brass-l as a second cue;
    - an invalid field is status-sold, its message status-sold-ink;
    - hover effects only where a pointer hovers (spec §2.2).
 
@@ -55,24 +57,28 @@
   display: grid;
   gap: 8px;
 }
+/* The label over its field, 16 px, semi-bold, in ink. */
 .field label,
 .field__label {
-  color: var(--stone);
-  font-size: 13px;
-  letter-spacing: .02em;
+  color: var(--ivory);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
 }
-/* Underlined, 17 px ivory on the ground. */
+/* A box: 1.5 px of ink, at 3:1 and more on the card in both themes, 52 px
+   tall at least, its text 17 px in ink. */
 .field input,
 .field select,
 .field textarea {
   width: 100%;
-  padding: 10px 0 12px;
-  border: 0;
-  border-bottom: 1px solid var(--hair-ctl);
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--ivory);
   border-radius: 0;
-  background: transparent;
+  background: var(--card);
   color: var(--ivory);
   font-size: 17px;
+  line-height: 1.4;
   transition: border-color .25s;
 }
 .field textarea {
@@ -80,26 +86,27 @@
   line-height: 1.5;
   resize: vertical;
 }
-/* The select draws its own chevron, in brass. */
+/* The select draws its own chevron, in brass, inside its box. */
 .field select {
-  padding-right: 26px;
+  padding-right: 44px;
   appearance: none;
-  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23B8954A'/%3E%3C/svg%3E") no-repeat right 4px center;
+  background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23B8954A'/%3E%3C/svg%3E") no-repeat right 16px center;
 }
 .field select option {
   background: var(--umber);
   color: var(--ivory);
 }
-/* A second cue beside the ring: the underline turns brass-l. */
+/* A second cue beside the ring: the border turns brass-l. */
 .field input:focus,
 .field select:focus,
 .field textarea:focus { border-color: var(--brass-l); }
 /* An invalid field keeps its colour while it is fixed. */
 .field [aria-invalid='true'],
 .field [aria-invalid='true']:focus { border-color: var(--status-sold); }
+/* The messages under the fields: 15 px. */
 .field__err {
   color: var(--status-sold-ink);
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.4;
 }
 /* A field's hint under its label, which the field names as its description
@@ -107,7 +114,7 @@
 .field__hint {
   margin-top: -2px;
   color: var(--stone);
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.45;
 }
 
@@ -143,24 +150,31 @@
   display: grid;
   gap: 8px;
 }
+/* The tick box, 24 px, and its words, 16 px, are one label
+   (InquiryFields.jsx): a tap on either ticks it, and the whole line is a
+   target 44 px tall at least. */
 .consent {
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  min-height: 44px;
+  padding: 10px 0;
   color: var(--stone);
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1.5;
+  cursor: pointer;
 }
 .consent input {
   flex: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 3px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
   accent-color: var(--brass);
+  cursor: pointer;
 }
 .form__fail {
   color: var(--status-sold-ink);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
 }
 /* While the inquiry is on its way the action reads „Изпращане...“
@@ -198,15 +212,17 @@
     border-top: 1px solid var(--brass);
   }
   .form__row { grid-template-columns: 1fr; }
-  /* The select gives its label more room: the chevron at its edge, the label
-     at 16 px, never less (iOS zooms in on a field under 16 px), and a label
-     still too long ends in an ellipsis rather than mid-word. The labels the
-     pages preset, „Многофамилна сграда, ж.к. Връбница-1“ and „Гараж или
-     паркомясто в Golden Residence“, then fit from 360 and about 377 px. */
+  /* The select gives its label more room, the chevron nearer its box's edge,
+     and a label still too long ends in an ellipsis rather than mid-word. Its
+     text stays 17 px, over the 16 px under which iOS zooms in on a field. */
   .field select {
-    padding-right: 18px;
-    background-position: right 0 center;
-    font-size: 16px;
+    padding-right: 36px;
+    background-position: right 12px center;
     text-overflow: ellipsis;
+  }
+  /* „Изпратете запитване“ across the form, 56 px tall. */
+  .form [type='submit'] {
+    width: 100%;
+    min-height: 56px;
   }
 }

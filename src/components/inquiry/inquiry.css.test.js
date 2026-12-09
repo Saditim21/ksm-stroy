@@ -1,3 +1,4 @@
+import { LIGHT_PALETTE, PALETTE } from '../../styles/palette.js'
 import { rulesFor, rulesOf, valueOf } from '../../test/css'
 
 // src/components/inquiry/inquiry.css: the closing inquiry, the contact half
@@ -15,16 +16,59 @@ function declaredFor(selector, atRules = []) {
   return Object.assign({}, ...found.map((rule) => Object.fromEntries(rule.declarations.map(({ prop, value }) => [prop, value]))))
 }
 
-// Spec §2.1: a control's border is hair-ctl, which reaches 3:1 on onyx.
-it('underlines the fields in hair-ctl, 17 px ivory on the ground', () => {
-  expect(declaredFor('.field input')).toMatchObject({
-    background: 'transparent',
-    'border-bottom': '1px solid var(--hair-ctl)',
-    color: 'var(--ivory)',
-    'font-size': '17px',
-    'border-radius': '0',
-  })
+// The contrast of two #rrggbb colours (WCAG 2.x).
+function luminance(hex) {
+  const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+// Client feedback 2026-12 (B5; the phone check's P3: thin lines read as no
+// field at all): each field is a box, a 1.5 px border in ink on the card,
+// at 3:1 or more in either theme, 52 px tall at least, its text 17 px. A
+// chip keeps its hair-ctl border (spec §2.1).
+it('draws each field as a box: a 1.5 px ink border on the card, 52 px tall at least, 17 px text', () => {
+  for (const selector of ['.field input', '.field select', '.field textarea']) {
+    const field = declaredFor(selector)
+    expect(field, selector).toMatchObject({ border: '1.5px solid var(--ivory)', color: 'var(--ivory)', 'font-size': '17px', 'border-radius': '0' })
+    expect(field['background-color'] ?? field.background, selector).toMatch(/^var\(--card\)/)
+    expect(Number.parseFloat(field['min-height']), selector).toBeGreaterThanOrEqual(52)
+  }
+  expect(declaredFor('.field select').background).toMatch(/^var\(--card\) url\(/)
+  for (const palette of [LIGHT_PALETTE, PALETTE]) expect(contrast(palette.ivory, palette.card)).toBeGreaterThanOrEqual(3)
   expect(declaredFor('.chip').border).toBe('1px solid var(--hair-ctl)')
+})
+
+// The label stands over its field, 16 px, semi-bold, in ink.
+it('sets each label over its field in 16 px semi-bold ink', () => {
+  for (const selector of ['.field label', '.field__label']) {
+    expect(declaredFor(selector), selector).toMatchObject({ color: 'var(--ivory)', 'font-size': '16px', 'font-weight': '600' })
+  }
+})
+
+// The tick box is 24 px, its words 16 px, and the whole line, the box and
+// its words in one label (InquiryFields.jsx), a target 44 px tall at least.
+it('makes the consent a 24 px tick box beside 16 px words, the line a 44 px target', () => {
+  const line = declaredFor('.consent')
+  expect(line['font-size']).toBe('16px')
+  expect(Number.parseFloat(line['min-height'])).toBeGreaterThanOrEqual(44)
+  expect(declaredFor('.consent input')).toMatchObject({ width: '24px', height: '24px' })
+})
+
+// The messages under the fields: 15 px or more.
+it('sets the messages under the fields in 15 px or more', () => {
+  for (const selector of ['.field__err', '.field__hint', '.form__fail']) {
+    expect(Number.parseFloat(declaredFor(selector)['font-size']), selector).toBeGreaterThanOrEqual(15)
+  }
+})
+
+// On a phone „Изпратете запитване“ takes the form's whole width, 56 px tall.
+it('gives the send button the whole width on a phone, 56 px tall', () => {
+  expect(declaredFor(".form [type='submit']", [PHONE])).toMatchObject({ width: '100%', 'min-height': '56px' })
 })
 
 // Ruling F9, spec §11: the fields keep the site's focus ring; the concept's
@@ -70,17 +114,14 @@ it('stacks the halves and the form’s rows on a phone, the form under a brass r
   expect(declaredFor('.contact__l', [PHONE])).toMatchObject({ 'justify-items': 'start', 'text-align': 'left' })
 })
 
-// On a phone the select gives its label more room: the chevron at its edge,
-// the label at 16 px, never less (iOS zooms in on a field under 16 px), and
-// a label still too long ends in an ellipsis rather than mid-word. The
-// labels the pages preset, „Многофамилна сграда, ж.к. Връбница-1“ and
-// „Гараж или паркомясто в Golden Residence“, then fit from 360 and from
-// about 377 px.
-it('gives the select’s label more room on a phone, never under 16 px, an ellipsis past it', () => {
+// On a phone the select gives its label more room, the chevron nearer the
+// box's edge, still inside it, and a label still too long ends in an
+// ellipsis rather than mid-word. Its text stays 17 px, as in every field
+// (B5), over the 16 px iOS needs not to zoom.
+it('gives the select’s label more room on a phone, an ellipsis past it', () => {
   expect(declaredFor('.field select', [PHONE])).toEqual({
-    'padding-right': '18px',
-    'background-position': 'right 0 center',
-    'font-size': '16px',
+    'padding-right': '36px',
+    'background-position': 'right 12px center',
     'text-overflow': 'ellipsis',
   })
 })
