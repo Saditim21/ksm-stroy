@@ -23,7 +23,7 @@ import building from '../../data/maps/mnogofamilna.building.json'
 import floors from '../../data/maps/mnogofamilna.floors.json'
 import { MN_FACTS } from '../../data/mnogofamilna/facts'
 import FacadeLights from '../FacadeLights'
-import { MN_UNITS } from './mn.units'
+import { floorMeta, floorWord, MN_UNITS } from './mn.units'
 
 // A floor's plan, from the data alone and, once the chunk is in, its drawings
 // and look (plans.js; planGeometry.js's planOf). The typical floor's outlines
@@ -134,11 +134,10 @@ export const MN_PROJECT = Object.freeze({
     floorPlan: floorPlanOf,
     // „101“ on floor 2, as its label has it.
     unitNumber: (unit) => `${unit.floor - 1}${unit.suffix}`,
-    // The top floor is the one production calls „Тавански етаж“ (spec §2),
-    // and an apartment's line says so after the floor's number, „етаж 10,
-    // тавански“ (the unit panel; the concept's mnogofamilna.js:856).
-    floorMeta: ({ floor }) => (floor === MN_FACTS.floors.max ? 'тавански етаж' : null),
-    floorWord: ({ floor }) => (floor === MN_FACTS.floors.max ? 'тавански' : null),
+    // The attic's words, „тавански етаж“ and „етаж 10, тавански“, the
+    // apartments' own (mn.units.js).
+    floorMeta,
+    floorWord,
   }),
   loadPlans: () => import('./mn.plans'),
 })

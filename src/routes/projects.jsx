@@ -34,7 +34,7 @@ import '../pages/projects/projects.css'
 // header's „Запитване“ goes to the contact page's form (M3/M4 spec §8).
 export const handle = {}
 
-// The availability API, which Golden Residence's squares and counts read,
+// The availability API, which Golden Residence's floors and counts read,
 // and the upright display face, which the title and the buildings' names
 // set in the first viewport (it has no italic word): preloaded with the
 // document the page is first loaded as, never again on a client-side visit

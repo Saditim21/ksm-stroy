@@ -96,12 +96,21 @@ describe('#top, the two buildings', () => {
   })
 })
 
-it('prerenders Golden Residence’s floors: sixteen rows, every square neutral until the data', () => {
+// Client feedback 2026-12: the floors as the explorer lists them, each a
+// link to its floor on its block's page, which works before the script.
+it('prerenders Golden Residence’s floors: sixteen links to their floors, „—“ until the data', () => {
   const ledger = parse(prerender()).querySelector('#etazhi')
-  const rows = ledger.querySelectorAll('button.fr')
+  const rows = [...ledger.querySelectorAll('a.flr')]
   expect(rows).toHaveLength(16)
   expect(textOf(ledger.querySelector('h2'))).toBe('Етаж по етаж')
-  for (const cell of ledger.querySelectorAll('.fr__c > i')) expect(cell.className).toBe('s-none')
+  expect(rows[3].getAttribute('href')).toBe('/projects/golden-residence/block-a?floor=5')
+  for (const row of rows) {
+    expect(row.getAttribute('data-colour')).toBe('unknown')
+    expect(textOf(row.querySelector('.flr__words'))).toBe('— свободни')
+  }
+  expect(ledger.querySelector('.fr__c, .fr')).toBeNull()
+  // Each building with its free count: Многофамилна's from its snapshot.
+  expect([...ledger.querySelectorAll('.ff__tabs button')].map(textOf)).toEqual(['Golden Residence · — свободни', 'Многофамилна сграда · 16 свободни'])
 })
 
 it('prerenders the free apartments’ heading and filters, and the closing', () => {

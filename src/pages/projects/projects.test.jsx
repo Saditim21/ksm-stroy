@@ -110,42 +110,94 @@ describe('#top, the two buildings', () => {
   }, 30000)
 })
 
+// Client feedback 2026-12: the floors as the explorer lists them
+// (src/explorer/FloorList.jsx), each row a link to its floor on its block's
+// page, which opens the floor view there (projects.clicks.test.jsx). One
+// building at a time; its two blocks side by side from 1250 px, each under
+// its name and its free count, tabs below that (projects.css).
+const floorRows = () => [...ledger().querySelectorAll('a.flr')]
+const floorRow = (label) => floorRows().find((row) => row.getAttribute('aria-label').startsWith(label))
+const buildingChoice = (name) => within(within(ledger()).getByRole('group', { name: 'Сграда' })).getByRole('button', { name: new RegExp(`^${name}`) })
+const blockOf = (letter) => ledger().querySelector(`.ff__blk[data-blk="${letter}"]`)
+const freeIn = (rows) => rows.reduce((sum, row) => sum + Number(/: (\d+) свобод/.exec(row.getAttribute('aria-label'))?.[1] ?? 0), 0)
+
 describe('#etazhi, floor by floor', () => {
-  it('shows Golden Residence first: a row a floor, top floor first, each with its free count', async () => {
+  it('says what a row is for', async () => {
     await openPage()
 
-    const rows = within(ledger()).getAllByRole('button', { name: /^Блок/ })
+    expect(textOf(ledger().querySelector('.lead'))).toBe('Изберете сграда, блок и етаж. Ще видите плана на етажа с всеки апартамент.')
+  }, 30000)
+
+  it('shows Golden Residence first: each block’s floors, top floor first, each with its apartments and its statuses', async () => {
+    await openPage()
+
+    const rows = floorRows()
     expect(rows).toHaveLength(16)
-    expect(rows[0]).toHaveAccessibleName('Блок А, етаж 8: 12 свободни от 12')
-    expect(rows.find((row) => row.getAttribute('aria-label').startsWith('Блок Б, етаж 3'))).toHaveAccessibleName('Блок Б, етаж 3: няма свободни от 12')
-    expect(rows[0].querySelectorAll('.fr__c > i')).toHaveLength(12)
+    expect(rows.map((row) => row.dataset.k)).toEqual(['А-8', 'А-7', 'А-6', 'А-5', 'А-4', 'А-3', 'А-2', 'А-1', 'Б-8', 'Б-7', 'Б-6', 'Б-5', 'Б-4', 'Б-3', 'Б-2', 'Б-1'])
+    expect(rows[0]).toHaveAccessibleName('Блок А, етаж 8, 12 апартамента: 12 свободни. Вижте етажа')
+    expect(floorRow('Блок Б, етаж 3,')).toHaveAccessibleName(/^Блок Б, етаж 3, 12 апартамента: няма свободни, /)
+    expect(textOf(rows[0].querySelector('.flr__n'))).toBe('Етаж 8')
   }, 30000)
 
-  it('switches to Многофамилна: floors 10 to 2, labelled as on its page', async () => {
+  it('links each floor to its block’s page', async () => {
     await openPage()
-    await userEvent.click(within(ledger()).getByRole('button', { name: 'Многофамилна сграда' }))
 
-    const rows = within(ledger()).getAllByRole('button', { name: /^Блок/ })
+    expect(floorRow('Блок А, етаж 5,')).toHaveAttribute('href', '/projects/golden-residence/block-a?floor=5')
+    expect(floorRow('Блок Б, етаж 3,')).toHaveAttribute('href', '/projects/golden-residence/block-b?floor=3')
+    await userEvent.click(buildingChoice('Многофамилна сграда'))
+    expect(floorRow('Блок Б, етаж 2,')).toHaveAttribute('href', '/projects/mnogofamilna-sgrada/block-b?floor=2')
+  }, 30000)
+
+  it('names the attic in Многофамилна’s list', async () => {
+    await openPage()
+    await userEvent.click(buildingChoice('Многофамилна сграда'))
+
+    const rows = floorRows()
     expect(rows).toHaveLength(18)
-    expect(rows[0]).toHaveAccessibleName('Блок А, етаж 10: няма свободни от 8')
-    expect(rows.find((row) => row.getAttribute('aria-label').startsWith('Блок А, етаж 9'))).toHaveAccessibleName('Блок А, етаж 9: 2 свободни от 8')
+    expect(textOf(rows[0].querySelector('.flr__n'))).toBe('Етаж 10 тавански')
+    expect(rows[0]).toHaveAccessibleName(/^Блок А, етаж 10, тавански, 8 апартамента: няма свободни, /)
+    expect(rows[0]).toHaveAttribute('href', '/projects/mnogofamilna-sgrada/block-a?floor=10')
+    expect(floorRow('Блок А, етаж 9,')).toHaveAccessibleName(/^Блок А, етаж 9, 8 апартамента: 2 свободни, /)
+    expect(textOf(floorRow('Блок А, етаж 9,').querySelector('.flr__n'))).toBe('Етаж 9')
   }, 30000)
 
-  it('opens a floor to its free apartments, each a link to it on its building’s page', async () => {
+  it('has no squares', async () => {
     await openPage()
-    await userEvent.click(within(ledger()).getByRole('button', { name: 'Многофамилна сграда' }))
-    const row = within(ledger()).getByRole('button', { name: /^Блок А, етаж 9:/ })
 
-    await userEvent.click(row)
+    expect(document.querySelector('.fr__c, .fr')).toBeNull()
+    expect(within(ledger()).queryAllByRole('button', { name: /^Блок .*, етаж/ })).toEqual([])
+  }, 30000)
 
-    expect(row).toHaveAttribute('aria-expanded', 'true')
-    const panel = document.getElementById(row.getAttribute('aria-controls'))
-    const links = within(panel).getAllByRole('link')
-    expect(links.map((link) => textOf(link.querySelector('b')))).toEqual(['А-802', 'А-808'])
-    expect(links[0]).toHaveAttribute('href', '/projects/mnogofamilna-sgrada?unit=%D0%90-802')
+  // „Golden Residence · 69 свободни“: each building with its free count.
+  it('chooses the building, each with its free count', async () => {
+    await openPage()
 
-    await userEvent.click(row)
-    expect(row).toHaveAttribute('aria-expanded', 'false')
+    expect(textOf(buildingChoice('Golden Residence'))).toBe('Golden Residence · 127 свободни')
+    expect(textOf(buildingChoice('Многофамилна сграда'))).toBe('Многофамилна сграда · 16 свободни')
+    expect(buildingChoice('Golden Residence')).toHaveAttribute('aria-pressed', 'true')
+
+    await userEvent.click(buildingChoice('Многофамилна сграда'))
+    expect(buildingChoice('Многофамилна сграда')).toHaveAttribute('aria-pressed', 'true')
+    expect(buildingChoice('Golden Residence')).toHaveAttribute('aria-pressed', 'false')
+  }, 30000)
+
+  // Each block under its name and its free count (side by side from 1250
+  // px), and the same as tabs (below 1250 px, projects.css), the one shown
+  // pressed: the stage says which block a narrow screen shows.
+  it('names each block with its free count, and as a tab that shows it', async () => {
+    await openPage()
+
+    const counts = ['А', 'Б'].map((letter) => freeIn([...blockOf(letter).querySelectorAll('a.flr')]))
+    expect(counts[0] + counts[1]).toBe(127)
+    expect(within(ledger()).getAllByRole('heading', { level: 3 }).map(textOf)).toEqual([`Блок А ${counts[0]} свободни`, `Блок Б ${counts[1]} свободни`])
+    const tabs = within(within(ledger()).getByRole('group', { name: 'Блок' })).getAllByRole('button')
+    expect(tabs.map(textOf)).toEqual([`Блок А ${counts[0]} свободни`, `Блок Б ${counts[1]} свободни`])
+    expect(tabs.map((tab) => tab.getAttribute('aria-pressed'))).toEqual(['true', 'false'])
+    expect([blockOf('А'), blockOf('Б')].map((block) => block.dataset.shown)).toEqual(['true', 'false'])
+
+    await userEvent.click(tabs[1])
+    expect(tabs.map((tab) => tab.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
+    expect([blockOf('А'), blockOf('Б')].map((block) => block.dataset.shown)).toEqual(['false', 'true'])
   }, 30000)
 })
 
@@ -155,8 +207,23 @@ describe('#svobodni, the free apartments', () => {
 
     expect(textOf(list().querySelector('.fl__sum'))).toBe('143 от 143 свободни в двете сгради')
     expect(rowsOf(list())).toHaveLength(10)
-    await userEvent.click(within(list()).getByRole('button', { name: 'Покажи още 133' }))
+    await userEvent.click(within(list()).getByRole('button', { name: 'Покажете още 133' }))
     expect(rowsOf(list())).toHaveLength(143)
+  }, 30000)
+
+  // As the explorer's list names them (src/utils/roomTypes.js: typeName):
+  // the test data's Golden Residence rows have no type, „—“; Многофамилна's
+  // snapshot has its two.
+  it('names each apartment’s type with a capital', async () => {
+    await openPage()
+    await userEvent.click(within(list()).getByRole('button', { name: 'Покажете още 133' }))
+
+    const rows = rowsOf(list())
+    const types = rows.map((row) => textOf(row.querySelector('.fl__c')))
+    for (const type of types) expect(['Ателие', 'Двустаен', 'Тристаен', '—']).toContain(type)
+    expect(types).toContain('Двустаен')
+    expect(types).toContain('Тристаен')
+    expect(textOf(rows[types.indexOf('Тристаен')].querySelector('.fl__meta'))).toMatch(/^Тристаен, /)
   }, 30000)
 
   it('filters by building, rooms and floor, each choice with its count', async () => {
@@ -169,7 +236,7 @@ describe('#svobodni, the free apartments', () => {
 
     expect(textOf(list().querySelector('.fl__sum'))).toBe('10 от 143 свободни в двете сгради')
     expect(rowsOf(list())).toHaveLength(10)
-    expect(rowsOf(list()).every((row) => /Многофамилна.*тристаен/.test(textOf(row)))).toBe(true)
+    expect(rowsOf(list()).every((row) => /Многофамилна.*Тристаен/.test(textOf(row)))).toBe(true)
   }, 30000)
 
   it('says what to do when nothing matches', async () => {

@@ -18,6 +18,16 @@ const ID = 'mnogofamilna-sgrada'
 // when every read failed).
 const live = (snapshot) => ['block-a', 'block-b'].every((slot) => snapshot.origin?.[ID]?.[slot] === 'live')
 
+// The top floor is the one production calls „Тавански етаж“ (spec §2): the
+// project's word on it (plans.js's floorMeta), and the word after its number,
+// „етаж 10, тавански“ (floorWord: the unit panel, the concept's
+// mnogofamilna.js:856, and the floor list's „Етаж 10 тавански“, Продажби's
+// too). Here, with the apartments, so a page that reads them alone names the
+// attic as Многофамилна's own pages do; MN_PROJECT's plans take them from
+// here.
+export const floorMeta = ({ floor }) => (floor === MN_FACTS.floors.max ? 'тавански етаж' : null)
+export const floorWord = ({ floor }) => (floor === MN_FACTS.floors.max ? 'тавански' : null)
+
 export const MN_UNITS = Object.freeze({
   id: ID,
   option: 'mnogofamilna',
@@ -28,4 +38,6 @@ export const MN_UNITS = Object.freeze({
   unitLabel: (unit) => `${unit.block}-${unit.floor - 1}${unit.suffix}`,
   modelData: (snapshot) => (live(snapshot) ? snapshot.data : MN_SNAPSHOT_DATA),
   dated: (snapshot) => (live(snapshot) ? null : MN_SNAPSHOT_DATE),
+  // The words on its floors, which the floor list reads (FloorList.jsx).
+  plans: Object.freeze({ floorMeta, floorWord }),
 })

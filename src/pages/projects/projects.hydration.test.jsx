@@ -61,7 +61,7 @@ it('hydrates with a fine pointer and motion allowed, and no recoverable error', 
   expect(errors).toEqual([])
   expect(logged.mock.calls).toEqual([])
   expect(textOf(container.querySelector('h1'))).toBe('Продажби')
-  expect(container.querySelectorAll('#etazhi button.fr')).toHaveLength(16)
+  expect(container.querySelectorAll('#etazhi a.flr')).toHaveLength(16)
 })
 
 it('hydrates on a phone with no error', async () => {

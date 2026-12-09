@@ -2,17 +2,18 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import useReveals from '../../motion/useReveals'
 import { formatArea } from '../../utils/format'
-import { typeWord } from '../../utils/roomTypes'
+import { typeName } from '../../utils/roomTypes'
 import { BANDS, countFree, freeUnits, TYPES } from './freeUnits'
 
 // „Свободни апартаменти“, #svobodni (polish spec §3): the free apartments of
 // both buildings, filtered by building, rooms and floor. Each choice is a
 // toggle with the count it would show, „—“ while a building it counts has no
-// data yet; the list shows ten, then „Покажи още N“; a row is a link to the
-// apartment on its building's page: its number, its building, its type, its
-// area, its floor and its exposure (two lines on a phone). An empty list
-// says what to do. The filter lives with the page, so a building's „Само
-// свободните“ above sets it (`filter`, `onFilter`).
+// data yet; the list shows ten, then „Покажете още N“; a row is a link to
+// the apartment on its building's page: its number, its building, its type
+// as the explorer's list names it (typeName: „Двустаен“), its area, its
+// floor and its exposure (two lines on a phone). An empty list says what to
+// do. The filter lives with the page, so a building's „Само свободните“
+// above sets it (`filter`, `onFilter`).
 
 const SHOWN = 10
 const NAMES = { gr: 'Golden Residence', mn: 'Многофамилна' }
@@ -40,7 +41,7 @@ function Choices({ label, field, choices, buildings, filter, onFilter }) {
 function Row({ entry, buildings }) {
   const { unit, label, building } = entry
   const { building: target } = buildings.find((each) => each.building.key === building)
-  const type = typeWord(unit.type, 1) || '—'
+  const type = typeName(unit.type) || '—'
   const area = unit.totalArea != null ? formatArea(unit.totalArea) : '—'
   const exposure = unit.exposure || '—'
   return (
@@ -112,7 +113,7 @@ export default function FreeList({ buildings, filter, onFilter }) {
         {ready && list.length > shown.length ? (
           <div className="fl__more">
             <button type="button" className="btn" onClick={() => setAll(true)}>
-              Покажи още {list.length - shown.length}
+              Покажете още {list.length - shown.length}
             </button>
           </div>
         ) : null}

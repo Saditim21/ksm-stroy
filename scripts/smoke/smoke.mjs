@@ -140,11 +140,11 @@
 // Then text spacing at 320×568 on its block page
 // (/projects/mnogofamilna-sgrada/block-a), whose #explorer holds the block's
 // facade and its rows of floors (spec §4.5, WCAG 1.4.12).
-// Then Продажби's board (M3/M4 §7.1, §12; BOARD) at 1440×900: a real mouse
-// over a Golden Residence square shows its floor and its apartment in the
-// building's caption, on the screen, within 600 ms; a click lands on the
-// Golden Residence page with that apartment's panel open, named by its
-// label.
+// Then Продажби's floors (client feedback 2026-12; LEDGER) at 1440×900: a
+// real mouse follows Golden Residence's row of floor А-5 to its block's page,
+// /projects/golden-residence/block-a?floor=5, where the floor view opens by
+// itself; a click on its first apartment opens the apartment's panel, named
+// by its label. An apartment two clicks from /projects.
 // Then Обекти's book (M3/M4 §7.2, §12; BOOK) at 1440×900, by the keyboard:
 // Tab from the top reaches the first work's cover, Enter opens the work's
 // book, a dialog named after the work, at the cover's photo, → turns a page,
@@ -402,15 +402,13 @@ const OPENING_SIZES = {
   sideBySide: [[1440, 900], [1366, 641], [901, 700]],
   phones: [[390, 844], [390, 664]],
 }
-// Продажби's board (M3/M4 §7.1): the Golden Residence square the mouse
-// points at, its floor's words in the caption, and the page whose unit panel
-// a click opens, the apartment's label its name.
-// Продажби's floors (polish spec §3): the row a mouse opens, and the page its
-// free apartments open on.
+// Продажби's floors (client feedback 2026-12): the floor whose row the mouse
+// follows (its floorKey), and the address the row opens, its block's page,
+// where that address opens the floor view.
 const LEDGER = {
   path: '/projects',
-  row: 'Блок А, етаж 5:',
-  opens: '/projects/golden-residence',
+  floor: 'А-5',
+  opens: '/projects/golden-residence/block-a?floor=5',
 }
 // Обекти's book (M3/M4 §7.2): the plate Tab reaches first, the first work's
 // cover, the dialog it opens, named after the work, and its counter as it
@@ -1729,11 +1727,11 @@ async function explorerStageNarrow(page, problems, explorer) {
   for (const text of await page.evaluate(textPastScreen, '.ps')) problems.push(`in the floor view, with text spacing, ${text} runs past the screen's edge`)
 }
 
-// In the page: the centre of the board's Golden Residence square `label`,
-// In the page: Продажби's floor row whose name starts with `prefix`, brought
-// to the middle of the screen, and whether the pointer would land on it.
-function ledgerRow(prefix) {
-  const row = [...document.querySelectorAll('#etazhi button.fr')].find((each) => each.getAttribute('aria-label').startsWith(prefix))
+// In the page: Продажби's row of the floor `floor` (its floorKey, „А-5“),
+// brought to the middle of the screen, and whether the pointer would land on
+// it.
+function ledgerRow(floor) {
+  const row = document.querySelector(`#etazhi a.flr[data-k="${floor}"]`)
   if (!row) return null
   row.scrollIntoView({ block: 'center' })
   const { left, top, width, height } = row.getBoundingClientRect()
@@ -1742,45 +1740,54 @@ function ledgerRow(prefix) {
   return { x, y, hits: Boolean(there && row.contains(there)), there: there ? `<${there.tagName.toLowerCase()}${[...there.classList].map((name) => `.${name}`).join('')}>` : 'nothing' }
 }
 
-// In the page: the first free apartment an open floor row lists, its label
-// and where the pointer would land on it (`shows`, for within()).
-function ledgerUnit() {
-  const row = document.querySelector('#etazhi button.fr[aria-expanded="true"]')
-  const link = row && document.getElementById(row.getAttribute('aria-controls'))?.querySelector('a')
-  if (!link) return { shows: false }
-  const { left, top, width, height } = link.getBoundingClientRect()
-  return { shows: true, label: link.querySelector('b').textContent.trim(), x: left + width / 2, y: top + height / 2 }
+// In the page: the floor view's first apartment, its label, which names its
+// unit panel, and its centre, once the pointer would land on it (`shows`, for
+// within()): the view is there as the page arrives, and takes a click once
+// it has (about 1.3 s after the row's click at 1440×900).
+function floorViewUnit() {
+  const row = document.querySelector('.ps tr.row')
+  const label = row?.querySelector('.uid')?.textContent.replace(/\s+/g, ' ').trim()
+  if (!label) return { shows: false }
+  const { left, top, width, height } = row.getBoundingClientRect()
+  const [x, y] = [left + width / 2, top + height / 2]
+  const there = document.elementFromPoint(x, y)
+  return { shows: Boolean(there && row.contains(there)), label, x, y }
 }
 
-// Продажби's floors (polish spec §3): a real mouse opens a floor of Golden
-// Residence, which lists its free apartments; a click on the first opens it
-// on the Golden Residence page, its unit panel named by its label (the doors
-// and the page's deep link first).
+// Продажби's floors (client feedback 2026-12): an apartment two clicks away.
+// A real mouse follows Golden Residence's floor row to the floor on its
+// block's page, whose address opens the floor view there; a click on the
+// floor view's first apartment opens its unit panel, named by its label.
 async function ledgerMouse(page, problems) {
-  // The rows take their statuses with the data.
-  await page.waitForFunction(() => document.querySelectorAll('#etazhi .fr__c > .s-none').length === 0, { timeout: 15000 })
-  const row = await page.evaluate(ledgerRow, LEDGER.row)
+  // The rows take their words with the data.
+  await page.waitForFunction((floor) => /^(\d+|няма) /.test(document.querySelector(`#etazhi a.flr[data-k="${floor}"] .flr__words`)?.textContent ?? ''), { timeout: 15000 }, LEDGER.floor)
+  const row = await page.evaluate(ledgerRow, LEDGER.floor)
   await delay(800)
-  const at = await page.evaluate(ledgerRow, LEDGER.row)
+  const at = await page.evaluate(ledgerRow, LEDGER.floor)
   if (!row || !at?.hits) {
-    problems.push(`the floor row „${LEDGER.row}“ cannot be pointed at: ${at ? `its centre lands on ${at.there}` : 'no row'}`)
+    problems.push(`floor ${LEDGER.floor}'s row cannot be pointed at: ${at ? `its centre lands on ${at.there}` : 'no row'}`)
     return
   }
   await page.mouse.move(at.x, at.y, { steps: 4 })
   await page.mouse.click(at.x, at.y)
-  const unit = await within(page, 2000, ledgerUnit)
-  if (!unit.shows) {
-    problems.push(`a click on „${LEDGER.row}“ lists no free apartment`)
-    return
-  }
-  await page.mouse.click(unit.x, unit.y)
   try {
-    await page.waitForFunction((pathname) => window.location.pathname === pathname, { timeout: 10000 }, LEDGER.opens)
+    await page.waitForFunction((address) => window.location.pathname + window.location.search === address, { timeout: 10000 }, LEDGER.opens)
   } catch {
-    problems.push(`a click on ${unit.label} does not land on ${LEDGER.opens} (at ${await page.evaluate(() => window.location.pathname + window.location.search)})`)
+    problems.push(`a click on floor ${LEDGER.floor}'s row does not land on ${LEDGER.opens} (at ${await page.evaluate(() => window.location.pathname + window.location.search)})`)
     return
   }
-  if (!(await dialogOpens(page, unit.label, 10000))) problems.push(`a click on ${unit.label} opens no dialog „${unit.label}“ on ${LEDGER.opens} (open: ${await openNames(page)})`)
+  if (!(await dialogOpens(page, titleOf(LEDGER.floor), 10000))) {
+    problems.push(`a click on floor ${LEDGER.floor}'s row opens no floor view „${titleOf(LEDGER.floor)}“ on ${LEDGER.opens} (open: ${await openNames(page)})`)
+    return
+  }
+  const unit = await within(page, 10000, floorViewUnit)
+  if (!unit.shows) {
+    problems.push(unit.label ? `the floor view „${titleOf(LEDGER.floor)}“ takes no click on ${unit.label} within 10 s` : `the floor view „${titleOf(LEDGER.floor)}“ lists no apartment`)
+    return
+  }
+  await page.mouse.move(unit.x, unit.y, { steps: 4 })
+  await page.mouse.click(unit.x, unit.y)
+  if (!(await dialogOpens(page, unit.label, 10000))) problems.push(`a click on ${unit.label} in the floor view opens no dialog „${unit.label}“ (open: ${await openNames(page)})`)
 }
 
 // In the page: the name of the register's plate that has the focus, or null.

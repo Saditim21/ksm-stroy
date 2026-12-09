@@ -286,6 +286,8 @@
 }
 .ff__head { margin-bottom: clamp(44px, calc(var(--screen-h) * .07), 72px); }
 .ff__head .lead { margin-bottom: 26px; }
+/* The building's toggles and the list's choices: 16 px, 44 px tall, for
+   older readers (ruling, 2026-12-08). */
 .ff__tabs, .fl__chips {
   display: flex;
   flex-wrap: wrap;
@@ -296,10 +298,12 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 4px 16px;
   border: 1px solid var(--hair-ctl);
   color: var(--ivory-2);
-  font-size: 14px;
+  font-size: 16px;
+  line-height: 1.3;
+  text-align: left;
   transition: border-color .2s, color .2s, background-color .2s;
 }
 .ff__tabs button[aria-pressed='true'], .fl__chips button[aria-pressed='true'] {
@@ -312,109 +316,120 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.ff__stage {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 0 var(--gut);
-}
-.ff__blk {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  padding: 0 clamp(18px, 3vw, 52px);
-}
-.ff__blk:first-of-type { justify-items: end; }
-.ff__bt {
-  margin-bottom: 14px;
-  font: 500 28px/1 var(--serif);
-}
-.ff__blk:first-of-type .ff__bt { text-align: right; }
-
-/* A floor's row: its number, its squares and its free count; block А's
-   mirrored about the seam. */
-.fr {
-  display: grid;
-  grid-template-columns: 3.4em minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  max-width: 560px;
-  min-height: 44px;
-  padding: 4px 8px;
-  border: 1px solid transparent;
-  text-align: left;
-  transition: border-color .25s, background-color .25s;
-}
-.ff__blk:first-of-type .fr { grid-template-columns: auto minmax(0, 1fr) 3.4em; text-align: right; }
-.ff__blk:first-of-type .fr__n { order: 3; text-align: left; }
-.ff__blk:first-of-type .fr__c { order: 2; }
-.ff__blk:first-of-type .fr__w { order: 1; }
-.fr[aria-expanded='true'] {
-  border-color: var(--hair);
-  background: color-mix(in srgb, var(--brass) 6%, transparent);
-}
-.fr__n {
-  color: var(--ivory-2);
-  font: 500 20px/1 var(--serif);
-  font-variant-numeric: tabular-nums lining-nums;
-}
-/* The squares share the room the row has, never wider than 22 px
-   (--n: the floor's count, FloorLedger.jsx); block А's stand against the
-   seam, on the right of theirs. */
-.fr__c {
-  display: grid;
-  grid-template-columns: repeat(var(--n), minmax(0, 22px));
-  gap: 4px;
-  min-width: 0;
-}
-.ff__blk:first-of-type .fr__c { justify-content: end; }
-.fr__c > i { aspect-ratio: 1; }
-.fr__c > i {
-  display: block;
-  border: 1px solid var(--c);
-}
-.fr__c > .s-none { --c: var(--hair); }
-.fr__c > .s-free { --c: var(--status-free); background: var(--status-free); }
-.fr__c > .s-reserved {
-  --c: var(--status-reserved);
-  background: repeating-linear-gradient(-45deg, var(--status-reserved) 0 1.5px, transparent 1.5px 4px);
-}
-.fr__c > .s-sold { --c: color-mix(in srgb, var(--status-sold) 60%, transparent); }
-.fr__c > .s-blocked { --c: var(--status-blocked); border-style: dashed; }
-.fr__w {
-  color: var(--ivory-3);
-  font-size: 14px;
+/* A building's free count, as the floor list says a floor's, whole on its
+   line. */
+.ff__n {
+  color: var(--status-free-ink);
+  font-weight: 600;
   white-space: nowrap;
 }
-.fr__w b { color: var(--ivory); font-weight: 600; }
-.fr[data-free='0'] .fr__w,
-.fr[data-free='0'] .fr__n { color: var(--stone); }
 
-/* A floor's free apartments, under its row. */
-.fr__open { width: 100%; max-width: 560px; }
-.fr__open ul {
+/* The blocks' floors as the explorer lists them (src/explorer/floorList.css
+   sets the rows). Narrower than 1250 px, one block at a time: its tabs over
+   its list, the list no wider than 760 px; from 1250 px both, either side of
+   the seam, each under its name and its free count (below). */
+.ff__stage {
+  position: relative;
+  max-width: calc(760px + 2 * var(--gut));
+  margin: 0 auto;
+  padding: 0 var(--gut);
+}
+.ff__bt {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px 8px 14px;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin-bottom: 18px;
+  font: 500 30px/1.1 var(--serif);
 }
-.ff__blk:first-of-type .fr__open ul { justify-content: flex-end; }
-.fr__open a {
-  display: grid;
-  gap: 2px;
-  min-width: 9.5em;
-  padding: 10px 14px;
-  border: 1px solid var(--hair);
-  transition: border-color .2s;
+.ff__bt span {
+  color: var(--ivory-2);
+  font: 600 16px/1.4 var(--sans);
 }
-.fr__open b { font: 500 22px/1 var(--serif); }
-.fr__open span { color: var(--ivory-3); font-size: 13px; }
-.fr__open p { padding: 8px 8px 14px; color: var(--stone); font-size: 14px; }
+.ff__bt .ff__free { color: var(--status-free-ink); }
+
+/* The block tabs, in the floor picker's look (src/explorer/floorPicker.css:
+   .fp__tab, copied, for that stylesheet is the explorer's own and the rest
+   of it lays out the picker): the name and the count on a baseline, on two
+   lines where they do not fit on one; the selected tab filled. */
+.ff__btabs {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 24px;
+  border: 1.5px solid var(--ivory);
+}
+.ff__btab {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 10px;
+  min-height: 58px;
+  padding: 6px 28px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  transition: background-color .2s;
+}
+/* As wide before the data as „42 свободни“ after it: the tabs stay put. */
+.ff__btab span {
+  min-width: 92px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.ff__btab .ff__free { color: var(--status-free-ink); }
+.ff__btab[aria-pressed="true"] {
+  background: var(--ivory);
+  color: var(--onyx);
+}
+/* On the selected tab's ground, the other theme's. */
+.ff__btab[aria-pressed="true"] .ff__free { color: #9EDDB7; }
+:root[data-theme="dark"] .ff__btab[aria-pressed="true"] .ff__free { color: #17673D; }
+/* The ring lies inside the tab: outside, the next one would cover it. */
+.ff__btab:focus-visible { outline-offset: -6px; }
+.ff__btab[aria-pressed="true"]:focus-visible { outline-color: var(--onyx); }
 @media (hover: hover) and (pointer: fine) {
-  .fr:hover { border-color: var(--hair); background: color-mix(in srgb, var(--brass) 6%, transparent); }
-  .fr__open a:hover { border-color: var(--brass); }
   .ff__tabs button:hover, .fl__chips button:hover { border-color: var(--brass); color: var(--ivory); }
+  .ff__btab[aria-pressed="false"]:hover { background: var(--umber-2); }
+}
+@media (max-width: 559px) {
+  .ff__btabs { width: 100%; }
+  .ff__btab {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 6px 8px;
+  }
+}
+
+/* One block at a time: the tabs say its name, so its heading stays for a
+   screen reader alone. */
+@media (max-width: 1249px) {
+  .ff__seam { display: none; }
+  .ff__blk[data-shown="false"] { display: none; }
+  .ff__bt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* Both blocks, either side of the seam. */
+@media (min-width: 1250px) {
+  .ff__stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    max-width: none;
+  }
+  .ff__btabs { display: none; }
+  .ff__blk[data-blk="А"] { padding-right: clamp(32px, 3vw, 56px); }
+  .ff__blk[data-blk="Б"] { padding-left: clamp(32px, 3vw, 56px); }
 }
 
 /* ---------- 3. #svobodni, the free apartments ---------- */
@@ -430,7 +445,7 @@
   gap: 12px 40px;
   margin-bottom: 36px;
 }
-.fl__sum { color: var(--stone); font-size: 14px; }
+.fl__sum { color: var(--stone); font-size: 15px; }
 .fl__sum b { color: var(--ivory); font-weight: 600; }
 .fl__filters {
   display: flex;
@@ -439,17 +454,18 @@
   margin-bottom: 34px;
 }
 .fl__g { display: grid; gap: 10px; }
-.fl__k { color: var(--stone); font-size: 13px; }
+.fl__k { color: var(--stone); font-size: 15px; }
 .fl__rows { border-top: 1px solid var(--hair); }
 .fl__row {
   display: grid;
   grid-template-columns: 7.5em minmax(0, 1.3fr) 7em 6.5em 5em minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px 20px;
+  min-height: 44px;
   padding: 16px 4px;
   border-bottom: 1px solid var(--hair-2);
   color: var(--ivory-2);
-  font-size: 15px;
+  font-size: 16px;
   transition: background-color .2s;
 }
 .fl__id { color: var(--ivory); font: 500 26px/1 var(--serif); }
@@ -462,7 +478,7 @@
   gap: 10px;
   justify-self: end;
   color: var(--ivory);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
 }
 .fl__go .arr { transition: transform .3s var(--e-out); }
@@ -602,25 +618,6 @@
   }
   .gw__only { justify-content: center; }
 
-  .ff__stage { grid-template-columns: 1fr; gap: 40px; }
-  .ff__seam { display: none; }
-  .ff__blk, .ff__blk:first-of-type { justify-items: stretch; padding: 0; }
-  .ff__blk:first-of-type .ff__bt { text-align: left; }
-  /* The number, then the squares across the row, the count under them. */
-  .fr, .ff__blk:first-of-type .fr {
-    grid-template-columns: 2.4em minmax(0, 1fr);
-    grid-template-areas: 'n c' 'n w';
-    gap: 6px 12px;
-    max-width: none;
-    text-align: left;
-  }
-  .fr__n, .ff__blk:first-of-type .fr__n { grid-area: n; }
-  .fr__c, .ff__blk:first-of-type .fr__c { grid-area: c; justify-content: start; }
-  .fr__w, .ff__blk:first-of-type .fr__w { grid-area: w; text-align: left; }
-  .fr__c { grid-template-columns: repeat(var(--n), minmax(0, 18px)); gap: 3px; }
-  .fr__open { max-width: none; }
-  .ff__blk:first-of-type .fr__open ul { justify-content: flex-start; }
-
   .fl__row {
     grid-template-columns: auto 1fr auto;
     grid-template-areas: 'id b go' 'id meta go';
@@ -629,7 +626,7 @@
   }
   .fl__id { grid-area: id; font-size: 24px; }
   .fl__b { grid-area: b; }
-  .fl__meta { display: block; grid-area: meta; color: var(--stone); font-size: 13px; }
+  .fl__meta { display: block; grid-area: meta; color: var(--stone); font-size: 15px; }
   .fl__go { grid-area: go; }
   .fl__row > .fl__c { display: none; }
 }

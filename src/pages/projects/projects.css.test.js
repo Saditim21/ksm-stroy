@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { firstViewportMotionProblems, NO_PREFERENCE, rulesFor, rulesOf, valueOf } from '../../test/css'
+import { firstViewportMotionProblems, NO_PREFERENCE, rulesFor, rulesOf } from '../../test/css'
 
 // src/pages/projects/projects.css, Продажби's own (polish spec §3). jsdom
 // applies no CSS, so these read the rules (src/test/css.js).
@@ -168,32 +168,82 @@ describe('#top, the two buildings', () => {
   })
 })
 
-describe('#etazhi and #svobodni', () => {
-  it('draws each square in its status’s pattern, and the free in its colour', () => {
-    expect(valueOf(rulesFor(rules, '.fr__c > .s-free')[0], 'background')).toBe('var(--status-free)')
+// Client feedback 2026-12: the floors as the explorer lists them
+// (src/explorer/floorList.css styles the rows). From 1250 px the two blocks'
+// lists stand side by side either side of the seam, each under its name;
+// below that the blocks are tabs, in the look of the floor picker's
+// (src/explorer/floorPicker.css: .fp__tab, copied: that stylesheet is the
+// explorer's own, and its other rules lay out the picker), and one list
+// shows.
+const WIDE = '@media (min-width: 1250px)'
+const NARROW = '@media (max-width: 1249px)'
+const FINE = '@media (hover: hover) and (pointer: fine)'
+const picker = rulesOf('src/explorer/floorPicker.css')
+
+function pickerFor(selector, atRules = []) {
+  const found = rulesFor(picker, selector).filter((rule) => rule.atRules.join(' / ') === atRules.join(' / '))
+  expect(found.length, `floorPicker.css: ${selector} in ${atRules.join(' / ') || 'no at-rule'}`).toBeGreaterThan(0)
+  return Object.assign({}, ...found.map((rule) => Object.fromEntries(rule.declarations.map(({ prop, value }) => [prop, value]))))
+}
+
+describe('#etazhi, floor by floor', () => {
+  it('has no squares', () => {
+    expect(rules.filter((rule) => rule.selectors.some((selector) => /\.fr(?![\w-])|\.fr__/.test(selector))).map((rule) => rule.selector)).toEqual([])
   })
 
-  it('stacks the two blocks on a phone', () => {
-    expect(declaredFor('.ff__stage', [PHONE])['grid-template-columns']).toBe('1fr')
+  it('sets the blocks side by side from 1250 px, and as tabs below', () => {
+    expect(declaredFor('.ff__stage', [WIDE])).toMatchObject({ display: 'grid', 'grid-template-columns': 'minmax(0, 1fr) minmax(0, 1fr)' })
+    expect(declaredFor('.ff__btabs', [WIDE]).display).toBe('none')
+    expect(declaredFor('.ff__btabs').display).toBe('flex')
+    expect(declaredFor('.ff__blk[data-shown="false"]', [NARROW]).display).toBe('none')
+    expect(declaredFor('.ff__seam', [NARROW]).display).toBe('none')
+    // The block's name stays for a screen reader, out of sight: its tab says
+    // it on the screen.
+    expect(declaredFor('.ff__bt', [NARROW])).toMatchObject({ position: 'absolute', width: '1px', height: '1px', overflow: 'hidden' })
   })
 
+  it('draws the block tabs as the floor picker draws its own', () => {
+    const twins = [
+      ['.fp__tabs', '.ff__btabs'],
+      ['.fp__tab', '.ff__btab'],
+      ['.fp__tab span', '.ff__btab span'],
+      ['.fp__tab .fp__free', '.ff__btab .ff__free'],
+      ['.fp__tab[aria-pressed="true"]', '.ff__btab[aria-pressed="true"]'],
+      ['.fp__tab[aria-pressed="true"] .fp__free', '.ff__btab[aria-pressed="true"] .ff__free'],
+      [':root[data-theme="dark"] .fp__tab[aria-pressed="true"] .fp__free', ':root[data-theme="dark"] .ff__btab[aria-pressed="true"] .ff__free'],
+      ['.fp__tab:focus-visible', '.ff__btab:focus-visible'],
+      ['.fp__tab[aria-pressed="true"]:focus-visible', '.ff__btab[aria-pressed="true"]:focus-visible'],
+    ]
+    for (const [theirs, ours] of twins) expect(declaredFor(ours), ours).toMatchObject(pickerFor(theirs))
+    expect(declaredFor('.ff__btab[aria-pressed="false"]:hover', [FINE])).toMatchObject(pickerFor('.fp__tab[aria-pressed="false"]:hover', [FINE]))
+    expect(declaredFor('.ff__btab', ['@media (max-width: 559px)'])).toMatchObject(pickerFor('.fp__tab', ['@media (max-width: 559px)']))
+  })
+})
+
+describe('#svobodni, the free apartments', () => {
   it('lays a row of the list as a table from 901 px, and as two lines on a phone', () => {
     expect(declaredFor('.fl__row').display).toBe('grid')
     expect(declaredFor('.fl__row', [PHONE])['grid-template-areas']).toBe("'id b go' 'id meta go'")
   })
 })
 
-// Polish spec §6 (the sweep): a floor's squares shrink to the room the row
-// has, never wider than 22 px, so two blocks side by side fit a 1024 px
-// screen; on a phone the count goes under the squares, which take the width.
-describe('a floor’s row in any width', () => {
-  it('lets its squares shrink to fit', () => {
-    expect(declaredFor('.fr__c')['grid-template-columns']).toBe('repeat(var(--n), minmax(0, 22px))')
-    expect(declaredFor('.fr')['grid-template-columns']).toBe('3.4em minmax(0, 1fr) auto')
+// Sizes for older readers (ruling, 2026-12-08): the choices, the rows' text
+// and „Вижте“ 16 px, the labels 15 px or more, every target 44 px tall or
+// more, and no text on the page under 14 px.
+describe('sizes for older readers', () => {
+  it('sets the choices, the rows and „Вижте“ at 16 px, and the labels at 15 px or more', () => {
+    for (const selector of ['.fl__chips button', '.ff__tabs button', '.fl__row', '.fl__go']) expect(declaredFor(selector)['font-size'], selector).toBe('16px')
+    for (const selector of ['.fl__k', '.fl__sum']) expect(Number.parseFloat(declaredFor(selector)['font-size']), selector).toBeGreaterThanOrEqual(15)
+    expect(Number.parseFloat(declaredFor('.fl__meta', [PHONE])['font-size'])).toBeGreaterThanOrEqual(15)
   })
 
-  it('puts the count under the squares on a phone', () => {
-    expect(declaredFor('.fr', [PHONE])['grid-template-areas']).toBe("'n c' 'n w'")
+  it('makes every target 44 px tall or more', () => {
+    for (const selector of ['.fl__chips button', '.ff__tabs button', '.fl__row', '.ff__btab']) expect(Number.parseFloat(declaredFor(selector)['min-height']), selector).toBeGreaterThanOrEqual(44)
+  })
+
+  it('sets no text under 14 px', () => {
+    const sizes = sizesOf(rules)
+    expect(sizes.length).toBeGreaterThan(20)
+    for (const [selector, size] of sizes) expect(size, selector).toBeGreaterThanOrEqual(14)
   })
 })
-
