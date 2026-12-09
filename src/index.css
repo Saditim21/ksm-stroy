@@ -277,6 +277,17 @@
     white-space: pre;
   }
 
+  /* ThemePicture (src/components/ui/ThemePicture.jsx): two pictures in one
+     place, and the theme shows one. The other is display: none, so assistive
+     technology never meets it, and a lazy one never loads by itself. :root
+     gives the rules the weight of three classes, over any display a page
+     gives its pictures (Tailwind's .block, `.half__media picture`),
+     whichever comes later. */
+  :root:not([data-theme="dark"]) .only-dark,
+  :root[data-theme="dark"] .only-light {
+    display: none;
+  }
+
   /* HeroTitle (src/components/ui/HeroTitle.jsx): the display role of spec
      §3.2 as a default. In this layer it yields to any size, line-height or
      weight utility a caller passes in className. As a utility, text-display
