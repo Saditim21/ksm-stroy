@@ -138,6 +138,10 @@ export const COPIES = [
   { by: 'src/pages/about/photos.js', module: 'src/data/images/works.json', query: 'about' },
   // Its wall (polish spec §4) has small files of its own (wall.json), the two
   // buildings' renders among them, and imports neither building's manifest.
+  // Продажби's floors (client feedback 2026-12, B3), the explorer's list of
+  // them, which would otherwise leave Golden Residence's chunks for one of
+  // its own and add 355 B to Golden Residence's first loads (check:dist).
+  { by: 'src/pages/projects/FloorLedger.jsx', module: 'src/explorer/FloorList.jsx', query: 'projects' },
 ]
 // The 404 page (Task 6) and the EU page (ruling T6d) copy by hand instead:
 // neither may import a module the facade group's chunk holds, so each

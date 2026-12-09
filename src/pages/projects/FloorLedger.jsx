@@ -2,8 +2,15 @@ import { useRef, useState } from 'react'
 import Seam from '../../components/ui/Seam'
 import { statusWord } from '../../components/ui/status'
 import { PROJECT_BLOCKS } from '../../config/blocks'
-import FloorList from '../../explorer/FloorList'
+import FloorList from '../../explorer/FloorList.jsx?projects'
 import useReveals from '../../motion/useReveals'
+
+// FloorList comes in under a query of its own (FloorList.jsx?projects), as
+// Ways does (src/routes/projects.jsx): the build gives this page its own copy
+// rather than a chunk of its own shared with Golden Residence's pages, which
+// added 355 B to their first loads (check:dist, B3's review). Its stylesheet
+// and its helpers stay shared, the floor's address (src/explorer/floorParam.js)
+// in a chunk of its own, which the explorer's chunk held before.
 
 // „Етаж по етаж“, #etazhi (client feedback 2026-12, items 9–12): one building
 // at a time (two toggles, Golden Residence first, each with its free count),
