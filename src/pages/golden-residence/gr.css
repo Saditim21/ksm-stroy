@@ -10,9 +10,10 @@
    the story stays in one column with its pictures inline (spec §5.8); a
    control's border is hair-ctl; hover effects need a fine pointer; nothing
    takes the focus ring away, and no box that holds a control clips it (spec
-   §11). The parking legend's status counts are src/components/ui/status.css's,
-   the gallery's src/components/gallery/spreads.css's, the explorer's styles
-   src/explorer/explorer.css's and its floor picker's floorPicker.css's.
+   §11). The parking's status bar and its words are the floor rows'
+   (src/explorer/floorList.css), the gallery's src/components/gallery/
+   spreads.css's, the explorer's styles src/explorer/explorer.css's and its
+   floor picker's floorPicker.css's.
 
    The page's own stylesheet (src/routes/golden-residence.jsx), after the
    site's: plain CSS, in no Tailwind layer. A section's padding, the seam,
@@ -439,43 +440,24 @@
   font-size: 15px;
 }
 .park__half--b > .link { justify-self: start; }
-/* The legend, the status counts (src/components/ui/status.css), against the
-   seam in the first half. */
-.park__half--a .legend { justify-content: flex-end; }
-/* A cell a place, in its status's pattern: plain hair outlines until the
-   data arrives. */
-.park__cells {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
+/* The status bar and its words, as a floor's row has them
+   (src/explorer/floorList.css: .flr__bar, .flr__words; client feedback
+   2026-12, B4), in the list's column: a box of their own, the half's grid
+   item, so the rows' grid areas, which this grid has none of, place nothing.
+   Before the data the words („— свободни“) keep two lines' room, the most
+   that four statuses take at 320 px, so nothing moves when the data comes. */
+.park__mix {
+  width: 100%;
   max-width: 460px;
 }
-.park__half--a .park__cells { justify-content: flex-end; }
-.park__cells i {
-  --c: var(--hair);
-  width: 11px;
-  height: 11px;
-  border: 1px solid var(--c);
-}
-.park__cells .s-free {
-  --c: var(--status-free);
-  background: color-mix(in srgb, var(--status-free) 55%, transparent);
-}
-.park__cells .s-reserved {
-  --c: var(--status-reserved);
-  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--status-reserved) 90%, transparent) 0 1.5px, transparent 1.5px 4px);
-}
-.park__cells .s-sold {
-  --c: color-mix(in srgb, var(--status-sold) 55%, transparent);
-  background-image: radial-gradient(color-mix(in srgb, var(--status-sold) 80%, transparent) 1px, transparent 1.3px);
-  background-size: 4px 4px;
-}
-.park__cells .s-blocked {
-  --c: var(--status-blocked);
-  border-style: dashed;
+.park__words {
+  min-height: 2.8em;
+  min-height: 2lh;
+  margin-top: 12px;
 }
 /* The free places, listed under a rule; + and − in brass-l, which assistive
-   technology does not read out. */
+   technology does not read out. The summary is a target 44 px tall at least,
+   in 16 px (the sizes ruling, 2026-12-08). */
 .park details {
   width: 100%;
   max-width: 460px;
@@ -484,9 +466,11 @@
 .park summary {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 12px;
+  min-height: 44px;
   padding: 16px 0;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
   list-style: none;
   cursor: pointer;
@@ -508,7 +492,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0 18px;
   padding-bottom: 12px;
-  font-size: 13px;
+  font-size: 16px;
   font-variant-numeric: lining-nums tabular-nums;
   text-align: left;
 }
@@ -602,9 +586,7 @@
     padding: 56px 0 0;
     border-top: 1px solid var(--brass);
   }
-  .park__half--a .park__big,
-  .park__half--a .park__cells,
-  .park__half--a .legend { justify-content: flex-start; }
+  .park__half--a .park__big { justify-content: flex-start; }
 }
 
 @media (max-width: 560px) {

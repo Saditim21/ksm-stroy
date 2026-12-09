@@ -82,6 +82,10 @@ it('prerenders the free counts as —', () => {
   expect(textOf(doc.querySelector('#top .grhero__words'))).toBe('')
   expect(doc.querySelectorAll('#top .grhero__bar i')).toHaveLength(0)
   expect(textOf(doc.querySelector('#park-g .park__big'))).toMatch(/^— свободни от 113$/)
+  // The garages' bar is empty, its words „— свободни“ (client feedback
+  // 2026-12, B4).
+  expect(doc.querySelectorAll('#garazhi .park__bar i')).toHaveLength(0)
+  expect([...doc.querySelectorAll('#garazhi .park__words')].map(textOf)).toEqual(['— свободни', '— свободни'])
   expect(textOf(doc.querySelector('#park-g summary'))).toBe('Свободните гаражи (—)')
   expect([...doc.querySelectorAll('#explorer .fp__tabs button')].map(textOf)).toEqual(['Блок А — свободни', 'Блок Б — свободни'])
   expect(textOf(doc.querySelector('#explorer .fp__types'))).toBe('— двустайни · — тристайни · — ателиета')

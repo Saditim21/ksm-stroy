@@ -1,14 +1,12 @@
 import { useRef } from 'react'
 import { presetInquiry } from '../../components/inquiry/inquiryStore'
 import Button from '../../components/ui/Button'
-import { cellTitle, statusText } from '../../components/ui/cellTitle'
 import RollingNumber from '../../components/ui/RollingNumber'
 import Seam from '../../components/ui/Seam'
-import StatusCount from '../../components/ui/StatusCount'
-import { STATUS_ORDER, statusLook } from '../../components/ui/status'
 import { GR_FACTS } from '../../config/facts'
 import { spotUnits } from '../../data/availability/select'
 import { useAvailability } from '../../data/availability/useAvailability'
+import { StatusBar, StatusWords } from '../../explorer/FloorList'
 import useReveals from '../../motion/useReveals'
 import { formatArea, plural } from '../../utils/format'
 import { summarize } from '../../utils/units'
@@ -16,28 +14,24 @@ import { summarize } from '../../utils/units'
 // The garages and parking places, #garazhi (spec §6.18, §8.2; extract
 // §4.29): the hinge, then a split on the seam, the garages against it on the
 // left, the parking places on the right. Each half has its free places now
-// out of all of them (113 and 68, the project's fixed facts), a legend of
-// the statuses with their counts (free and sold always, reserved and blocked
-// where there are any), a cell for each place in its status's pattern, the
-// list of the free places, and the inquiry with the garage option chosen.
+// out of all of them (113 and 68, the project's fixed facts); then, as a
+// floor's row has them (FloorList.jsx; client feedback 2026-12, B4), the
+// site's status bar, a part a status in its pattern, and the counts in
+// words: „47 свободни · 66 продадени“, free always, reserved, sold and
+// blocked where there are any; then the list of the free places, and the
+// inquiry with the garage option chosen. No squares: the client found a
+// square a place hard to read.
 //
 // The counts are live, from the sheets (spotUnits): `—` until the data
-// arrives, never a zero it has not read, and the cells wait in plain hair
-// outlines, as many as the places, so nothing moves when they arrive. The
-// cells are a picture of the counts and the list, hidden from assistive
-// technology; each names its place, area and status to a pointer.
-//
-// The legend is the site's status counts (StatusCount, spec §7.9): the
-// swatch with its pattern and glyph, the count and the word (ruling C6.1).
+// arrives, never a zero it has not read. The bar waits empty and the words
+// read „— свободни“ in the room the most of them take (gr.css), so nothing
+// moves when the data arrives. The bar is hidden from assistive technology:
+// the words say it.
 
 const PLACES = [
   { slot: 'garages', id: 'park-g', side: 'a', name: 'Гаражи', total: GR_FACTS.garages, list: 'Свободните гаражи', action: 'Запитване за гараж' },
   { slot: 'parking', id: 'park-p', side: 'b', name: 'Паркоместа', total: GR_FACTS.parking, list: 'Свободните паркоместа', action: 'Запитване за паркомясто' },
 ]
-
-// What a cell says to a pointer: „Г-001 · 34,01 м² · Продаден“, as the block
-// grids' squares say theirs (cellTitle.js).
-const titleOf = (unit) => cellTitle(unit.label, unit.totalArea == null ? null : formatArea(unit.totalArea), statusText(unit))
 
 // Both actions choose the garage option, which glides the page to the form
 // (spec §5.3), and take the jump from the browser and the router, so the
@@ -55,7 +49,6 @@ function Half({ place, availability }) {
   const units = live && availability.data?.['golden-residence']?.[slot] ? spotUnits(availability.data, slot) : null
   const counts = units ? summarize(units) : null
   const free = counts ? counts.available : null
-  const shownInLegend = STATUS_ORDER.filter((status) => status === 'available' || status === 'sold' || counts?.[status] > 0)
 
   return (
     <div className={`park__half park__half--${side}`} id={id}>
@@ -66,17 +59,11 @@ function Half({ place, availability }) {
           {plural(free, 'свободен', 'свободни')} от {total}
         </span>
       </p>
-      <ul className="legend">
-        {shownInLegend.map((status) => (
-          <li key={status}>
-            <StatusCount status={status} count={counts ? counts[status] : null} />
-          </li>
-        ))}
-      </ul>
-      <div className="park__cells" aria-hidden="true">
-        {units
-          ? units.map((unit, i) => <i key={i} className={`s-${statusLook(unit.status)}`} title={titleOf(unit)} />)
-          : Array.from({ length: total }, (_, i) => <i key={i} />)}
+      <div className="park__mix">
+        <StatusBar counts={counts} className="park__bar" />
+        <p className="flr__words park__words">
+          <StatusWords counts={counts} />
+        </p>
       </div>
       <details>
         <summary>

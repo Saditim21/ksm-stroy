@@ -229,17 +229,30 @@ describe('the garages and parking places (spec §6.18)', () => {
     expect(declaredFor('.blk__name')).toEqual({ 'font-family': 'var(--serif)', 'font-size': 'clamp(52px, 5.2vw, 88px)', 'font-weight': '500', 'line-height': '.9' })
   })
 
-  it('sets each half’s cells 11 px square, 3 px apart, at most 460 px wide', () => {
-    expect(declaredFor('.park__cells')).toMatchObject({ gap: '3px', 'max-width': '460px' })
-    expect(declaredFor('.park__cells i')).toMatchObject({ width: '11px', height: '11px' })
+  // Client feedback 2026-12 (B4): no squares. The bar and its words are the
+  // floor rows' (src/explorer/floorList.css: .flr__bar, .flr__words, whose
+  // statuses' patterns tell blocked from the rest without colour), in a box
+  // of their own, the list's column: a grid item of the half, so the rows'
+  // grid areas, which this grid doesn't have, place nothing. Before the data
+  // the words („— свободни“) keep two lines' room, the most that four
+  // statuses take at 320 px, so nothing moves when the data comes.
+  it('sets the bar and its words in the list’s column, the words’ room kept before the data', () => {
     expect(declaredFor('.park')).toMatchObject({ background: 'var(--umber)' })
+    expect(declaredFor('.park__mix')).toMatchObject({ width: '100%', 'max-width': declaredFor('.park details')['max-width'] })
+    expect(declaredFor('.park__words')).toMatchObject({ 'min-height': '2lh', 'margin-top': '12px' })
+    const flr = rulesOf('src/explorer/floorList.css')
+    expect(rulesFor(flr, '.flr__bar').map((rule) => valueOf(rule, 'height'))).toEqual(['12px'])
+    expect(rulesFor(flr, '.flr__words').map((rule) => valueOf(rule, 'line-height'))).toEqual(['1.4'])
+    expect(rules.filter((rule) => rule.selector.includes('park__cells'))).toEqual([])
   })
 
-  // Spec §7.9: a status is never colour alone; blocked is a dashed outline.
-  it('marks each status by its pattern, blocked by a dashed outline', () => {
-    expect(declaredFor('.park__cells .s-reserved').background).toMatch(/^repeating-linear-gradient\(-45deg/)
-    expect(declaredFor('.park__cells .s-sold')['background-image']).toMatch(/^radial-gradient\(/)
-    expect(declaredFor('.park__cells .s-blocked')['border-style']).toBe('dashed')
+  // Sizes for older readers (ruling, 2026-12-08): the list's summary is a
+  // target 44 px tall at least, its text 16 px; the places in it 16 px too.
+  it('makes the list’s summary a 44 px target in 16 px, and its places 16 px', () => {
+    const summary = declaredFor('.park summary')
+    expect(parseFloat(summary['min-height'])).toBeGreaterThanOrEqual(44)
+    expect(summary).toMatchObject({ 'align-items': 'center', 'font-size': '16px' })
+    expect(declaredFor('.park__list')['font-size']).toBe('16px')
   })
 })
 

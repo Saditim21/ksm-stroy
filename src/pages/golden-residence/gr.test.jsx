@@ -197,31 +197,37 @@ describe('the garages and parking places (spec §6.18)', () => {
     expect(text(parking.querySelector('summary'))).toMatch(/^Свободните паркоместа \(\d+\)$/)
   })
 
-  // Ruling C6.1: the legend is the status counts of spec §7.9 (StatusCount),
-  // free and sold always, reserved and blocked only where there are any. The
-  // data built into the site has neither, in either half.
-  it('keys each half by its free and its sold places, each with its swatch', async () => {
+  // Client feedback 2026-12 (B4): no squares. Under each half's free count,
+  // the site's status bar, as a floor's row has it (FloorList.jsx): a part a
+  // status, in proportion, in its status's pattern and hidden from assistive
+  // technology; then the counts in words, which say them, as the row's do
+  // (free always, „няма свободни“ where none is; reserved, sold and blocked
+  // where there are any). The data built into the site has free and sold
+  // places alone: the garages part free, part sold; the parking places all
+  // free, so their bar is one part and their words one status.
+  it('shows the garages as a bar and words, without squares', async () => {
     const garages = section('park-g')
     await waitFor(() => expect(text(garages.querySelector('.park__big'))).toMatch(/^\d+ свободни от 113$/))
-    for (const half of [garages, section('park-p')]) {
-      const counts = [...half.querySelectorAll('.legend > li > .st')]
-      expect(counts.map(text).map((words) => words.replace(/^\d+ /, ''))).toEqual([expect.stringMatching(/^свободни?$/), expect.stringMatching(/^продадени?$/)])
-      expect(counts.map((count) => count.querySelector('.sw').dataset.status)).toEqual(['available', 'sold'])
+    expect(section('garazhi').querySelectorAll('.park__cells, i[title]')).toHaveLength(0)
+    const looks = []
+    for (const [half, total] of [[garages, 113], [section('park-p'), 68]]) {
+      const free = parseInt(text(half.querySelector('.park__big')), 10)
+      const sold = total - free
+      const shown = [['s-free', free], ['s-sold', sold]].filter(([, count]) => count > 0)
+      const bar = half.querySelector('.park__bar')
+      expect(bar).toHaveClass('flr__bar')
+      expect(bar).toHaveAttribute('aria-hidden', 'true')
+      const parts = [...bar.querySelectorAll('i')]
+      expect(parts.map((part) => part.className)).toEqual(shown.map(([look]) => look))
+      expect(parts.map((part) => Number(part.style.flexGrow))).toEqual(shown.map(([, count]) => count))
+      expect(text(half.querySelector('.park__words'))).toBe(sold ? `${free} свободни · ${sold} продадени` : `${free} свободни`)
+      looks.push(parts.length)
+      // The bar comes before the words, and both before the list.
+      expect(bar.compareDocumentPosition(half.querySelector('.park__words')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(half.querySelector('.park__words').compareDocumentPosition(half.querySelector('details')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     }
-  })
-
-  // The cells are a picture of the places, hidden from assistive technology:
-  // the counts and the list carry the numbers.
-  it('draws one cell a place, hidden from assistive technology', async () => {
-    const garages = section('park-g')
-    await waitFor(() => expect(garages.querySelectorAll('.park__cells [class^="s-"]')).toHaveLength(113))
-    expect(garages.querySelector('.park__cells')).toHaveAttribute('aria-hidden', 'true')
-    expect(section('park-p').querySelectorAll('.park__cells [class^="s-"]')).toHaveLength(68)
-    // Each names its place, its area and its status to a pointer, as the
-    // block grids' squares do (cellTitle.js).
-    for (const cell of section('garazhi').querySelectorAll('.park__cells i')) {
-      expect(cell.getAttribute('title').replace(/\s+/g, ' ')).toMatch(/^(Г-\d{3}|ПМ-\d{2}) · \d+,\d{2} м² · (Свободен|Резервиран|Продаден|Блокиран)$/)
-    }
+    // The garages' bar has both parts, the parking places' one.
+    expect(looks).toEqual([2, 1])
   })
 
   // Spec §6.18, §5.3: both actions choose the garage option, which glides

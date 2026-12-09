@@ -36,10 +36,14 @@ const statusParts = (counts) =>
     text: counts[status] ? `${counts[status]} ${statusWord(status, counts[status])}` : 'няма свободни',
   }))
 
-// Each status is one unit that never breaks inside; where the line has to
-// break, it breaks before a status. The „·“ sits in the gap before its
-// status and is clipped when that status starts a line (floorList.css).
-function Words({ counts }) {
+/** `counts` ({ available, reserved, sold, blocked }, or null before the data)
+ * in words, a floor's or the garages' (ParkingSection.jsx), inside a
+ * `.flr__words` box: „4 свободни · 2 резервирани · 6 продадени“, „— свободни“
+ * before the data. Each status is one unit that never breaks inside; where
+ * the line has to break, it breaks before a status. The „·“ sits in the gap
+ * before its status and is clipped when that status starts a line
+ * (floorList.css). */
+export function StatusWords({ counts }) {
   if (!counts) return <>— свободни</>
   return statusParts(counts).map(({ status, count }, i) => (
     <span key={status} className={status === 'available' && count ? 'flr__free' : undefined}>
@@ -58,6 +62,21 @@ function Words({ counts }) {
       )}
     </span>
   ))
+}
+
+/** The status bar of `counts`, a floor's or the garages': a part a status
+ * with any, in proportion, in its status's pattern (floorList.css), hidden
+ * from assistive technology, for the words say it; empty before the data. */
+export function StatusBar({ counts, className }) {
+  return (
+    <span className={className ? `flr__bar ${className}` : 'flr__bar'} aria-hidden="true">
+      {counts
+        ? STATUS_ORDER.filter((status) => counts[status] > 0).map((status) => (
+            <i key={status} className={`s-${statusLook(status)}`} style={{ flexGrow: counts[status] }} />
+          ))
+        : null}
+    </span>
+  )
 }
 
 export default function FloorList({ project, model, block, onOpen = null, hotState = null }) {
@@ -110,15 +129,9 @@ export default function FloorList({ project, model, block, onOpen = null, hotSta
               ) : null}
             </span>
             <span className="flr__units">{units}</span>
-            <span className="flr__bar" aria-hidden="true">
-              {counts
-                ? STATUS_ORDER.filter((status) => counts[status] > 0).map((status) => (
-                    <i key={status} className={`s-${statusLook(status)}`} style={{ flexGrow: counts[status] }} />
-                  ))
-                : null}
-            </span>
+            <StatusBar counts={counts} />
             <span className="flr__words">
-              <Words counts={counts} />
+              <StatusWords counts={counts} />
             </span>
             <span className="flr__go">
               Вижте етажа
