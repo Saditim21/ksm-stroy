@@ -115,8 +115,11 @@
   }
   .views .lv { clear: both; }
 }
+/* Each tab 46 px tall in this size, and 44 px at least in the phones'
+   smaller type (below), a touch target, its name centred in the extra. */
 .toggle button {
   grid-row: 1;
+  min-height: 44px;
   padding: 8px 0 12px;
   font: 500 26px/1 var(--serif);
   color: var(--stone);

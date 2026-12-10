@@ -473,7 +473,8 @@ it('leaves the key to the statuses out on a phone, and starts the section higher
 describe('„По етажи“ and „Всички апартаменти“ (spec §7.8; extract §4.19)', () => {
   it('sets the tabs in the serif, stone, the selected one ivory, 34 px apart', () => {
     expect(declaredFor('.toggle')).toMatchObject({ display: 'grid', 'grid-template-columns': 'auto auto', 'column-gap': '34px' })
-    // 46 px tall: a touch target.
+    // 46 px tall at this size, a touch target (44 px at least at every
+    // width: below).
     expect(declaredFor('.toggle button')).toMatchObject({ padding: '8px 0 12px', font: '500 26px/1 var(--serif)', color: 'var(--stone)' })
     expect(declaredFor('.toggle button[aria-selected="true"]').color).toBe('var(--ivory)')
     expect(declaredFor('.toggle button:hover', [FINE]).color).toBe('var(--ivory)')
@@ -515,6 +516,43 @@ describe('„По етажи“ and „Всички апартаменти“ (s
     expect(declaredFor('.toggle button', [PHONE_TABS])).toEqual({ 'font-size': '22px' })
     expect(declaredFor('.toggle', [NARROW])).toEqual({ 'column-gap': '18px' })
     expect(declaredFor('.toggle button', [NARROW])).toEqual({ 'font-size': '19px' })
+  })
+
+  // A touch target at every width (B5 fix round 1: the phone steps' smaller
+  // type left a tab 42 px tall up to 429 px, 39 px under 360 px): a tab's
+  // height, from every rule of `.toggle button` whose width conditions hold,
+  // in source order, is its padding and its line, or its min-height, if more.
+  it('keeps each tab at least 44 px tall at every width', () => {
+    const px = (value) => Number.parseFloat(value)
+    const tabHeight = (width) => {
+      const holds = (atRule) => {
+        const max = /max-width:\s*(\d+)px/.exec(atRule)
+        const min = /min-width:\s*(\d+)px/.exec(atRule)
+        return (!max || width <= Number(max[1])) && (!min || width >= Number(min[1]))
+      }
+      const tab = { top: 0, bottom: 0, size: null, line: null, min: 0 }
+      for (const rule of rulesFor(rules, '.toggle button').filter((each) => each.atRules.every(holds))) {
+        for (const { prop, value } of rule.declarations) {
+          if (prop === 'font') {
+            const [, size, line] = /(\d+(?:\.\d+)?)px\/(\d+(?:\.\d+)?)\s/.exec(value)
+            Object.assign(tab, { size: px(size), line: px(line) })
+          }
+          if (prop === 'font-size') tab.size = px(value)
+          if (prop === 'line-height') tab.line = px(value)
+          if (prop === 'padding') {
+            const sides = value.split(/\s+/).map(px)
+            Object.assign(tab, { top: sides[0], bottom: sides[sides.length === 4 || sides.length === 3 ? 2 : 0] })
+          }
+          if (prop === 'padding-top') tab.top = px(value)
+          if (prop === 'padding-bottom') tab.bottom = px(value)
+          if (prop === 'min-height') tab.min = px(value)
+        }
+      }
+      return Math.max(tab.min, tab.top + tab.size * tab.line + tab.bottom)
+    }
+    for (const width of [320, 340, 359, 360, 375, 390, 414, 429, 430, 809, 900, 1000, 1440]) {
+      expect(tabHeight(width), `a tab at ${width} px`).toBeGreaterThanOrEqual(44)
+    }
   })
 })
 
