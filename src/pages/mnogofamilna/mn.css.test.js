@@ -184,9 +184,12 @@ it('leaves a fifth of a phone’s screen free of the list’s box', () => {
 // page, the first 12, then „Покажете още 24“ (UnitList.jsx), with no box of
 // their own. The room kept is theirs and the button's, measured, more as
 // narrower rows wrap (smoke measures it in Chrome), and the table is as tall
-// as its rows. Once the list is in, the room goes, so that a filter that
-// leaves a few rows leaves no gap under them.
-it('keeps the room of the first 12 rows up to 809 px, the table as tall as its rows, until the list is in', () => {
+// as its rows. The room stays as the list lands, so nothing under it moves
+// (B5 fix round 1: within a step the rows wrap less and the list is up to
+// 133 px shorter), and goes once the visitor first changes the list
+// (MnList.jsx's data-changed), so that a filter that leaves a few rows
+// leaves no gap under them.
+it('keeps the room of the first 12 rows up to 809 px, the table as tall as its rows, until the visitor changes the list', () => {
   const TWO_LINES = '@media (max-width: 809px)'
   const steps = page
     .filter((rule) => rule.selectors.includes('.mnl') && valueOf(rule, '--list-table') && /^@media \(max-width: \d+px\)$/.test(rule.atRules.join()))
@@ -198,7 +201,9 @@ it('keeps the room of the first 12 rows up to 809 px, the table as tall as its r
   const heights = steps.map(([, value]) => Number.parseFloat(value))
   expect(heights).toEqual([...heights].sort((a, b) => a - b))
   expect(declaredFor(page, '.mnl .lv__table', [TWO_LINES])).toEqual({ flex: 'none', height: 'auto', 'max-height': 'none' })
-  expect(declaredFor(page, '.mnl__list:not(:empty)', [TWO_LINES])).toEqual({ 'min-height': '0' })
+  expect(declaredFor(page, '.mnl__list[data-changed]', [TWO_LINES])).toEqual({ 'min-height': '0' })
+  // Not as the list lands.
+  expect(page.filter((rule) => rule.selectors.some((selector) => selector.startsWith('.mnl__list:')))).toEqual([])
 })
 
 // A jump to the list, a ?view=list landing's or „Всички апартаменти“'s, leaves

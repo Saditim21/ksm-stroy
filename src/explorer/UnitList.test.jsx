@@ -337,6 +337,32 @@ describe('on a phone, a few at a time', () => {
     expect(onShow()).toHaveLength(12)
   })
 
+  // A page that keeps the list a room (Многофамилна's, mn.css) lets it go
+  // once the visitor first changes the list (B5 fix round 1): `onChange`, on
+  // a filter, an order or „Покажете още“, and on nothing else.
+  it('tells the page when the visitor changes the list: a filter, an order, „Покажете още“', () => {
+    const onChange = vi.fn()
+    const onUnit = renderList({ onChange })
+    // Not as it lands, nor as a unit opens, nor as the open unit's row shows.
+    fireEvent.click(rows()[0])
+    expect(onUnit).toHaveBeenCalledWith('А 101')
+    cleanup()
+    render(<UnitList project={GR_PROJECT} model={MODEL} onUnit={onUnit} onChange={onChange} unitId="б401" />)
+    expect(onShow().length).toBeGreaterThan(12)
+    expect(onChange).not.toHaveBeenCalled()
+    // Nor on the pill already pressed, which changes nothing.
+    fireEvent.click(pill('Статус', 'Всички'))
+    expect(onChange).not.toHaveBeenCalled()
+    fireEvent.click(more())
+    expect(onChange).toHaveBeenCalledTimes(1)
+    fireEvent.click(pill('Статус', 'Свободни'))
+    expect(onChange).toHaveBeenCalledTimes(2)
+    fireEvent.change(screen.getByLabelText('Площ'), { target: { value: 'do-70' } })
+    expect(onChange).toHaveBeenCalledTimes(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Обща площ' }))
+    expect(onChange).toHaveBeenCalledTimes(4)
+  })
+
   it('runs the rows on the page up to 809 px, the rows not yet on show left out; from 810 px the box stays', () => {
     expect(declared('.lv__table', [PHONE])).toMatchObject({ 'max-height': 'none', overflow: 'visible' })
     expect(declared('.lv .utable tr.row[data-later]', [PHONE])).toEqual({ display: 'none' })

@@ -367,8 +367,12 @@
    list is its bar's (above) over those rows and the button: --list-table,
    measured, which grows as narrower rows wrap (on Многофамилна's rows: 1109
    px of rows from 426 px, 1162 from 370, 1241 from 340, 1400 at 320, and
-   72 px of button). Once the list is in, the room goes, so that a filter
-   that leaves a few rows leaves no gap under them. */
+   72 px of button). Each step is the list's height at its narrowest width;
+   wider, the rows wrap less, and the list is up to 133 px shorter (at 339
+   px). The room stays as the list lands, so nothing under it moves, a gap
+   under the list where it is shorter; it goes once the visitor first
+   changes the list (MnList.jsx's data-changed), so that a filter that
+   leaves a few rows leaves no gap under them (B5 fix round 1). */
 @media (max-width: 809px) {
   .mnl { --list-table: 1181px; }
   .mnl .lv__table {
@@ -376,7 +380,7 @@
     height: auto;
     max-height: none;
   }
-  .mnl__list:not(:empty) { min-height: 0; }
+  .mnl__list[data-changed] { min-height: 0; }
 }
 @media (max-width: 425px) {
   .mnl { --list-table: 1234px; }

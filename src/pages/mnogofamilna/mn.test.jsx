@@ -167,6 +167,21 @@ it('lists all 144 apartments, 16 of them free', async () => {
   expect(section('spisak').querySelectorAll('tr.row')).toHaveLength(144)
 })
 
+// The room kept for the list (mn.css) stays as the list lands, so nothing
+// under it moves, and goes once the visitor first changes the list: a
+// filter, an order or „Покажете още“ (B5 fix round 1).
+it('keeps the list its room as it lands, and lets it go once the visitor changes the list', async () => {
+  renderSiteAt(PATH)
+  fireEvent.click(within(section('explorer')).getByRole('link', { name: 'Всички апартаменти' }))
+  await waitFor(() => expect(section('spisak').querySelector('.lv__meta')).not.toBeNull(), { timeout: 15000 })
+  const room = section('spisak').querySelector('.mnl__list')
+  expect(room).not.toHaveAttribute('data-changed')
+  fireEvent.click(within(within(section('spisak')).getByRole('group', { name: 'Статус' })).getByRole('button', { name: 'Свободни' }))
+  expect(room).toHaveAttribute('data-changed', '')
+  fireEvent.click(within(within(section('spisak')).getByRole('group', { name: 'Статус' })).getByRole('button', { name: 'Всички' }))
+  expect(room).toHaveAttribute('data-changed', '')
+})
+
 // Spec §7.10, M3 §6.4: a floor's deep link opens its plan stage, dated.
 it('?floor=Б-5 opens the dialog „Блок Б · Етаж 5“, its meta dated', async () => {
   renderSiteAt(`${PATH}?floor=${encodeURIComponent('Б-5')}`)

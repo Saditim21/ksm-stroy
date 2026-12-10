@@ -41,8 +41,10 @@ import { findUnit } from './model'
 //   first (the concept's mnogofamilna.html:105).
 // `project` is the explorer's (useExplorer.js), `model` buildModel()'s, or
 // null until the data arrives: the meta reads `—` then, never a zero, and the
-// table has no rows. The list is a lazy chunk of its own (loadUnitList.js,
-// ruling C8.5).
+// table has no rows. `onChange`, if given, hears each change the visitor
+// makes to the list: a filter, an order, „Покажете още“ (Многофамилна's
+// section lets the room it keeps for the list go on the first, MnList.jsx).
+// The list is a lazy chunk of its own (loadUnitList.js, ruling C8.5).
 
 const ALL = null
 const BLOCKS = [[ALL, 'Всички'], ['А', 'А'], ['Б', 'Б']]
@@ -110,7 +112,7 @@ function optionsOf({ types, floors: { min, max } }) {
   }
 }
 
-export default function UnitList({ project, model, block = ALL, unitId = null, onUnit }) {
+export default function UnitList({ project, model, block = ALL, unitId = null, onUnit, onChange = () => {} }) {
   const { types, floors } = useMemo(() => optionsOf(project), [project])
   const [filters, setFilters] = useState(() => ({ ...NO_FILTERS, block }))
   const [sort, setSort] = useState({ key: 'id', dir: 'asc' })
@@ -136,15 +138,19 @@ export default function UnitList({ project, model, block = ALL, unitId = null, o
   const showMore = (event) => {
     if (left <= MORE && event.currentTarget === document.activeElement) focusAt.current = limit
     setLimit(limit + MORE)
+    onChange()
   }
 
   const filter = (name) => (value) => {
     setFilters((current) => ({ ...current, [name]: value }))
     setLimit(FIRST)
+    // The pill already pressed changes nothing.
+    if (value !== filters[name]) onChange()
   }
   const sortBy = (key) => {
     setSort((current) => ({ key, dir: current.key === key && current.dir === 'asc' ? 'desc' : 'asc' }))
     setLimit(FIRST)
+    onChange()
   }
   const rowKeys = (unit) => (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return

@@ -17,10 +17,13 @@ import useReveals from '../../motion/useReveals'
 // - at once on a ?view=list landing, which the explorer's provider lands
 //   here (ExplorerContext.jsx).
 // It takes the room kept for it (mn.css), so nothing visible moves when it
-// lands. Its rows open their units in the unit panel, each row the opener
-// the panel gives the focus back to (ruling C8.1: Safari and Firefox on a
-// Mac focus no row they click). A list that failed to load is tried again as
-// the section nears once more.
+// lands, and the room stays until the visitor first changes the list (a
+// filter, an order, „Покажете още“: the holder's data-changed), so that a
+// filter that leaves a few rows leaves no gap under them (client feedback
+// 2026-12, B5 fix round 1). Its rows open their units in the unit panel,
+// each row the opener the panel gives the focus back to (ruling C8.1: Safari
+// and Firefox on a Mac focus no row they click). A list that failed to load
+// is tried again as the section nears once more.
 //
 // The heading rises line by line, the lead fades in and the seam draws as
 // the section comes into view (useReveals); the markup is the final state.
@@ -36,6 +39,8 @@ export default function MnList() {
   useReveals(ref)
   const { project, model, dated, view, unitId, openUnit } = useExplorer()
   const [list, setList] = useState(loadedUnitList)
+  const [changed, setChanged] = useState(false)
+  const toChanged = useCallback(() => setChanged(true), [])
   const mounted = useRef(true)
   useEffect(() => {
     mounted.current = true
@@ -83,7 +88,9 @@ export default function MnList() {
         </p>
         <Seam draw />
       </div>
-      <div className="mnl__list">{UnitList ? <UnitList project={project} model={model} unitId={view === 'list' ? unitId : null} onUnit={toUnit} /> : null}</div>
+      <div className="mnl__list" data-changed={changed ? '' : undefined}>
+        {UnitList ? <UnitList project={project} model={model} unitId={view === 'list' ? unitId : null} onUnit={toUnit} onChange={toChanged} /> : null}
+      </div>
     </section>
   )
 }

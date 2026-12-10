@@ -148,8 +148,10 @@
 // ?floor=А-9 at 1440×900, its dialog open; text spacing at 320×568
 // (its #explorer holds the H1, the address, the facts, the actions and the
 // facade's caption); that deep link at 320×568 and at 390×844, with and
-// without text spacing; and its list, as Golden Residence's, which as it is
-// must also fit the room the page keeps for it (src/pages/mnogofamilna/mn.css).
+// without text spacing; its list, as Golden Residence's; and, at 320×568
+// and ROOM_WIDTHS wide, its list landing in the room the page keeps for it
+// (src/pages/mnogofamilna/mn.css): the section under the list stays where it
+// was as the list comes in, and the list is no taller than its room.
 // Then text spacing at 320×568 on its block page
 // (/projects/mnogofamilna-sgrada/block-a), whose #explorer holds the block's
 // facade and its rows of floors (spec §4.5, WCAG 1.4.12).
@@ -398,6 +400,10 @@ const ROW_WIDTHS = [320, 360, 375, 390]
 // Phones, the last width of the list's two-line rows, the first of its table
 // (src/explorer/explorer.css), and two wider windows.
 const LIST_WIDTHS = [320, 360, 375, 390, 809, 810, 1024, 1280]
+// Многофамилна's room for its list takes steps with the width (mn.css), each
+// as tall as the list at the step's narrowest width: LIST_WIDTHS and widths
+// inside the steps, where the rows wrap less and the list is shorter.
+const ROOM_WIDTHS = [...LIST_WIDTHS, 339, 369, 402, 414, 425].sort((a, b) => a - b)
 // From the first width the list is 660 px wide, from the second the building
 // shows whole; the third is a common laptop's.
 const LAPTOP_WIDTHS = [1100, 1250, 1280]
@@ -1889,26 +1895,13 @@ async function pickerRows(page, problems) {
   }
 }
 
-// In the page: what of the list's table and of the room kept for the list
-// (Многофамилна's) does not fit. The room is the one kept before the list
-// is in, as an empty list's holder keeps it: up to 809 px it goes once the
-// list is in (mn.css).
+// In the page: what of the list's table does not fit.
 function listOverflows() {
   const table = document.querySelector('.lv__table')
-  const room = document.querySelector('.mnl__list')
   const rows = new Set([...table.querySelectorAll('th button')].map((button) => Math.round(button.getBoundingClientRect().top)))
-  let kept = 0
-  if (room) {
-    const empty = document.createElement('div')
-    empty.className = 'mnl__list'
-    room.after(empty)
-    kept = Number.parseFloat(getComputedStyle(empty).minHeight)
-    empty.remove()
-  }
   return {
     table: table.scrollWidth - table.clientWidth,
     sortRows: rows.size,
-    room: room ? Math.round(room.offsetHeight - kept) : 0,
   }
 }
 
@@ -1920,11 +1913,98 @@ async function listFits(page, problems) {
     for (const width of LIST_WIDTHS) {
       await page.setViewport({ ...page.viewport(), width })
       await delay(200)
-      const { table, sortRows, room } = await page.evaluate(listOverflows)
+      const { table, sortRows } = await page.evaluate(listOverflows)
       if (table > 0) problems.push(`at ${width} px${spacing}, the list's table is ${table} px wider than its box`)
       if (sortRows !== 1) problems.push(`at ${width} px${spacing}, the sort buttons take ${sortRows} rows`)
-      if (!spacing && room > 1) problems.push(`at ${width} px the list is ${room} px taller than the room kept for it`)
       for (const text of await page.evaluate(textPastScreen, '.lv')) problems.push(`at ${width} px${spacing}, ${text} runs past the screen's edge`)
+    }
+  }
+}
+
+// In the page: where the section under Многофамилна's list starts, in the
+// page, and whether the list is still out.
+function underList() {
+  const next = document.getElementById('spisak')?.nextElementSibling
+  return {
+    top: next ? next.getBoundingClientRect().top + scrollY : null,
+    out: document.querySelector('.mnl__list')?.childElementCount === 0,
+  }
+}
+
+// In the page: how much taller Многофамилна's list is than the room kept for
+// it, an empty holder's min-height, the room let go only while it is measured
+// (no frame is drawn meanwhile).
+function listOverRoom() {
+  const room = document.querySelector('.mnl__list')
+  const empty = document.createElement('div')
+  empty.className = 'mnl__list'
+  room.after(empty)
+  const kept = Number.parseFloat(getComputedStyle(empty).minHeight)
+  empty.remove()
+  room.style.minHeight = '0px'
+  const height = room.offsetHeight
+  room.style.removeProperty('min-height')
+  return Math.round(height - kept)
+}
+
+// The list's lazy chunk (src/explorer/loadUnitList.js), by its file's name.
+const LIST_CHUNK = /\/listChunk-[\w-]+\.js$/
+
+// Многофамилна's list lands without moving the page (client feedback
+// 2026-12, B5): at each of ROOM_WIDTHS a fresh load, its data and fonts in,
+// holds the list's chunk back, brings the list's section to the top of the
+// screen and measures where the section under it starts; then lets the
+// chunk through and, the rows in, measures again. A move of more than 1 px
+// either way fails, and so does a list taller than its room. Each load
+// comes from a blank page, so that the browser does not take it for a
+// reload and bring back the last load's scroll, and with the cache off, as
+// the chunk would otherwise come from it without asking.
+async function listLands(page, problems, explorer) {
+  let gate = Promise.resolve()
+  await page.setRequestInterception(true)
+  await page.setCacheEnabled(false)
+  // A request a later load has dropped can no longer go on: nothing to do.
+  const go = (request) => request.continue().catch(() => {})
+  page.on('request', (request) => {
+    if (LIST_CHUNK.test(new URL(request.url()).pathname)) gate.then(() => go(request))
+    else go(request)
+  })
+  for (const width of ROOM_WIDTHS) {
+    let open
+    gate = new Promise((resolve) => {
+      open = resolve
+    })
+    try {
+      await page.setViewport({ ...page.viewport(), width })
+      await page.goto('about:blank')
+      await page.goto(`${ORIGIN}${explorer.path}`, { waitUntil: 'load', timeout: 30000 })
+      await page.waitForFunction(() => Object.keys(document.getElementById('main') ?? {}).some((key) => key.startsWith('__reactFiber$')), { timeout: HYDRATION_TIMEOUT_MS })
+      // The data in (the blocks' squares take their statuses), the fonts,
+      // and the motion engine, which splits the headings it reveals.
+      await page.waitForFunction(() => Boolean(document.querySelector('.mnb .blk__grid button:not(.s-none)')), { timeout: 15000 })
+      await page.evaluate(() => document.fonts.ready.then(() => undefined))
+      await page.waitForFunction(() => document.documentElement.dataset.motion === 'on', { timeout: 10000 }).catch(() => {})
+      await page.evaluate(() => document.getElementById('spisak').scrollIntoView({ block: 'start', behavior: 'instant' }))
+      await delay(600)
+      const before = await page.evaluate(underList)
+      if (before.top === null) {
+        problems.push(`at ${width} px there is no section under the list`)
+        continue
+      }
+      if (!before.out) {
+        problems.push(`at ${width} px the list was in before it could be measured`)
+        continue
+      }
+      open()
+      await page.waitForSelector('.mnl__list .lv tr.row', { timeout: 10000 })
+      await delay(400)
+      const after = await page.evaluate(underList)
+      const moved = Math.round(after.top - before.top)
+      if (Math.abs(after.top - before.top) > 1) problems.push(`at ${width} px the section under the list moves ${moved > 0 ? 'down' : 'up'} ${Math.abs(moved)} px as the list lands`)
+      const over = await page.evaluate(listOverRoom)
+      if (over > 1) problems.push(`at ${width} px the list is ${over} px taller than the room kept for it`)
+    } finally {
+      open()
     }
   }
 }
@@ -2259,6 +2339,7 @@ const EXPLORER_STEPS = [
   { name: 'deep link on a phone, with and without text spacing', size: NARROW, explorer: MN_EXPLORER, path: MN_EXPLORER.deepLink.path, run: explorerStageNarrow },
   { name: 'deep link on a phone, with and without text spacing', size: VIEWPORTS[1], explorer: MN_EXPLORER, path: MN_EXPLORER.deepLink.path, run: explorerStageNarrow },
   { name: 'list, with and without text spacing', size: NARROW, explorer: MN_EXPLORER, path: `${MN_EXPLORER.path}?view=list`, run: listFits },
+  { name: 'list landing in its room', size: NARROW, explorer: MN_EXPLORER, path: MN_EXPLORER.path, run: listLands },
   { name: 'text spacing', size: NARROW, explorer: MN_EXPLORER, path: MN_EXPLORER.blockPath, run: explorerSpaced },
   { name: 'floors of Продажби, mouse', size: VIEWPORTS[0], explorer: LEDGER, path: LEDGER.path, run: ledgerMouse },
   { name: 'Home’s floors of Golden Residence, mouse', size: VIEWPORTS[0], explorer: HOME_FLOORS, path: HOME_FLOORS.path, run: ledgerMouse },
