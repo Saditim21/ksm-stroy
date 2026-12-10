@@ -38,7 +38,7 @@ export default function TeaserSection() {
   useReveals(ref)
   const { data } = useAvailability()
   const model = useMemo(() => buildModel(data, GR_PROJECT), [data])
-  const [block, setBlock] = useState('А')
+  const [block, chooseBlock] = useState('А')
   const navigate = useNavigate()
   const openFloor = useCallback((block, floor) => {
     // The page's provider loads them again, and says so, if this load fails.
@@ -58,7 +58,7 @@ export default function TeaserSection() {
         <Seam draw />
       </div>
       <StaleNotice project={GR_PROJECT} className="teaser__notice" />
-      <FloorPickerView project={GR_PROJECT} model={model} block={block} onBlock={setBlock} onOpenFloor={openFloor} />
+      <FloorPickerView project={GR_PROJECT} model={model} block={block} onBlock={chooseBlock} onOpenFloor={openFloor} />
       <p className="teaser__all">
         <Button to={`${GR}?view=list#explorer`} variant="link" arrow>
           Всички {GR_FACTS.apartments} апартамента в&nbsp;списък

@@ -49,7 +49,7 @@ export default function FloorLedger({ buildings }) {
   const blocks = PROJECT_BLOCKS[project.id]
   // The block a screen narrower than 1250 px shows: the building's first,
   // again with each building chosen.
-  const [block, setBlock] = useState(blocks[0].letter)
+  const [block, chooseBlock] = useState(blocks[0].letter)
   const freeOf = (letter) => model?.blocks[letter]?.counts.available ?? null
 
   return (
@@ -70,7 +70,7 @@ export default function FloorLedger({ buildings }) {
                 aria-pressed={each.key === shown}
                 onClick={() => {
                   setShown(each.key)
-                  setBlock(PROJECT_BLOCKS[each.project.id][0].letter)
+                  chooseBlock(PROJECT_BLOCKS[each.project.id][0].letter)
                 }}
               >
                 {/* One line of words, which breaks after the „·“, never
@@ -88,7 +88,7 @@ export default function FloorLedger({ buildings }) {
       <div className="ff__stage" data-building={shown}>
         <div className="ff__btabs" role="group" aria-label="Блок">
           {blocks.map(({ letter }) => (
-            <button key={letter} type="button" className="ff__btab" aria-pressed={letter === block} onClick={() => setBlock(letter)}>
+            <button key={letter} type="button" className="ff__btab" aria-pressed={letter === block} onClick={() => chooseBlock(letter)}>
               <BlockName letter={letter} free={freeOf(letter)} />
             </button>
           ))}
