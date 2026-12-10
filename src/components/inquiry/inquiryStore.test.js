@@ -23,29 +23,32 @@ afterEach(() => {
 it('offers each page its four subjects', () => {
   const rowsOf = (options) => options.map(({ value, label, subject }) => [value, label.replace(/\s/g, ' '), subject])
   const rows = (page) => rowsOf(INQUIRY_OPTIONS[page])
-  // Home's are its page's own (src/pages/home/inquiry.jsx).
+  // Each label short enough for the select to show it whole, in 17 px from
+  // 320 px wide; each subject, which the lead carries, as it was (B5 fix
+  // round 1). Home's are its page's own (src/pages/home/inquiry.jsx).
   expect(rowsOf(HOME_INQUIRY.options)).toEqual([
-    ['golden-residence', 'Golden Residence, жк Левски Г', 'Golden Residence'],
-    ['mnogofamilna', 'Многофамилна сграда, ж.к. Връбница-1', 'Многофамилна сграда, ж.к. Връбница-1'],
-    ['build', 'Строителство или ремонт', 'Строителство или ремонт'],
+    ['golden-residence', 'Golden Residence', 'Golden Residence'],
+    ['mnogofamilna', 'Многофамилна сграда', 'Многофамилна сграда, ж.к. Връбница-1'],
+    ['build', 'Строителство, ремонт', 'Строителство или ремонт'],
     ['other', 'Друго', 'Друго'],
   ])
+  // Golden Residence's, under „Запитване за Golden Residence“.
   expect(rows('golden-residence')).toEqual([
-    ['golden-residence', 'Апартамент в Golden Residence', 'Golden Residence'],
-    ['garage', 'Гараж или паркомясто в Golden Residence', 'Golden Residence, гараж или паркомясто'],
-    ['mnogofamilna', 'Многофамилна сграда, ж.к. Връбница-1', 'Многофамилна сграда, ж.к. Връбница-1'],
+    ['golden-residence', 'Апартамент', 'Golden Residence'],
+    ['garage', 'Гараж или паркомясто', 'Golden Residence, гараж или паркомясто'],
+    ['mnogofamilna', 'Многофамилна сграда', 'Многофамилна сграда, ж.к. Връбница-1'],
     ['other', 'Друго', 'Друго'],
   ])
   // Spec M3 §6.2 #6, §8: Многофамилна's page puts its building first. Its
   // options are its routes' own (src/pages/mnogofamilna/inquiry.jsx), the
   // same subjects as Home's.
   expect(rowsOf(MN_INQUIRY.options)).toEqual([
-    ['mnogofamilna', 'Многофамилна сграда, ж.к. Връбница-1', 'Многофамилна сграда, ж.к. Връбница-1'],
-    ['golden-residence', 'Golden Residence, жк Левски Г', 'Golden Residence'],
-    ['build', 'Строителство или ремонт', 'Строителство или ремонт'],
+    ['mnogofamilna', 'Многофамилна сграда', 'Многофамилна сграда, ж.к. Връбница-1'],
+    ['golden-residence', 'Golden Residence', 'Golden Residence'],
+    ['build', 'Строителство, ремонт', 'Строителство или ремонт'],
     ['other', 'Друго', 'Друго'],
   ])
-  expect(MN_INQUIRY.options[1].label).toBe('Golden Residence, жк\u00a0Левски\u00a0Г')
+  expect(MN_INQUIRY.options[1].label).toBe('Golden Residence')
   expect(MN_INQUIRY.options[0]).toBe(MNOGOFAMILNA)
   expect(new Set(MN_INQUIRY.options)).toEqual(new Set(HOME_INQUIRY.options))
 })

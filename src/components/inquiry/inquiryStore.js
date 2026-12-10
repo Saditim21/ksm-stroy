@@ -20,8 +20,6 @@ import { scrollToId } from '../../utils/scroll'
 // without a scroll of its own, which would jump the page if the glide has
 // not arrived.
 
-const NBSP = String.fromCharCode(0xa0)
-
 // The section the glide brings up, and the field that then takes the focus
 // (InquirySection.jsx, InquiryForm.jsx).
 const INQUIRY = 'zapitvane'
@@ -33,10 +31,13 @@ const FOCUS_AFTER_MS = 1500
 // subject the lead carries (src/services/inquiry.js). A page whose options
 // travel with its own routes builds them from these (Home's,
 // src/pages/home/inquiry.jsx; Многофамилна's, src/pages/mnogofamilna/inquiry.jsx).
+// Each label is short enough for the select to show it whole, in 17 px from
+// 320 px wide (client feedback 2026-12, B5 fix round 1); each subject is
+// what it was, spelled out where it is longer than its label.
 const option = (value, label, subject = label) => Object.freeze({ value, label, subject })
-export const GOLDEN_RESIDENCE = option('golden-residence', `Golden Residence, жк${NBSP}Левски${NBSP}Г`, 'Golden Residence')
-export const MNOGOFAMILNA = option('mnogofamilna', 'Многофамилна сграда, ж.к. Връбница-1')
-export const BUILD = option('build', 'Строителство или ремонт')
+export const GOLDEN_RESIDENCE = option('golden-residence', 'Golden Residence', 'Golden Residence')
+export const MNOGOFAMILNA = option('mnogofamilna', 'Многофамилна сграда', 'Многофамилна сграда, ж.к. Връбница-1')
+export const BUILD = option('build', 'Строителство, ремонт', 'Строителство или ремонт')
 export const OTHER = option('other', 'Друго')
 
 // What Golden Residence's form offers, on its page and its block pages (spec
@@ -44,11 +45,12 @@ export const OTHER = option('other', 'Друго')
 // (InquirySection.jsx's `page`). They travel in the first-load JS of every
 // page with the form, so any other page's options stay out of them: Home and
 // Многофамилна's routes hand theirs to the form (InquirySection.jsx; M3 §10:
-// per-page code only on its own routes).
+// per-page code only on its own routes). Under „Запитване за Golden
+// Residence“ its own two need not name it.
 export const INQUIRY_OPTIONS = Object.freeze({
   'golden-residence': Object.freeze([
-    option('golden-residence', `Апартамент в${NBSP}Golden Residence`, 'Golden Residence'),
-    option('garage', `Гараж или паркомясто в${NBSP}Golden Residence`, 'Golden Residence, гараж или паркомясто'),
+    option('golden-residence', 'Апартамент', 'Golden Residence'),
+    option('garage', 'Гараж или паркомясто', 'Golden Residence, гараж или паркомясто'),
     MNOGOFAMILNA,
     OTHER,
   ]),
