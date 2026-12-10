@@ -126,14 +126,13 @@ it('gives the select’s label more room on a phone, an ellipsis past it', () =>
   })
 })
 
-// Every label of every form's select shows whole (B5 fix round 1): in 17 px
-// from 360 px; under it in 16 px, still no zoom on iOS, so that Контакти's
-// longest kind, „Архитектурно проектиране“, 241.6 px in 17 px, fits the
-// select's 228 px at 320 px (227.3 px in 16 px; Chrome measures them).
-it('sets the select’s text in 16 px under 360 px, so that its longest label shows whole at 320 px', () => {
-  expect(declaredFor('.field select', ['@media (max-width: 359px)'])).toEqual({ 'font-size': '16px' })
+// A form's select keeps the fields' 17 px at every width: its labels are
+// short enough to show whole in it from 320 px (B5 fix round 1; Chrome
+// measures them). Контакти's own two selects, whose longest kind is longer,
+// take 16 px under 360 px in its stylesheet (contact.css).
+it('keeps the select’s text 17 px at every width', () => {
   expect(rules.filter((rule) => rule.selectors.includes('.field select') && rule.declarations.some(({ prop }) => prop === 'font-size')).map((rule) => [rule.atRules.join(), valueOf(rule, 'font-size')]))
-    .toEqual([['', '17px'], ['@media (max-width: 359px)', '16px']])
+    .toEqual([['', '17px']])
 })
 
 it('sizes nothing by vh or svh', () => {

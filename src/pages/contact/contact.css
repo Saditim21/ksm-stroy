@@ -597,6 +597,14 @@
     width: 18px;
   }
 }
+/* Under 360 px the construction group's two selects take 16 px, still no
+   zoom on iOS, so that the longest kind, „Архитектурно проектиране“, shows
+   whole down to 320 px: 227.3 px of the 228 a select has there (241.6 in
+   the form's 17 px). Every other form's select keeps 17 px (B5 fix round
+   1). */
+@media (max-width: 359px) {
+  .ask .field select { font-size: 16px; }
+}
 
 /* ---------- motion (Diptych §5.5, §5.7; spec §7.3) ---------- */
 @media (prefers-reduced-motion: no-preference) {

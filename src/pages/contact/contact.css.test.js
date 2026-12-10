@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cwd } from 'node:process'
-import { firstViewportMotionProblems, NO_PREFERENCE, rulesFor, rulesOf, valueOf } from '../../test/css'
+import { firstViewportMotionProblems, NO_PREFERENCE, outweighs, rulesFor, rulesOf, valueOf } from '../../test/css'
 
 // src/pages/contact/contact.css, Контакти's own (spec M3/M4 §7.3; Diptych
 // §5.5, §11): its opening's entrance, the form's sticky picture, the
@@ -160,4 +160,15 @@ it('leaves the subjects to the theme', () => {
 it('gives the phone subjects the island’s ground', () => {
   const values = declaredFor('.subj', [PHONE])
   expect(values.background).toBe('var(--onyx)')
+})
+
+// The construction group's two selects, Тип проект and Бюджет: under 360 px
+// their text takes 16 px, still no zoom on iOS, so that the longest kind,
+// „Архитектурно проектиране“, 241.6 px in the form's 17 px, shows whole in
+// the 228 px a select has at 320 px (227.3 px in 16 px, measured in Chrome).
+// Every other form's select keeps 17 px (B5 fix round 1).
+it('sets its selects’ text in 16 px under 360 px, over the form’s 17 px', () => {
+  expect(declaredFor('.ask .field select', ['@media (max-width: 359px)'])).toEqual({ 'font-size': '16px' })
+  expect(rulesFor(rules, '.ask .field select').map((rule) => rule.atRules)).toEqual([['@media (max-width: 359px)']])
+  expect(outweighs('.ask .field select', '.field select')).toBe(true)
 })

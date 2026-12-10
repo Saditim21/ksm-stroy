@@ -66,8 +66,9 @@
   line-height: 1.4;
 }
 /* A box: 1.5 px of ink, at 3:1 and more on the card in both themes, 52 px
-   tall at least, its text 17 px in ink (a select's 16 px under 360 px,
-   below). */
+   tall at least, its text 17 px in ink. A select's labels show whole in it
+   from 320 px (B5 fix round 1); Контакти's two selects, whose longest kind
+   is longer, take 16 px under 360 px (contact.css). */
 .field input,
 .field select,
 .field textarea {
@@ -226,11 +227,4 @@
     width: 100%;
     min-height: 56px;
   }
-}
-/* Under 360 px the select's text takes 16 px, still no zoom on iOS, so that
-   every label of every form shows whole down to 320 px: Контакти's longest
-   kind, „Архитектурно проектиране“, takes 227.3 px of the 228 there (241.6
-   in 17 px). Every other label fits in 17 px (B5 fix round 1). */
-@media (max-width: 359px) {
-  .field select { font-size: 16px; }
 }
