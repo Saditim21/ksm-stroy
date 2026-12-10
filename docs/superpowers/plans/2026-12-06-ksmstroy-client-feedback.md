@@ -1468,7 +1468,7 @@ Added on 2026-12-08; runs right after Gate B, before Task 14. KSM's own drawings
 
 **Pre-flight rulings** (2026-12-07; they override the text above where they differ):
 - **The facade.** MnBlocks's FloorPicker draws Facade's `mode="picker"`. MnHero no longer draws the facade, so `full`'s old path has no user left: delete it here, with its tests. The panels stay for `block` mode until Task 15.
-- **„По критерии“.** MnBlocks keeps a „По критерии“ link to `#spisak` (spec §5.3 keeps both ways in). Rewrite `src/pages/mnogofamilna/mn.test.jsx:67-97,157-160`, which look up „Запитване“ and „По критерии“ inside `#explorer`.
+- **„Всички апартаменти“** (named „По критерии“ until Task B5). MnBlocks keeps a „Всички апартаменти“ link to `#spisak` (spec §5.3 keeps both ways in). Rewrite the tests in `src/pages/mnogofamilna/mn.test.jsx` that look up „Запитване“ and „Всички апартаменти“ inside `#explorer`.
 - **`blockGrid.css`.** Delete it with BlockGrid, `.blk__name` included; `gr.css` has its own copy since Task 12.
 - **The lights' leftovers.** The block pages' caption „Светят етажите…“ goes with the lights. Delete `src/assets/mnogofamilna/mn-dusk-off-2400.webp` along with its image entry.
 

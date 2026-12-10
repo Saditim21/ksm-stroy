@@ -178,7 +178,7 @@ The user agreed to every proposal in Claude's reply ("yes, I agree with all list
   - **FreeList** stays, in light.
 - **Home.**
   - SplitHero's two halves show day photographs, and each links to its project.
-  - The teaser „Golden Residence, етаж по етаж“ (`pages/home/TeaserSection.jsx`) stays (my call). Its compact facade (`facade-cut`) moves onto paper; its per-floor free counts, live caption and two ways in („Визуално“, „По критерии“) are kept.
+  - The teaser „Golden Residence, етаж по етаж“ (`pages/home/TeaserSection.jsx`) stays (my call). Its compact facade (`facade-cut`) moves onto paper; its per-floor free counts, live caption and two ways in („Визуално“, „По критерии“) are kept. Changed at Gate B (Task B4): the teaser is now Golden Residence's floor picker, as on its page, with one link to the list („Всички 192 апартамента в списък →“) in place of the two ways in.
   - A floor clicked in the teaser opens that floor on the Golden Residence page (`?floor=А-5`, as today).
   - The header's Продажби is one click from every floor list.
 - **Clicks:**
@@ -203,7 +203,7 @@ Mockup: `1-golden-residence.html#nalichnost`, `shots/1-floors.png`.
   - On a page with the explorer, with JS, it opens the floor view in place (openFloor), as the facade's floors do today.
   - Hovering or focusing a row lights its band, and the reverse (useHotFloor).
 - **Counts** read `—` until the data arrives, never a zero (the existing rule).
-- **The explorer's two ways in stay:** „Визуално“ (this screen) and „По критерии“ (UnitList, restyled light).
+- **The explorer's two ways in stay:** „По етажи“ (this screen) and „Всички апартаменти“ (UnitList, restyled light); named „Визуално“ and „По критерии“ until Gate B (Task B5).
 - **Многофамилна's block pages.** FloorRows takes the same row design, and its mini plans go, so rows look the same everywhere (my call).
 - **Phones (not yet seen):**
   - the tabs;
