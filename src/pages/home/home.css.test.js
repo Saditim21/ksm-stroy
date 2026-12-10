@@ -584,6 +584,16 @@ it('sets the teaser’s stale-data notice over the picker as the explorer’s, o
   expect(outweighs('.teaser .teaser__notice', '.stale')).toBe(true)
 })
 
+// Its phone a target 44 px tall, as over the explorer (explorer.css:
+// .explorer .stale__tel): inline in the notice's 16 px line it was 22 px
+// (B4 fix round 1).
+it('gives the teaser’s notice’s phone a target 44 px tall, as the explorer’s', () => {
+  const explorer = rulesFor(rulesOf('src/explorer/explorer.css'), '.explorer .stale__tel')
+  expect(declaredFor('.teaser .stale__tel')).toEqual(Object.fromEntries(explorer[0].declarations.map(({ prop, value }) => [prop, value])))
+  expect(declaredFor('.teaser .stale__tel')).toMatchObject({ display: 'inline-block', margin: '-10px 0', padding: '10px 0' })
+  expect(outweighs('.teaser .stale__tel', '.stale__tel')).toBe(true)
+})
+
 // Under the picker, the link to the list of every apartment: the site's link
 // action (Button's `link`, src/styles/diptych.css), whose hit box is 44 px
 // at least, in 17 px, flush with the picker's gutter.

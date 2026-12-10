@@ -828,14 +828,19 @@
    B4): its rules are src/explorer/floorPicker.css's and floorList.css's. */
 .teaser { background: var(--onyx); }
 /* The stale-data notice over the picker, as over Golden Residence's explorer
-   (src/explorer/explorer.css: .explorer .stale), over its own stylesheet's
-   margin (src/explorer/staleNotice.css, which loads after this one, with the
-   facade's). */
+   (src/explorer/explorer.css: .explorer .stale, .explorer .stale__tel), over
+   its own stylesheet's margin (src/explorer/staleNotice.css, which loads
+   after this one, with the facade's), its phone a target 44 px tall. */
 .teaser .teaser__notice {
   margin: 0 var(--gut) 24px;
   padding: 0;
   font-size: 16px;
   text-align: left;
+}
+.teaser .stale__tel {
+  display: inline-block;
+  margin: -10px 0;
+  padding: 10px 0;
 }
 /* Under the picker, the link to the list of every apartment: the site's link
    action, whose hit box is 44 px at least (src/styles/diptych.css). */
