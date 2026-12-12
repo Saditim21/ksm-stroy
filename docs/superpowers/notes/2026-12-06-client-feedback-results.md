@@ -338,16 +338,16 @@ First-load JS, gzip, in bytes, against Task 1's table. All 13 routes are OK. The
 | --- | --- | --- | --- | --- |
 | `/` | 2.27 s | | 2.28 s | Golden Residence by day, `gr-light-m-880.avif` |
 | `/projects` | 2.27 s | | 2.27 s | the same picture |
-| `/about` | 2.31 s | 2.36 s | 2.35 s | a tile of the wall, `wall-work-aivazovski-5-320.avif` |
+| `/about` | 2.31 s | 1.99 s; 2.36 s in turns with now | 2.35 s | a tile of the wall, `wall-work-aivazovski-5-320.avif` |
 | `/contact` | 0.92 s | 0.91 s | 0.91 s | a line of the heading |
 | `/projects/golden-residence` | 0.92 s | | 2.27 s | the hero's picture, `gr-day-800.avif` |
 | `/projects/golden-residence/block-a` | 0.91 s | | 2.12 s | the floor picker's building, `facade-cut-1200.avif` |
 | `/projects/mnogofamilna-sgrada` | 2.42 s | 2.44 s | 2.42 s | the hero's picture, `mn-day-1024.avif` |
 | `/projects/mnogofamilna-sgrada/block-a` | 2.42 s | 2.42 s | 2.12 s | the floor picker's building, `mn-front-1352.avif` |
 
-- **All eight keep the rule.** Golden Residence's two pages were at 0.9 s because their largest element was text; now it is the building, and for those the rule is 2.50 s.
-- **За нас has two results, 1.99 s and about 2.36 s,** and this Mac's baseline of 1.99 s (above) was the rarer one. The browser counts either the wall's centre tile, painted at once, or a tile near the wall's edge, painted again when the motion library arrives. Measured in turns, six runs each: before Task 18 2.36 s, at 91c24a4 2.38 s, now 2.38 s.
-- **The dark theme,** which loads its own picture after the light one that is in the page (spec §4.4): `/` 2.58 s, `/projects` 2.58 s, Golden Residence 2.27 s.
+- **Seven routes keep the rule outright.** Golden Residence's two pages were at 0.9 s because their largest element was text; now it is the building, and for those the rule is 2.50 s.
+- **`/about` is over its recorded baseline** (1.99 s on this Mac, so 2.09 s at most), **but no slower than the old build.** The page has two results. The browser counts either the wall's centre tile, painted at once (1.99 s), or a tile near the wall's edge, painted again when the motion library arrives (about 2.36 s), and the baseline was the rarer one. Measured in turns, six runs each: before Task 18 2.36 s, at 91c24a4 2.38 s, now 2.38 s. Counting that as kept is the controller's reading, to show at Gate C.
+- **The dark theme** (not gated): `/` 2.58 s and `/projects` 2.58 s, over 2.50 s; Golden Residence 2.27 s. Its night pictures are the user's answer at Gate B, but what they cost in speed was not settled then: the light picture is in the page for everyone, and the night one loads after it. For the user to decide at Gate C.
 
 ### Where the plan's other figures are
 
@@ -356,4 +356,4 @@ First-load JS, gzip, in bytes, against Task 1's table. All 13 routes are OK. The
 
 ### The project's folder and iCloud
 
-This Mac keeps Desktop and Documents in iCloud, and the project is in Documents. While the checks ran, iCloud made copies of the build's files (`about 2`, `favicon 2.svg`) and held others back, so for a while the local server answered 404 for pages that were there, and the first light run of `lightness.mjs` failed. Git and the source were untouched. The brightness and layout checks above ran in a clone of the same commit outside iCloud.
+This Mac keeps Desktop and Documents in iCloud, and the project is in Documents. While the checks ran, iCloud made copies of the build's files (`about 2`, `favicon 2.svg`) and held others back, so for a while the local server answered 404 for pages that were there, and the first light run of `lightness.mjs` failed. Git holds the whole branch (`git fsck --full` in a clone is clean), and the source has no such copies. The brightness and layout checks above ran in a clone of the same commit outside iCloud.
