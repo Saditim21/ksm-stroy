@@ -73,7 +73,7 @@ export function ExplorerTestProvider({ project, routeBlock = null, path = '/', c
 }
 
 /** #explorer with the full facade, its rails, edge panels and sheet, inside
- * an ExplorerProvider, as Многофамилна's opening has it (MnHero.jsx). */
+ * an ExplorerProvider. */
 export function RailsExplorer() {
   const { project, model, openFloor, railFocus, railFocused } = useExplorer()
   return createElement('section', { id: 'explorer' }, createElement(Facade, {

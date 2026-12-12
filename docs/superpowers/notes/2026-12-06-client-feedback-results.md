@@ -230,3 +230,33 @@ Corrections to the spec (§5.6.2):
 - **The header's ground is at 94 %, as in the mockup, not 86.** With a day photograph scrolling under it, the paper went down to `#DEDAD2` at 86 %, and looked grey. At 94 % its darkest is `#EBE7E0`, beside `#F6F2EA`.
 - **Without JavaScript `--screen-h` is now 100vh** (`:where(:root)` in `index.css`). It had no value, so Home's photographs had no height. The head script's `:root` beats it wherever scripts run.
 - **For Tasks 14, 16 and 18:** `mnDay['mn-day']` is framed `75% 0` on Home, so the tall towers' roofs are whole. The wash is `.grhero::after`'s; `gr.css.test.js` holds Home's copy to it.
+
+## The second machine, 2026-12-12
+
+The rest of the plan is done on a MacBook (macOS 26.2, Node 22.23.4, Chrome 159). Its numbers and the PC's are close, but not the same, so each is held against its own baseline.
+
+- **a9a2b3b, untouched, on this Mac:** `npm ci`, lint, build and `check:dist` OK; 225 test files and 2,476 tests passed.
+- **LCP baseline** (a9a2b3b, `npm run perf`, Lighthouse 13.6.0, mobile, median of 3 runs): `/projects/mnogofamilna-sgrada` 2.44 s, its block А 2.42 s, `/about` 1.99 s, `/contact` 0.91 s; CLS 0. The PC read 2.42, 2.42, 2.31 and 0.92 s.
+- **„Reduce motion“ is on in this Mac's settings, and it reaches a headless Chrome.** Smoke, perf and the two sweeps then measured the site without its motion, and smoke failed on Home's opening. They now start Chrome with `--force-prefers-no-reduced-motion` (0d71922).
+- **`npm run images` does not run whole here:** 32 of its sources are only on the PC. Two groups have some of them, `mn-night` and `buildings`. Nothing in them was encoded again.
+
+## Task 14a: block Б's plan
+
+- **KSM's drawings decide it.** Б2 and Б6 mirror А2 and А6 room by room, so block Б is block А's mirror image.
+- **The line art is block А's, turned left to right** (`src/assets/mnogofamilna/mn-plan-line-b.webp`), without its labels („А7“) and its half-legible areas. No area is typed or drawn anew: a line under the plan still says that block Б's areas are to come.
+- **The eight outlines and both places of their badges** are block А's, with x turned to 1200 − x (`scripts/plans/outlines.mjs`). Apartments 01, 02, 03, 06 and 07 of block Б lie as in their own drawings.
+
+## Task 14: Многофамилна's page
+
+- **LCP** (`npm run perf`, as above): 2.42 s, 2.44 in this Mac's baseline (limit 2.54); CLS 0; 392.8 KiB before it, 389.6 in the baseline. The element is the hero's picture, `mn-day-1024.avif` (59 KB). The floor picker's building, `mn-front-1352.avif` (69 KB), loads beside it at low priority. Block А's page: 2.42 s, its element the facade's picture.
+- **First-load room** (`npm run check:dist`, B): `/` 9,321 (4,047 under its cap); `/projects/golden-residence` 5,376 (4,064 under its cap) and its block pages 10,508; Многофамилна's main page 4,440 and its block pages 4,665. The PC reads 300 to 370 B less room.
+- **Lightness** (`lightness.mjs`, light theme, 390 and 1440): the hero 76.0 and 78.9, the floors 87.4 and 91.9 (14.9 and 12.2 in Task 2's list).
+- **The hero is Golden Residence's,** with this building's pictures: `mn-day` in the light theme, the night render `mn-dusk` in the dark one, on a phone its crop of the nearer tower, `mn-dusk-m`. The title is under 104 px below about 2,100 px wide, for „жилищна сграда“ is 6.3 em and has to end at 34 % of the width.
+- **How far text may run over the wash.** Against each picture's worst pixel, at twelve sizes from 901 to 2560 px wide in both themes, the least is 4.63:1 (the title's brass word, light, 1100 × 800). The counts' small words end at 31 %, not 34: at 32 to 34 % a lit window of the night picture took them to 3.93.
+- **On a 390 × 664 phone** (an iPhone under Safari's bars) the picture, the title, the counts and both buttons are on the first screen.
+- **The building beside the floors is the front by day, `mn-front`,** stretched to the night render's box, where the map was drawn: one camera, 0.4 % apart in aspect.
+  - **Its sky is cut away** by a mask in the page's own CSS (an outline in the picture's pixels, `--cut` in `mn-facade.css`), so in both themes the towers stand on the box's sky, as Golden Residence's cut-out does. The grey house behind the courtyard goes with the sky. The picture file is untouched. This is an addition of mine, for the user to see at Gate C.
+  - **It shows whole from 1360 px, Golden Residence's from 1250.** Its floors are closer (Б-9 and Б-10 are 31 of the map's 1200 apart). At 1360 px the closest numbers are 13.8 px apart. Below that the chosen block's half shows alone, and the caption that names the halves goes with the other one.
+  - **The list beside it is at least 680 px wide, Golden Residence's 660.** „няма свободни · 1 резервиран · 7 продадени“ is 345 px, and a row of 660 px leaves 338. Smoke's „laptops“ step now reads both blocks, and fails where a row's statuses break.
+- **Gone with the opening:** the squares of the blocks (`BlockGrid`), the lights in the windows (`FacadeLights`) with their lights-off twin `mn-dusk-off` and its script, the captions, and `cellTitle.js`, which only the squares used. The night render itself stays, for the dark theme.
+- **The rail facade stays until Task 15,** which takes it from the block pages with everything it needs.

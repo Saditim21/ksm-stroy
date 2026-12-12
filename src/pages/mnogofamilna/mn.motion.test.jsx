@@ -10,15 +10,14 @@ import MnBlocks from './MnBlocks'
 import MnBuilding from './MnBuilding'
 import MnGallery from './MnGallery'
 
-// The motion of the Многофамилна page's sections under its opening (spec M3
-// §4.2, §6.2 #2, #4, #5; Diptych §5.7): the blocks, the building and the
-// gallery. Each reveals what it holds once, as it comes up from below: the
-// headings rise line by line, the copy fades up, the seams draw (useReveals),
-// each block's squares come in (BlockGrid), the gallery's stage opens from
-// its seam (Spreads), and the building's picture opens from the seam beside
-// it (useWipes, the page's own reveal: M3 §4.2, ruling PF8). What is already
-// on screen when the motion runs stays as it is: the first viewport never
-// moves for JS.
+// The motion of the Многофамилна page's sections under its hero (spec M3
+// §4.2, §6.2 #4, #5; Diptych §5.7; client feedback 2026-12): the floors, the
+// building and the gallery. Each reveals what it holds once, as it comes up
+// from below: the headings rise line by line, the copy fades up, the seams
+// draw (useReveals), the gallery's stage opens from its seam (Spreads), and
+// the building's picture opens from the seam beside it (useWipes, the page's
+// own reveal: M3 §4.2, ruling PF8). What is already on screen when the motion
+// runs stays as it is: the first viewport never moves for JS.
 //
 // The motion engine is a recording stand-in (src/test/gsap.js), both as the
 // engine module useMotion() loads and as what useMotionNow() hands over, as
@@ -59,14 +58,14 @@ function renderSections(top) {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top, bottom: top + 600, left: 0, right: 1440, width: 1440, height: 600, x: 0, y: top })
   render(
     <MemoryRouter>
-      <ExplorerContext.Provider value={{ project: MN_PROJECT, model: MODEL, dated: '01.12.2025', openUnit: () => {} }}>
+      <ExplorerContext.Provider value={{ project: MN_PROJECT, model: MODEL, dated: '01.12.2025', stage: null, unitId: null, view: 'visual', openFloor: () => {} }}>
         <MnBlocks />
         <MnBuilding />
         <MnGallery />
       </ExplorerContext.Provider>
     </MemoryRouter>,
   )
-  return ['blokove', 'sgradata', 'galeriya'].map((id) => document.getElementById(id))
+  return ['explorer', 'sgradata', 'galeriya'].map((id) => document.getElementById(id))
 }
 
 const all = (sections, selector) => sections.flatMap((section) => [...section.querySelectorAll(selector)])
@@ -87,21 +86,12 @@ describe('the sections coming up from below', () => {
     for (const { vars } of fades) expect(vars).toMatchObject({ opacity: 0, y: 16, scrollTrigger: { start: 'top 92%', once: true } })
     const draws = fromsWith('scaleY')
     expect(sameElements(targetsOf(draws), all(sections, '[data-draw]'))).toBe(true)
-    expect(draws).toHaveLength(3)
+    expect(draws.length).toBeGreaterThan(0)
   })
 
-  it('bring each block’s 72 squares in, and open the gallery’s stage from its seam', async () => {
-    const [blocks, , gallery] = renderSections(BELOW)
+  it('open the gallery’s stage from its seam', async () => {
+    const [, , gallery] = renderSections(BELOW)
     await flushMotion()
-
-    const squares = recorder.tweens.filter((tween) => tween.targets?.[0]?.closest?.('.blk__grid'))
-    expect(squares.map(({ targets }) => targets.length)).toEqual([72, 72])
-    expect(sameElements(targetsOf(squares), all([blocks], '.blk__grid button'))).toBe(true)
-    for (const { vars } of squares) {
-      const { scrollTrigger, ...rest } = vars
-      expect(rest).toMatchObject({ opacity: 0, duration: 0.5 })
-      expect([scrollTrigger.start, scrollTrigger.once]).toEqual(['top 75%', true])
-    }
 
     const stage = recorder.tweens.filter((tween) => tween.targets?.[0]?.classList?.contains('gal__half'))
     expect(stage).toHaveLength(1)

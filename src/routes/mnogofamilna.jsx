@@ -2,7 +2,7 @@ import InquirySection from '../components/inquiry/InquirySection'
 import { availabilityPreload } from '../data/availability/useAvailability'
 import { ExplorerProvider } from '../explorer/ExplorerContext'
 import { MN_PROJECT } from '../explorer/projects/mn'
-import mnNight from '../data/images/mn-night.json'
+import mnDay from '../data/images/mn-day.json'
 import { MN_INQUIRY } from '../pages/mnogofamilna/inquiry'
 import MnBlocks from '../pages/mnogofamilna/MnBlocks'
 import MnBuilding from '../pages/mnogofamilna/MnBuilding'
@@ -14,15 +14,15 @@ import { preloadWithDocument } from '../utils/documentPreloads'
 import { DISPLAY_FONT_PRELOADS } from '../utils/fontLinks'
 import '../pages/mnogofamilna/mn.css'
 
-// The Многофамилна page, /projects/mnogofamilna-sgrada (spec M3 §6): it opens
-// on its explorer, the night facade whose floors with free apartments are
-// lit (MnHero.jsx); then both blocks, apartment by apartment, each with the
-// way to its own page (MnBlocks.jsx); all 144 apartments in a list of their
-// own (MnList.jsx); the building, its photo, words and facts
-// (MnBuilding.jsx); the gallery of its photos and drawings (MnGallery.jsx);
-// and the inquiry, in Многофамилна's words and with its subjects,
-// Многофамилна first and chosen (MN_INQUIRY). Its numbers are the dated
-// snapshot of 01.12.2025 until its own sheets are live (projects/mn.js).
+// The Многофамилна page, /projects/mnogofamilna-sgrada (spec M3 §6; client
+// feedback 2026-12): it opens on the building by day, its name, its counts
+// and the two actions (MnHero.jsx); then its floors, „Изберете *етаж*“, beside
+// the building (MnBlocks.jsx); all 144 apartments in a list of their own
+// (MnList.jsx); the building, its photo, words and facts (MnBuilding.jsx);
+// the gallery of its photos and drawings (MnGallery.jsx); and the inquiry, in
+// Многофамилна's words and with its subjects, Многофамилна first and chosen
+// (MN_INQUIRY). Its numbers are the dated snapshot of 01.12.2025 until its
+// own sheets are live (projects/mn.js).
 // The explorer's provider, Многофамилна's (MN_PROJECT), wraps every section:
 // it reads a deep link to a floor, a unit or the list (?floor=Б-5,
 // ?unit=А-802, ?view=list) once the page has hydrated, and renders the plan
@@ -37,17 +37,17 @@ export const handle = { project: 'mnogofamilna-sgrada', inquiry: true }
 // exist, and both display faces, which the title sets in the first
 // viewport: preloaded with the document the page is first loaded as, never
 // again on a client-side visit (ruling C5.4, src/utils/documentPreloads.js).
-// The night render, the page's first picture, is in the HTML, fetched first.
+// The hero's picture, the page's first, is in the HTML, fetched first.
 const PRELOADS = [availabilityPreload, ...DISPLAY_FONT_PRELOADS]
 
 // The page's head (root.jsx <Meta/>): production's title and description
-// (spec M3 §6.1). Its share image is its first picture, the building lit at
-// night (spec M3/M4 §11, ruling PF18; mn-dusk's og).
+// (spec M3 §6.1). Its share image is its first picture, the building by day
+// (client feedback 2026-12; mn-day's og).
 export const meta = () => pageMeta({
   title: 'Многофамилна жилищна сграда - KSM Stroy',
   description: 'Многофамилна жилищна сграда в ж.к. Връбница-1, гр. София: блок А и блок Б, по 72 апартамента на 9 етажа.',
   path: '/projects/mnogofamilna-sgrada',
-  image: mnNight['mn-dusk'].og,
+  image: mnDay['mn-day'].og,
 })
 
 export default function Mnogofamilna() {

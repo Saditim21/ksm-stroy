@@ -1,12 +1,14 @@
 /* Многофамилна's facade (spec M3 §6.3; the concept's css/mnogofamilna.css:117-141
    and js/mnogofamilna.js:257-266, :403-458, :636-665), under its facade's
    class (projects/mn.js: fx--mn), over explorer.css's facade: its geometry on
-   the building map's grid of 1200 × 848, its crops, the fades at their
-   edges, its lights (FacadeLights.jsx) and its entrance. What its dialogs
-   add comes with its plans (projects/mn.plans.css).
+   the building map's grid of 1200 × 848, its crops, the fades at their edges
+   and its entrance, for the block pages' facade with its rails; then the
+   floor picker's building (client feedback 2026-12), its crops and the cut
+   of its sky. What its dialogs add comes with its plans
+   (projects/mn.plans.css).
 
-   Imported with its lights, which only Многофамилна's project brings, so
-   none of it reaches another project's routes (M3 §10). Plain CSS, in no
+   Imported by its project (projects/mn.js), so none of it reaches another
+   project's routes (M3 §10). Plain CSS, in no
    Tailwind layer, as explorer.css is; each rule outweighs the facade's own
    by a class, wherever the two load in the page. The concept's values with
    the tokens of src/index.css, --screen-h for vh, and the system's focus
@@ -42,15 +44,14 @@
   height: calc(848 / var(--vbh) * 100%);
   transform-origin: 50% 58.5%;
 }
-/* The render without its margins lies at y 56.2, 1200 × 732.5 on the grid;
-   its lights over it, the same box. Both fade into the onyx at the crop's
-   edges: above the roofs and below the street, over a fifth and a sixth of
-   the crop, and at each side, where the outer half of each side's fade is
-   wholly clear, so the street lamps at the picture's edges stay out from
-   under the rails (the concept's :438-452). The seam, the lens and the
-   floors, in the SVG above, never fade. */
-.fx--mn .fx__pic,
-.fx--mn .fx__lights {
+/* The front without its margins lies at y 56.2, 1200 × 732.5 on the grid. It
+   fades into the page's ground at the crop's edges: above the roofs and
+   below the street, over a fifth and a sixth of the crop, and at each side,
+   where the outer half of each side's fade is wholly clear, so the street
+   lamps at the picture's edges stay out from under the rails (the concept's
+   :438-452). The seam, the lens and the floors, in the SVG above, never
+   fade. */
+.fx--mn .fx__pic {
   position: absolute;
   top: calc(56.2 / 848 * 100%);
   left: 0;
@@ -69,34 +70,11 @@
       transparent calc((var(--vbx) + var(--vbw) * (1 - var(--fr) * .5)) / 12 * 1%));
   mask-composite: intersect;
 }
-/* The night render is the page's first picture: it is never faded, so the
+/* The front is a block page's first picture: it is never faded, so the
    facade's own intro, for a facade that comes up from below (Facade.jsx, a
    landscape phone's), leaves it as it is. Important, over that intro's
    inline value. */
 .fx--mn .fx__pic { opacity: 1 !important; }
-/* A lit floor: its band (--x, --w on the grid's 1200, --y, --h on the
-   render's 732.5 from 56.2), holding the lit render where the whole one lies. */
-.fx__lit {
-  position: absolute;
-  top: calc((var(--y) - 56.2) / 732.5 * 100%);
-  left: calc(var(--x) / 1200 * 100%);
-  width: calc(var(--w) / 1200 * 100%);
-  height: calc(var(--h) / 732.5 * 100%);
-  overflow: hidden;
-}
-.fx__lit picture {
-  position: absolute;
-  top: calc((var(--y) - 56.2) / var(--h) * -100%);
-  left: calc(var(--x) / var(--w) * -100%);
-  width: calc(1200 / var(--w) * 100%);
-  height: calc(732.5 / var(--h) * 100%);
-}
-.fx__lit img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-}
 /* The rails at x 72 and 1142. */
 .fx--mn .fx__rail--a { left: calc((72 - var(--vbx)) / var(--vbw) * 100%); }
 .fx--mn .fx__rail--b { left: calc((1142 - var(--vbx)) / var(--vbw) * 100%); }
@@ -109,8 +87,8 @@
 }
 .fx--mn .fx__bname--a { right: calc(49.208% + 22px); }
 .fx--mn .fx__bname--b { left: calc(50.792% + 22px); }
-/* The building dims a little deeper around a hot floor, its lights with it:
-   a class more than explorer.css's `.fx.is-hot .fx__dim`, whichever
+/* The building dims a little deeper around a hot floor: a class more than
+   explorer.css's `.fx.is-hot .fx__dim`, whichever
    stylesheet the build loads last. */
 .fx.fx--mn.is-hot .fx__dim { opacity: .62; }
 /* The panels: the facade's height; „Блок А · Етаж 10“ keeps one line in the
@@ -150,15 +128,79 @@
   }
 }
 
+/* ---------- the floor picker's building (client feedback 2026-12, §5.3) ---------- */
+/* The front by day beside the floor list (PickerFacade.jsx), in floorPicker.css's
+   box, on this building's grid: it lies as above, stretched to the night
+   render's box, which the map was drawn on (one camera, 0.4 % apart in
+   aspect). Every rule here has a class more than floorPicker.css's and than
+   the facade's with the rails above, so it holds wherever they load.
+
+   The whole building, its other half veiled, from 1360 px: its floors are 31
+   of the grid apart at the closest (Б-9 to Б-10), so a narrower box would set
+   their numbers closer than they are tall. Below that the selected block's
+   half alone, the courtyard's middle (x 609.5) at the box's inner edge, and
+   with it goes the caption that names the halves. The list beside it keeps
+   680 px, 20 more than Golden Residence's, for its longest line is „няма
+   свободни · 1 резервиран · 7 продадени“. */
+.fx.fx--picker.fx--mn {
+  --vbx: -8;
+  --vby: 226;
+  --vbw: 1216;
+  --vbh: 392;
+  height: auto;
+}
+.fx--picker.fx--mn .fx__stage {
+  top: auto;
+  left: auto;
+  aspect-ratio: var(--vbw) / var(--vbh);
+}
+.fx--picker.fx--mn .fx__frame { transform-origin: 50% 50%; }
+.fx--picker.fx--mn .fx__cap { padding: 0; }
+/* Its sky is cut away, so the towers stand on the box's own sky, as Golden
+   Residence's cut-out does: a mask in the picture's own pixels (1352 × 829),
+   the two towers, the trees in the courtyard and the street, without the
+   houses behind it; stretched with the picture, and so never letterboxed.
+   Past the towers' outer walls (x 5.4 % and 96.1 %) the ground fades out too,
+   under the floors' numbers. */
+.fx--picker.fx--mn .fx__pic {
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1352 829' preserveAspectRatio='none'%3E%3Cpath d='M73 219 321 220 343 242 386 240 386 232 384 228 378 221 568 221 570 228 597 229 613 290 613 510 626 508 634 515 640 524 647 535 653 533 660 520 667 509 679 500 694 500 707 507 717 524 727 512 741 509 758 514 762 518 762 290 776 229 804 229 805 222 994 222 988 230 986 235 986 241 1030 243 1050 222 1298 222 1262 245 1256 248 1256 260 1284 260 1284 597 1352 597 1352 829 0 829 0 597 87 597 87 259 114 259 114 247 81 228Z'/%3E%3C/svg%3E");
+  --sides: linear-gradient(90deg, transparent calc(5.4% - 12px), #000 5.4% 96.1%, transparent calc(96.1% + 12px));
+  mask-image: var(--cut), var(--sides);
+  mask-position: 0 0;
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  mask-composite: intersect;
+}
+.fx--picker.fx--mn .fx__pic img { object-fit: fill; }
+@media (min-width: 1100px) {
+  .fp__grid:has(> .fx--mn) { grid-template-columns: minmax(0, 1fr) minmax(680px, 1.08fr); }
+}
+@media (max-width: 1359px) {
+  .fx.fx--picker.fx--mn { --vbw: 613; }
+  .fx.fx--picker.fx--mn[data-block="Б"] { --vbx: 611; }
+  .fx--picker.fx--mn .fx__cap { display: none; }
+}
+/* The strip over the rows, and a phone's, with less sky and street. */
+@media (max-width: 999px) {
+  .fx.fx--picker.fx--mn {
+    --vby: 232;
+    --vbh: 362;
+  }
+}
+@media (max-width: 640px) {
+  .fx.fx--picker.fx--mn {
+    --vby: 240;
+    --vbh: 330;
+  }
+}
+
 /* ---------- the entrance (spec M3 §6.3; Diptych §5.5) ---------- */
 /* CSS from the first paint, under the motion gate inside no-preference, the
    starting states in the keyframes alone. The frame settles from 1.05 over
-   1.6 s (the render is never faded), the seam draws down the courtyard, the
+   1.6 s (the picture is never faded), the seam draws down the courtyard, the
    rails come up floor by floor from the bottom (by their centre, --cy), the
-   blocks' names and the caption fade in; then the lights: the lit floors
-   switch on once, bottom to top, both blocks of a floor together, 0.55 s
-   each, 0.11 s apart (their step, --i), the page's one signature moment.
-   Without motion they are simply lit. */
+   blocks' names and the caption fade in. The floor picker's building has no
+   entrance. */
 @media (prefers-reduced-motion: no-preference) {
   :root.js .fx--mn .fx__frame {
     animation: mn-settle 1.6s var(--e-out) both;
@@ -180,14 +222,11 @@
     animation-delay: calc(var(--arrive) + .7s);
   }
   :root.js .fx--mn .fx__cap { animation-delay: calc(var(--arrive) + 1.2s); }
-  :root.js .fx__lit {
-    animation: mn-light .55s var(--e-soft) both;
-    animation-delay: calc(var(--arrive) + .95s + var(--i) * .11s);
-  }
+  :root.js .fx--picker.fx--mn .fx__frame,
+  :root.js .fx--picker.fx--mn .fx__cap { animation: none; }
 }
 
 @keyframes mn-settle { from { transform: scale(1.05); } }
 @keyframes mn-draw { from { transform: scaleY(0); } }
 @keyframes mn-up { from { opacity: 0; transform: translateY(10px); } }
 @keyframes mn-fade { from { opacity: 0; } }
-@keyframes mn-light { from { opacity: 0; } }

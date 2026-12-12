@@ -113,9 +113,9 @@
 //     opens the dialog „Блок А · Етаж 3“;
 //   - first row on a phone, #explorer at 390×664, an iPhone under Safari's
 //     bars: the first floor's name is on the screen;
-//   - laptops, the same page LAPTOP_WIDTHS wide: the floors' rows all equally
-//     tall, each with its statuses on one line, and the numbers beside the
-//     building at least NUMBERS_APART_PX apart;
+//   - laptops, the same page at its `laptops` widths, both blocks: every
+//     floor's statuses on one line, so the rows are even, and the numbers
+//     beside the building at least NUMBERS_APART_PX apart;
 //   - deep link, /projects/golden-residence/block-a?floor=3 at 1440×900:
 //     the dialog „Блок А · Етаж 3“ once the page has hydrated (spec §7.10);
 //   - text spacing, the Golden Residence page at 320×568 with TEXT_SPACING:
@@ -137,22 +137,16 @@
 //     buttons, which scroll sideways (spec §11, WCAG 1.4.10 and 1.4.12: the
 //     view is fixed and the page locked, so nothing past the edge can be
 //     reached).
-// Then Многофамилна's (M3 §12), on its building with its rails and panels
-// (/projects/mnogofamilna-sgrada, MN_EXPLORER): the mouse over Б-9's polygon
-// shows aside.fxp--b, titled „Блок Б · Етаж 9“, within 600 ms, a click opens
-// the dialog of that name, and Escape closes it; Tab to the first rail, А-10,
-// its solid 2 px ring on it, then ↓ to А-9 and → to Б-9, each rail's panel
-// showing and the keyboard's dashed lens on its floor; on the phone, a tap on
-// А-9's rail once it has risen into view shows the sheet, titled „Блок А ·
-// Етаж 9“, and only that, and a second opens the dialog; the deep link
-// ?floor=А-9 at 1440×900, its dialog open; text spacing at 320×568
-// (its #explorer holds the H1, the address, the facts, the actions and the
-// facade's caption); that deep link at 320×568 and at 390×844, with and
-// without text spacing; its list, as Golden Residence's; and, at 320×568
-// and ROOM_WIDTHS wide, its list landing in the room the page keeps for it
-// (src/pages/mnogofamilna/mn.css): the section under the list stays where it
-// was as the list comes in, and the list is no taller than its room.
-// Then text spacing at 320×568 on its block page
+// Then Многофамилна's (client feedback 2026-12, §5.3), the same steps on its
+// floor picker (/projects/mnogofamilna-sgrada, MN_EXPLORER): the mouse over
+// А-10's row and А-9's band, the keyboard, a tap on А-9's band, the first row
+// on an iPhone, the laptops, the rows on phones; the deep link ?floor=А-9 at
+// 1440×900, its dialog open; text spacing at 320×568; that deep link at
+// 320×568 and at 390×844, with and without text spacing; its list, as Golden
+// Residence's; and, at 320×568 and ROOM_WIDTHS wide, its list landing in the
+// room the page keeps for it (src/pages/mnogofamilna/mn.css): the section
+// under the list stays where it was as the list comes in, and the list is no
+// taller than its room. Then text spacing at 320×568 on its block page
 // (/projects/mnogofamilna-sgrada/block-a), whose #explorer holds the block's
 // facade and its rows of floors (spec §4.5, WCAG 1.4.12).
 // Then Продажби's floors (client feedback 2026-12; LEDGER) at 1440×900: a
@@ -172,12 +166,12 @@
 // the 15 px a desktop page keeps for its scrollbar, as it is and then with
 // TEXT_SPACING: its parts on one line, none over the next, all within the
 // bar's padding.
-// Then the two openings (client feedback 2026-12; OPENINGS), with the live
-// counts in: side by side, all of the Golden Residence page's on the first
-// screen; on a phone, all of Home's opening, and the Golden Residence page's
-// words down to „Вижте свободните апартаменти“; and at 320×568 with
-// TEXT_SPACING no text past the screen's edge, where an opening would cut
-// it. Home's opening side by side is one screen tall whatever it holds, so
+// Then the three openings (client feedback 2026-12; OPENINGS), with their
+// counts in: side by side, all of the Golden Residence page's and all of the
+// Многофамилна page's on the first screen; on a phone, all of Home's opening,
+// and the two pages' words down to „Вижте свободните апартаменти“; and at
+// 320×568 with TEXT_SPACING no text past the screen's edge, where an opening
+// would cut it. Home's opening side by side is one screen tall whatever it holds, so
 // its words must fit it (OPENING_WORDS): at rest and with each half pointed
 // at, as the site sets its text and with TEXT_SPACING, each half's words and
 // action within the opening and on its side of the seam, none over another,
@@ -380,10 +374,9 @@ const titleOf = (key) => {
   const [block, floor] = key.split('-')
   return `Блок ${block} · Етаж ${floor}`
 }
-// How soon a floor must show once the mouse or the keyboard is on it: lit, or
-// its edge panel open.
+// How soon a floor must be lit once the mouse or the keyboard is on it.
 const SHOWN_WITHIN_MS = 600
-// A floor's row's focus ring, and a rail's (spec §11): its style and width.
+// A floor's row's focus ring (spec §11): its style and width.
 const FLOOR_RING = 'solid 2px'
 const EXPLORER = {
   path: '/projects/golden-residence',
@@ -392,6 +385,9 @@ const EXPLORER = {
   mouseRow: 'А-7',
   mouseFloor: 'А-5',
   tapFloor: 'А-3',
+  // From the first width the list is 660 px wide, from the second the
+  // building shows whole; the third is a common laptop's.
+  laptops: [1100, 1250, 1280],
   deepLink: { path: '/projects/golden-residence/block-a?floor=3', floor: 'А-3' },
 }
 // The phones whose floor rows are measured: 320 px is also a 390 px phone
@@ -404,27 +400,23 @@ const LIST_WIDTHS = [320, 360, 375, 390, 809, 810, 1024, 1280]
 // as tall as the list at the step's narrowest width: LIST_WIDTHS and widths
 // inside the steps, where the rows wrap less and the list is shorter.
 const ROOM_WIDTHS = [...LIST_WIDTHS, 339, 369, 402, 414, 425].sort((a, b) => a - b)
-// From the first width the list is 660 px wide, from the second the building
-// shows whole; the third is a common laptop's.
-const LAPTOP_WIDTHS = [1100, 1250, 1280]
 // So the lit number's ground, 16 px tall, clears the next one's digit, 10.
 const NUMBERS_APART_PX = 13.5
 // Between a double click's two clicks: the first one's dialog is open, or
 // gone, by the second.
 const DOUBLE_CLICK_MS = 200
-// Многофамилна's explorer (spec M3 §6.3, §6.4, §12), its own building with
-// its rails and panels: the mouse over Б-9; the keyboard's first rail (А-10,
-// the attic), then the arrow keys from rail to rail, the dashed lens
-// following (`arrows`: each key and the floor whose rail it focuses); a
-// finger on a rail, block А's on a phone; a deep link to А-9, landing with
-// its dialog open, as every deep link does; and block А's page
-// (`blockPath`), for text spacing.
+// Многофамилна's explorer (client feedback 2026-12, §5.3), as Golden
+// Residence's: the attic's row and the floor under it; the laptops' widths
+// either side of where its building shows whole (mn-facade.css); a deep link
+// to А-9, landing with its dialog open, as every deep link does; and block
+// А's page (`blockPath`), for text spacing.
 const MN_EXPLORER = {
   path: '/projects/mnogofamilna-sgrada',
   blockPath: '/projects/mnogofamilna-sgrada/block-a',
-  mouseFloor: 'Б-9',
-  arrows: [['ArrowDown', 'А-9'], ['ArrowRight', 'Б-9']],
-  tapRail: 'А-9',
+  mouseRow: 'А-10',
+  mouseFloor: 'А-9',
+  tapFloor: 'А-9',
+  laptops: [1100, 1280, 1359, 1360],
   deepLink: { path: '/projects/mnogofamilna-sgrada?floor=%D0%90-9', floor: 'А-9' },
 }
 // The header's widths: phones; and each side of where the phone number, the
@@ -433,14 +425,15 @@ const HEADER_WIDTHS = [320, 390, 900, 901, 1149, 1150, 1279, 1280, 1440]
 // The tallest of the header's parts, but the logo, is 46 px; two lines of
 // text make 60 or more.
 const HEADER_PART_PX = 50
-// The two openings: the whole of each, and what a phone's first screen holds,
-// down to this part's foot. And the sizes: side by side, with a low laptop's
-// and the narrowest, for the Golden Residence page's (Home's opening is one
-// screen tall there, whatever its words: OPENING_WORDS); phones, one under
-// Safari's bars.
+// The three openings: the whole of each, what a phone's first screen holds,
+// down to this part's foot, and the element whose digits say the counts are
+// in. And the sizes: side by side, with a low laptop's and the narrowest, for
+// the two buildings' pages (Home's opening is one screen tall there, whatever
+// its words: OPENING_WORDS); phones, one under Safari's bars.
 const OPENINGS = {
-  home: { path: '/', whole: '.hero', onPhone: '.hero' },
-  gr: { path: EXPLORER.path, whole: '.grhero', onPhone: '.grhero__actions .btn--solid' },
+  home: { path: '/', whole: '.hero', onPhone: '.hero', counts: '.half--gr .num .sr-only' },
+  gr: { path: EXPLORER.path, whole: '.grhero', onPhone: '.grhero__actions .btn--solid', counts: '.grhero__words' },
+  mn: { path: MN_EXPLORER.path, whole: '.mnhero', onPhone: '.mnhero__actions .btn--solid', counts: '.mnhero__fact--free .num' },
 }
 const OPENING_SIZES = {
   sideBySide: [[1440, 900], [1366, 641], [901, 700]],
@@ -1398,27 +1391,10 @@ async function stillOpening(browser, userAgents) {
 // profile, each failing with its name, each on a project's page and its
 // configuration (EXPLORER, MN_EXPLORER).
 
-// Whether the page shows the surface `selector` (an edge panel, the sheet)
-// open with the title `title` (its `titleSelector`): a box of its own on the
-// screen, visible, and that title.
-function surfaceShows(selector, titleSelector, title) {
-  const surface = document.querySelector(selector)
-  if (!surface) return { shows: false, state: 'not in the page' }
-  const style = getComputedStyle(surface)
-  const box = surface.getBoundingClientRect()
-  const said = surface.querySelector(titleSelector)?.textContent.replace(/\s+/g, ' ').trim() ?? ''
-  const onScreen = box.width > 0 && box.height > 0 && box.right > 0 && box.bottom > 0 && box.left < innerWidth && box.top < innerHeight
-  const state = `${surface.hasAttribute('data-open') ? 'open' : 'closed'}, visibility ${style.visibility}, ${onScreen ? 'on screen' : `off screen (${Math.round(box.left)},${Math.round(box.top)} ${Math.round(box.width)}×${Math.round(box.height)})`}, titled „${said}“`
-  const shows = surface.hasAttribute('data-open') && style.visibility === 'visible' && style.display !== 'none' && onScreen && said === title
-  return { shows, state }
-}
-
-// A floor's targets: its row and its band in Golden Residence's floor
-// picker; its polygon and its rail on Многофамилна's facade.
+// A floor's targets in the floor picker: its row, and its band on the
+// building.
 const rowOf = (key) => `#explorer .flr[data-k="${key}"]`
 const bandOf = (key) => `.fx--picker [data-k="${key}"] .fx__floor`
-const polygonOf = (key) => `.fx__floor[data-k="${key}"]`
-const railOf = (key) => `.fx__cnt[data-k="${key}"]`
 
 // In the page: whether floor `key` is lit in the floor picker, its row and
 // its band, and no other floor.
@@ -1440,22 +1416,6 @@ function targetCentre(selector) {
   const there = document.elementFromPoint(x, y)
   const onScreen = x > 0 && y > 0 && x < innerWidth && y < innerHeight
   return { x, y, onScreen, hits: Boolean(there && target.contains(there)), there: there ? `<${there.tagName.toLowerCase()}${[...there.classList].map((name) => `.${name}`).join('')}>` : 'nothing' }
-}
-
-// In the page: whether the facade's lens lies on floor `key`, dashed, as the
-// keyboard draws it, and showing (its box within a pixel of the floor's).
-function lensOn(key) {
-  const floor = document.querySelector(`.fx__floor[data-k="${key}"]`)
-  const lens = document.querySelector('.fx__hl')
-  if (!floor || !lens) return { shows: false, state: `no ${floor ? 'lens' : `floor ${key}`} in the page` }
-  const [want, got] = [floor.getBoundingClientRect(), lens.getBoundingClientRect()]
-  const off = Math.max(...['left', 'top', 'right', 'bottom'].map((side) => Math.abs(want[side] - got[side])))
-  const { strokeDasharray, opacity } = getComputedStyle(lens)
-  const dashed = strokeDasharray !== 'none'
-  return {
-    shows: off <= 1 && dashed && Number(opacity) === 1,
-    state: `${Math.round(off)} px off the floor, ${dashed ? 'dashed' : 'solid'}, opacity ${opacity}`,
-  }
 }
 
 // Waits until the page's scroll has held still for 300 ms (Lenis glides):
@@ -1531,7 +1491,7 @@ async function escapeCloses(page, problems) {
 // The floor whose row in the floor picker has the focus, or null.
 const focusedRow = () => (document.activeElement?.matches('#explorer .flr') ? document.activeElement.dataset.k : null)
 
-// Golden Residence's floor picker, desktop mouse: #explorer in view, a real
+// The floor picker, desktop mouse: #explorer in view, a real
 // mouse over a floor's row lights the row and its band within 600 ms, and one
 // over another floor's band that band and its row; a click there opens the
 // floor's plan stage, and Escape closes it, the focus on the floor's row.
@@ -1560,7 +1520,7 @@ async function pickerMouse(page, problems, { mouseRow, mouseFloor }) {
   if (back !== mouseFloor) problems.push(`after Escape the focus is on ${back ? `floor ${back}'s row` : `„${await page.evaluate(focusedText)}“`}, not on floor ${mouseFloor}'s row`)
 }
 
-// Golden Residence's floor picker, keyboard: Tab from the top reaches a
+// The floor picker, keyboard: Tab from the top reaches a
 // floor's row, which lights with its band and carries the solid 2 px ring
 // (spec §11).
 async function pickerKeyboard(page, problems) {
@@ -1599,7 +1559,7 @@ async function doubleClick(page, selector) {
   }
 }
 
-// Golden Residence's floor picker, double clicks: each does what one click
+// The floor picker, double clicks: each does what one click
 // does, and its second click nothing where the first has brought something
 // else. Inside one dialog both count.
 async function pickerDoubleClicks(page, problems, { path: pathname, mouseFloor }) {
@@ -1632,7 +1592,7 @@ async function pickerDoubleClicks(page, problems, { path: pathname, mouseFloor }
   if (stepped.open !== `„${units[2]}“`) problems.push(`a double click on the apartment's „next“ goes from ${units[0]} to ${stepped.open}, not two on, to „${units[2]}“`)
 }
 
-// Golden Residence's floor picker on an iPhone under Safari's bars: the jump
+// The floor picker on an iPhone under Safari's bars: the jump
 // to #explorer shows the first floor's name.
 async function pickerFirstRow(page, problems) {
   await delay(1500)
@@ -1644,27 +1604,31 @@ async function pickerFirstRow(page, problems) {
   if (top < 0 || bottom > screen) problems.push(`the first floor's name lies at ${top} to ${bottom} px of a ${screen} px screen`)
 }
 
-// Golden Residence's floor picker on laptops: no row breaks its statuses into
-// two lines, and the building's numbers have room.
-async function pickerLaptops(page, problems) {
+// The floor picker on laptops: no row breaks its statuses into two lines, and
+// the building's numbers have room, in either block.
+async function pickerLaptops(page, problems, { laptops }) {
   await page.waitForFunction(() => /\d/.test(document.querySelector('#explorer .flr__words')?.textContent ?? ''), { timeout: 10000 })
-  for (const width of LAPTOP_WIDTHS) {
+  for (const width of laptops) {
     await page.setViewport({ ...page.viewport(), width })
-    await delay(200)
-    const { heights, apart } = await page.evaluate(() => {
-      const boxes = (selector) => [...document.querySelectorAll(selector)].map((element) => element.getBoundingClientRect())
-      const numbers = boxes('.fx--picker .fx__no')
-      return {
-        heights: boxes('#explorer .flr').map(({ height }) => Math.round(height)),
-        apart: numbers.slice(1).map(({ top }, i) => top - numbers[i].top),
-      }
-    })
-    if (Math.max(...heights) - Math.min(...heights) > 1) problems.push(`at ${width} px the floors' rows are uneven: ${heights.join(', ')} px tall`)
-    if (Math.min(...apart) < NUMBERS_APART_PX) problems.push(`at ${width} px two floor numbers are ${Math.min(...apart).toFixed(1)} px apart`)
+    for (const tab of ['Блок А', 'Блок Б']) {
+      const { broken, apart } = await page.evaluate(async (name) => {
+        ;[...document.querySelectorAll('#explorer .fp__tab')].find((each) => each.textContent.replace(/\s+/g, ' ').startsWith(name)).click()
+        await new Promise((resolve) => setTimeout(resolve, 200))
+        const lines = (element) => element.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(element).lineHeight)
+        const tops = [...document.querySelectorAll('.fx--picker .fx__no')].map((element) => element.getBoundingClientRect().top)
+        return {
+          broken: [...document.querySelectorAll('#explorer .flr')].filter((row) => lines(row.querySelector('.flr__words')) > 1.5).map((row) => row.dataset.k),
+          apart: tops.slice(1).map((top, i) => top - tops[i]),
+        }
+      }, tab)
+      const at = `at ${width} px, in „${tab}“,`
+      if (broken.length > 0) problems.push(`${at} the statuses take more than one line in ${broken.join(', ')}`)
+      if (Math.min(...apart) < NUMBERS_APART_PX) problems.push(`${at} two floor numbers are ${Math.min(...apart).toFixed(1)} px apart`)
+    }
   }
 }
 
-// Golden Residence's floor picker, phone: one tap on a floor's band opens its
+// The floor picker, phone: one tap on a floor's band opens its
 // plan stage.
 async function pickerPhone(page, problems, { tapFloor }) {
   const target = bandOf(tapFloor)
@@ -1678,126 +1642,6 @@ async function pickerPhone(page, problems, { tapFloor }) {
   await page.touchscreen.tap(point.x, point.y)
   if (!(await dialogOpens(page, titleOf(tapFloor), 5000))) {
     problems.push(`a tap on floor ${tapFloor}'s band opens no dialog „${titleOf(tapFloor)}“ (open: ${await openNames(page)})`)
-  }
-}
-
-// The edge panel of a floor's block (Многофамилна's facade).
-const panelOf = (key) => `aside.fxp--${key.startsWith('А') ? 'a' : 'b'}`
-
-// Desktop mouse: #explorer in view, a real mouse over the centre of the
-// floor's polygon (Б-9) shows its block's edge panel within 600 ms; a click
-// opens the floor's plan stage, and Escape closes it.
-async function explorerMouse(page, problems, explorer) {
-  const key = explorer.mouseFloor
-  const panelSelector = panelOf(key)
-  await page.evaluate(() => document.getElementById('explorer').scrollIntoView({ block: 'start' }))
-  await settled(page)
-  // The facade loads its panels as it nears the screen.
-  await page.waitForSelector(panelSelector, { timeout: 10000 })
-  let floor = await page.evaluate(targetCentre, polygonOf(key))
-  if (floor && !floor.onScreen) {
-    await page.evaluate((y) => window.scrollBy(0, y - innerHeight / 2), floor.y)
-    await settled(page)
-    floor = await page.evaluate(targetCentre, polygonOf(key))
-  }
-  if (!floor?.onScreen || !floor.hits) {
-    problems.push(`floor ${key}'s polygon cannot be pointed at: ${floor ? `its centre lands on ${floor.there}` : 'no polygon'}`)
-    return
-  }
-  await page.mouse.move(floor.x - 40, floor.y, { steps: 2 })
-  await page.mouse.move(floor.x, floor.y, { steps: 4 })
-  const panel = await within(page, SHOWN_WITHIN_MS, surfaceShows, panelSelector, '.fxp__title', titleOf(key))
-  if (!panel.shows) problems.push(`${panelSelector} does not show „${titleOf(key)}“ within ${SHOWN_WITHIN_MS} ms of the hover (${panel.state})`)
-
-  await page.mouse.click(floor.x, floor.y)
-  if (!(await dialogOpens(page, titleOf(key), 5000))) {
-    problems.push(`a click on floor ${key} opens no dialog „${titleOf(key)}“ (open: ${await openNames(page)})`)
-    return
-  }
-  await delay(300)
-  await escapeCloses(page, problems)
-}
-
-// The focused rail's floor, or null when the focus is not on a rail.
-const focusedRail = () => (document.activeElement?.matches('.fx__cnt') ? document.activeElement.dataset.k : null)
-
-// Keyboard: Tab from the top reaches a rail; its floor's edge panel shows,
-// the dashed lens lies on its floor, and the rail carries the solid 2 px
-// ring (spec §11; ruling T6a: the panel lies over its own rail while it is
-// open, and the dashed lens shows the focus). Then each of the project's
-// `arrows`: its key takes the focus to its floor's rail, whose panel shows,
-// and the lens follows onto that floor.
-async function explorerKeyboard(page, problems, explorer) {
-  let rail = null
-  for (let tabs = 0; tabs < MAX_TABS && !rail; tabs += 1) {
-    await page.keyboard.press('Tab')
-    rail = await page.evaluate(focusedRail)
-  }
-  if (!rail) {
-    problems.push(`${MAX_TABS} Tabs never reached a rail (focus on „${await page.evaluate(focusedText)}“)`)
-    return
-  }
-  const panel = await within(page, SHOWN_WITHIN_MS, surfaceShows, panelOf(rail), '.fxp__title', titleOf(rail))
-  if (!panel.shows) problems.push(`the first rail, ${rail}, has the focus, but ${panelOf(rail)} does not show „${titleOf(rail)}“ (${panel.state})`)
-  const lens = await within(page, 1000, lensOn, rail)
-  if (!lens.shows) problems.push(`the first rail, ${rail}, has the focus, but the keyboard's dashed lens is not on its floor (${lens.state})`)
-  const focused = await page.evaluate(focusedRing)
-  if (!focused.visible) problems.push(`the rail ${rail} has the focus without :focus-visible`)
-  if (!focused.ring.startsWith(`${FLOOR_RING} `)) problems.push(`the rail ${rail} shows a ${focused.ring} ring, not ${FLOOR_RING}`)
-
-  for (const [key, floor] of explorer.arrows) {
-    await page.keyboard.press(key)
-    const now = await page.evaluate(focusedRail)
-    if (now !== floor) {
-      problems.push(`${key} on the rail ${rail} takes the focus to ${now ? `the rail ${now}` : `„${await page.evaluate(focusedText)}“`}, not to the rail ${floor}`)
-      return
-    }
-    const shown = await within(page, SHOWN_WITHIN_MS, surfaceShows, panelOf(floor), '.fxp__title', titleOf(floor))
-    if (!shown.shows) problems.push(`${key} to the rail ${floor}: ${panelOf(floor)} does not show „${titleOf(floor)}“ (${shown.state})`)
-    // The lens glides there over 0.25 s.
-    const moved = await within(page, 1000, lensOn, floor)
-    if (!moved.shows) problems.push(`${key} to the rail ${floor}: the keyboard's dashed lens is not on its floor (${moved.state})`)
-    rail = floor
-  }
-}
-
-// Phone: a tap on the floor's rail (А-9) shows the sheet, titled with the
-// floor („Блок А · Етаж 9“), and opens nothing; a second tap on it opens its
-// plan stage.
-async function explorerPhone(page, problems, explorer) {
-  const key = explorer.tapRail
-  const target = railOf(key)
-  const what = `the rail ${key}`
-  await page.evaluate((selector) => document.querySelector(selector).scrollIntoView({ block: 'center' }), target)
-  await settled(page)
-  await page.waitForNetworkIdle({ idleTime: 300, timeout: 5000 }).catch(() => {})
-  // A finger taps what it sees: Многофамилна's rails rise into view after
-  // the opening's name (CSS, mn-facade.css), unseen until then, and Chrome
-  // gives a tap on an unseen rail to its column.
-  await page.evaluate((selector) => Promise.all(document.querySelector(selector).getAnimations().map((animation) => animation.finished.catch(() => {}))), target)
-  let point = await page.evaluate(targetCentre, target)
-  if (!point?.onScreen || !point.hits) {
-    problems.push(`${what} cannot be tapped: ${point ? `its centre lands on ${point.there}` : 'not in the page'}`)
-    return
-  }
-  await page.touchscreen.tap(point.x, point.y)
-  const sheet = await within(page, 1500, surfaceShows, '.sheet', '.sheet__title', titleOf(key))
-  if (!sheet.shows) problems.push(`the first tap on ${what} shows no sheet with „${titleOf(key)}“ (${sheet.state})`)
-  if ((await page.evaluate(openDialogs)).length > 0) {
-    problems.push(`the first tap on ${what} opened ${await openNames(page)} instead of previewing it`)
-    return
-  }
-
-  // The page makes room for the sheet under the facade.
-  await settled(page)
-  point = await page.evaluate(targetCentre, target)
-  if (!point?.onScreen || !point.hits) {
-    problems.push(`with the sheet up, ${what} cannot be tapped again: ${point ? `its centre lands on ${point.there}` : 'not in the page'}`)
-    return
-  }
-  await page.touchscreen.tap(point.x, point.y)
-  if (!(await dialogOpens(page, titleOf(key), 5000))) {
-    problems.push(`a second tap on ${what} opens no dialog „${titleOf(key)}“ (open: ${await openNames(page)})`)
   }
 }
 
@@ -1979,9 +1823,9 @@ async function listLands(page, problems, explorer) {
       await page.goto('about:blank')
       await page.goto(`${ORIGIN}${explorer.path}`, { waitUntil: 'load', timeout: 30000 })
       await page.waitForFunction(() => Object.keys(document.getElementById('main') ?? {}).some((key) => key.startsWith('__reactFiber$')), { timeout: HYDRATION_TIMEOUT_MS })
-      // The data in (the blocks' squares take their statuses), the fonts,
-      // and the motion engine, which splits the headings it reveals.
-      await page.waitForFunction(() => Boolean(document.querySelector('.mnb .blk__grid button:not(.s-none)')), { timeout: 15000 })
+      // The data in (the floors' rows take their words), the fonts, and the
+      // motion engine, which splits the headings it reveals.
+      await page.waitForFunction(() => /\d/.test(document.querySelector('#explorer .flr__words')?.textContent ?? ''), { timeout: 15000 })
       await page.evaluate(() => document.fonts.ready.then(() => undefined))
       await page.waitForFunction(() => document.documentElement.dataset.motion === 'on', { timeout: 10000 }).catch(() => {})
       await page.evaluate(() => document.getElementById('spisak').scrollIntoView({ block: 'start', behavior: 'instant' }))
@@ -2218,17 +2062,17 @@ async function headerLine(page, problems) {
   }
 }
 
-// An opening on the first screen (OPENINGS, OPENING_SIZES), its live counts in
+// An opening on the first screen (OPENINGS, OPENING_SIZES), its counts in
 // and its entrance over; then, on a phone, with text spacing at 320 px. Each
 // size loads the page anew: a phone's --screen-h does not follow a change of
 // height alone (src/utils/screenHeight.js).
-async function openingFits(page, problems, { whole, onPhone }) {
+async function openingFits(page, problems, { whole, onPhone, counts }) {
   const phone = page.viewport().isMobile
   const part = phone ? onPhone : whole
   for (const [width, height] of phone ? OPENING_SIZES.phones : OPENING_SIZES.sideBySide) {
     await page.setViewport({ ...page.viewport(), width, height })
     await page.reload({ waitUntil: 'load', timeout: 30000 })
-    await page.waitForFunction(() => /\d/.test(document.querySelector('.half--gr .num .sr-only, .grhero__words')?.textContent ?? ''), { timeout: 10000 })
+    await page.waitForFunction((selector) => /\d/.test(document.querySelector(selector)?.textContent ?? ''), { timeout: 10000 }, counts)
     await page.evaluate((selector) => Promise.all(document.querySelector(selector).getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => {}))), whole)
     const { bottom, screenH } = await page.evaluate((selector) => ({
       bottom: document.querySelector(selector).getBoundingClientRect().bottom,
@@ -2331,11 +2175,14 @@ const EXPLORER_STEPS = [
   { name: 'list, wheel', size: VIEWPORTS[0], explorer: EXPLORER, path: `${EXPLORER.path}?view=list`, run: listWheel },
   { name: 'deep link on a phone, with and without text spacing', size: NARROW, explorer: EXPLORER, path: EXPLORER.deepLink.path, run: explorerStageNarrow },
   { name: 'deep link on a phone, with and without text spacing', size: VIEWPORTS[1], explorer: EXPLORER, path: EXPLORER.deepLink.path, run: explorerStageNarrow },
-  { name: 'desktop mouse', size: VIEWPORTS[0], explorer: MN_EXPLORER, path: MN_EXPLORER.path, run: explorerMouse },
-  { name: 'keyboard', size: VIEWPORTS[0], explorer: MN_EXPLORER, path: MN_EXPLORER.path, run: explorerKeyboard },
-  { name: 'phone', size: VIEWPORTS[1], explorer: MN_EXPLORER, path: MN_EXPLORER.path, run: explorerPhone },
+  { name: 'desktop mouse', size: VIEWPORTS[0], explorer: MN_EXPLORER, path: MN_EXPLORER.path, run: pickerMouse },
+  { name: 'keyboard', size: VIEWPORTS[0], explorer: MN_EXPLORER, path: MN_EXPLORER.path, run: pickerKeyboard },
+  { name: 'phone', size: VIEWPORTS[1], explorer: MN_EXPLORER, path: MN_EXPLORER.path, run: pickerPhone },
+  { name: 'first row on a phone', size: IPHONE, explorer: MN_EXPLORER, path: `${MN_EXPLORER.path}#explorer`, run: pickerFirstRow },
+  { name: 'laptops', size: VIEWPORTS[0], explorer: MN_EXPLORER, path: MN_EXPLORER.path, run: pickerLaptops },
   { name: 'deep link', size: VIEWPORTS[0], explorer: MN_EXPLORER, path: MN_EXPLORER.deepLink.path, run: explorerDeepLink },
   { name: 'text spacing', size: NARROW, explorer: MN_EXPLORER, path: MN_EXPLORER.path, run: explorerSpaced },
+  { name: 'floor rows, with and without text spacing', size: NARROW, explorer: MN_EXPLORER, path: MN_EXPLORER.path, run: pickerRows },
   { name: 'deep link on a phone, with and without text spacing', size: NARROW, explorer: MN_EXPLORER, path: MN_EXPLORER.deepLink.path, run: explorerStageNarrow },
   { name: 'deep link on a phone, with and without text spacing', size: VIEWPORTS[1], explorer: MN_EXPLORER, path: MN_EXPLORER.deepLink.path, run: explorerStageNarrow },
   { name: 'list, with and without text spacing', size: NARROW, explorer: MN_EXPLORER, path: `${MN_EXPLORER.path}?view=list`, run: listFits },
@@ -2346,7 +2193,9 @@ const EXPLORER_STEPS = [
   { name: 'works book, keyboard', size: VIEWPORTS[0], explorer: null, path: BOOK.path, run: bookKeyboard },
   { name: 'works book, double click', size: VIEWPORTS[0], explorer: null, path: BOOK.path, run: bookDoubleClick },
   { name: 'header, with and without text spacing', size: VIEWPORTS[0], explorer: null, path: '/', run: headerLine },
-  { name: 'opening on the first screen', size: VIEWPORTS[0], explorer: OPENINGS.gr, path: OPENINGS.gr.path, run: openingFits },
+  ...[OPENINGS.gr, OPENINGS.mn].map((opening) => (
+    { name: 'opening on the first screen', size: VIEWPORTS[0], explorer: opening, path: opening.path, run: openingFits }
+  )),
   ...Object.values(OPENINGS).map((opening) => (
     { name: 'opening on the first screen, with text spacing too', size: IPHONE, explorer: opening, path: opening.path, run: openingFits }
   )),

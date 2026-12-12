@@ -226,18 +226,6 @@
     }
   },
   {
-    "id": "mn-dusk-off",
-    "group": "mn-night",
-    "src": "src/assets/mnogofamilna/mn-dusk-off-2400.webp",
-    "widths": [
-      800,
-      1400,
-      1600,
-      1920,
-      2400
-    ]
-  },
-  {
     "id": "gr-day",
     "group": "gr-day",
     "src": "C:/ksm-stroy/golden-residence/public/images/gallery/cornerView-2222.webp",

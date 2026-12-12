@@ -112,9 +112,8 @@ describe('a dialogs chunk that failed to load', () => {
     expect(dialogs()).toHaveTextContent('А-5 Б 204')
   })
 
-  // FR9 for a unit: a unit opened from a list's row or a block's square
-  // (openUnit, Многофамилна's #spisak and #blokove) whose dialogs failed to
-  // load. The address already says ?unit=Б 204, so opening Б 204 again
+  // FR9 for a unit: a unit opened from a list's row (openUnit, Многофамилна's
+  // #spisak) whose dialogs failed to load. The address already says ?unit=Б 204, so opening Б 204 again
   // changes nothing in it, and only a new ask can load the chunk.
   it('re-opening the same unit retries a failed surfaces load', async () => {
     renderAt('/projects/golden-residence')

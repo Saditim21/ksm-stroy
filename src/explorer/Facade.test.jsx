@@ -593,7 +593,7 @@ it('gives a rail of the other block the focus back on a desktop, both blocks sti
   expect(panel('b')).not.toHaveAttribute('data-open')
 })
 
-// A block page's facade (spec M3 §6.5; blockFacade.jsx): block mode, with no
+// A block page's facade (spec M3 §6.5; blockFacade.js): block mode, with no
 // panels and no sheet, and a hot floor its page drives (`hotState`, the
 // page's own useHotFloor()), which its rows set too: the facade shows it,
 // and pointing at a floor sets it.

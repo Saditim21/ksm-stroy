@@ -1,145 +1,165 @@
 /* The Многофамилна page (spec docs/superpowers/specs/2026-11-16-ksmstroy-m3m4-design.md
-   §6.2; Diptych §5.5): its opening, the explorer itself; its blocks, the
-   list's section and the building; and the night grade and framing of its
-   gallery's photos. Ported from the concept's css/mnogofamilna.css (:98-115
-   the opening, :146-169 the blocks, the list and the building, :201-233
-   their phones) with the tokens of src/index.css, --screen-h for vh, and the
-   system's type: the name reads across the seam at --fs-slogan (M3
-   §4.1). The blocks' squares and halves are a block in numbers'
-   (src/explorer/blockGrid.css), sized here for this building.
+   §6.2; client feedback 2026-12): the hero, the floors' way to the list, the
+   list's section, the building, and the framing of its gallery's photos. The
+   hero is Golden Residence's (src/pages/golden-residence/gr.css), with this
+   building's pictures and title; the rest is ported from the concept's
+   css/mnogofamilna.css (:146-169 the list and the building, :201-233 their
+   phones) with the tokens of src/index.css and --screen-h for vh.
 
    The page's own stylesheet (src/routes/mnogofamilna.jsx), after the
    site's: plain CSS, in no Tailwind layer. A section's padding, the seam,
    the split and the hinge are the site's (src/styles/diptych.css); the
-   facade, its lights, its crops and its dialogs are the explorer's
-   (src/explorer/explorer.css) and Многофамилна's own
-   (src/explorer/mn-facade.css); the blocks' squares and the gallery's
-   their components' (src/explorer/blockGrid.css,
-   src/components/gallery/spreads.css), the status counts' theirs
-   (src/components/ui/status.css), the inquiry's styles its component's.
+   floors, the list and their dialogs are the explorer's
+   (src/explorer/explorer.css, floorPicker.css, floorList.css) and
+   Многофамилна's own (src/explorer/mn-facade.css); the gallery's styles and
+   the inquiry's their components'.
 
-   The opening moves by CSS from first paint (Diptych §5.5), only under the
+   The hero comes in by CSS from first paint (Diptych §5.5), only under the
    motion gate (`:root.js`) inside @media (prefers-reduced-motion:
    no-preference), each starting state in its keyframes, held by a `both`
    fill. Every entrance waits --arrive (src/styles/motion.css). */
 
-/* ---------- the opening (spec M3 §6.2 #1) ---------- */
-/* Under the solid header, on onyx, clipped across, so an edge panel sliding
-   in from past the page's edge never widens the page. */
-.mnx {
+/* ---------- the hero (client feedback, 2026-12) ---------- */
+/* One screen, 640 px at least, less the header above it. It grows only for a
+   reader's text spacing. */
+.mnhero {
   position: relative;
+  display: flex;
+  align-items: center;
+  min-height: calc(max(640px, var(--screen-h)) - var(--header-h));
   overflow-x: clip;
-  padding: clamp(18px, calc(var(--screen-h) * .032), 44px) 0 clamp(40px, calc(var(--screen-h) * .06), 76px);
   background: var(--onyx);
+  container-type: inline-size;
 }
-/* Two halves on the seam, which runs from the name down into the facade,
-   the courtyard's own. */
-.mnx__head {
+.mnhero__media {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+/* The box round both themes' pictures, which settles as the page comes in
+   (below). */
+.mnhero__settle {
+  position: absolute;
+  inset: 0;
+}
+.mnhero__media picture,
+.mnhero__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.mnhero__media img {
+  max-width: none;
+  object-fit: cover;
+  object-position: 75% 0;
+}
+.mnhero__media .mnhero__night { object-position: 80% 40%; }
+/* The wash: the theme's ground at the left, under the text, clear from 60 %. */
+.mnhero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--onyx) 97%, transparent) 0%, color-mix(in srgb, var(--onyx) 93%, transparent) 30%, color-mix(in srgb, var(--onyx) 55%, transparent) 46%, transparent 60%);
+}
+/* How far the text may run (--w), as on Golden Residence's hero: over this
+   building's pictures the title and the address hold 4.5:1 up to 34 % of the
+   hero, in both themes (measured against each picture's worst pixel). The
+   counts' small words stop at 31 %: past it, at some sizes, a lit window of
+   the night picture shows through the wash. */
+.mnhero__in {
+  --w: calc(34cqw - var(--gut));
   position: relative;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-.mnx__head > .seam {
-  top: 4px;
-  bottom: -36px;
   z-index: 1;
+  width: 100%;
+  padding: 18px var(--gut);
 }
-/* The name reads across the seam, as the building does: „Многофамилна“ over
-   block А, „жилищна сграда“ over block Б, each part .2 em from the seam
-   (its mask's own .14 em of room, given back, and .2 em more). */
-.mnx__h1 {
-  grid-column: 1 / -1;
+.mnhero__addr {
+  max-width: var(--w);
+  margin-bottom: 16px;
+  color: var(--stone);
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: .02em;
+  text-wrap: balance;
+}
+/* As large as Golden Residence's, less where „жилищна сграда“, 6.3 em, would
+   pass --w. Each line rises in a mask of its own (src/styles/diptych.css:
+   .line-mask); as grid rows the masks' margins don't collapse. */
+.mnhero__title {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  justify-items: start;
   font-family: var(--serif);
-  font-size: var(--fs-slogan);
+  font-size: min(104px, calc(var(--w) / 6.3));
+  font-weight: 500;
+  line-height: .95;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+}
+.mnhero__title em { color: var(--brass-l); }
+/* Over the picture, a halo of the ground round „сграда“, which a reader's
+   wider letter spacing takes past --w (gr.css, .grhero__title em). On a phone
+   it stands on the plain ground, where the halo would show. */
+@media (min-width: 901px) {
+  .mnhero__title em { text-shadow: 0 0 .05em var(--onyx), 0 0 .08em var(--onyx), 0 0 .12em var(--onyx), 0 0 .12em var(--onyx), 0 0 .3em var(--onyx), 0 0 .3em var(--onyx); }
+}
+.mnhero__title .split-line { display: block; }
+.mnhero__title .line-mask + .line-mask { --n: 1; }
+.mnhero__facts {
+  display: flex;
+  gap: clamp(20px, 3cqw, 44px);
+  max-width: calc(31cqw - var(--gut));
+  margin-top: 26px;
+}
+.mnhero__fact {
+  color: var(--stone);
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+/* One line tall, its digits in the middle: the written count and the live
+   one (RollingNumber, 1 em tall) stay level when a reader spaces lines. */
+.mnhero__fact .num {
+  display: flex;
+  align-items: center;
+  min-height: 1lh;
+  color: var(--ivory);
+  font-size: 58px;
   font-weight: 500;
   line-height: 1;
-  letter-spacing: -.01em;
 }
-.mnx__h1 em { color: var(--brass-l); }
-.mnx__h1 .split-line { display: block; }
-.mnx__l,
-.mnx__r { white-space: nowrap; }
-.mnx__h1 .mnx__l {
-  padding-right: .34em;
-  text-align: right;
-}
-.mnx__h1 .mnx__r {
-  --n: 1;
-  padding-left: .34em;
-}
-.mnx__addr {
-  grid-column: 2;
-  margin-top: 12px;
-  padding-left: clamp(22px, 2.4vw, 40px);
-  color: var(--ivory-2);
-  font-size: 15px;
-}
-/* The facts either side of the seam: the 144 apartments against it, the
-   free ones after it. */
-.mnx__facts {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin-top: clamp(18px, calc(var(--screen-h) * .03), 30px);
-}
-.mnx__fact {
+.mnhero__fact--free { --n: 1; }
+.mnhero__fact--free .num { color: var(--status-free-ink); }
+/* Side by side while the second one's words end on the washed part, 27 px
+   inside its box; else one under the other. */
+.mnhero__actions {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 0 clamp(22px, 2.4vw, 40px);
-  color: var(--ivory-2);
-  font-size: 15px;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  max-width: calc(49.5cqw - var(--gut));
+  margin-top: 28px;
 }
-.mnx__fact--l { justify-content: flex-end; }
-.mnx__fact--r { --n: 1; }
-.mnx__fact .num {
-  color: var(--ivory);
-  font-size: clamp(40px, 3.4vw, 56px);
+.mnhero__actions > :nth-child(2) { --n: 1; }
+.mnhero__actions .btn {
+  min-height: 58px;
+  padding-inline: 26px;
+  font-size: 17px;
   font-weight: 600;
-  line-height: .9;
+  letter-spacing: .01em;
 }
-/* The two ways on, either side of the seam. */
-.mnx__actions {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin-top: clamp(18px, calc(var(--screen-h) * .028), 28px);
+.mnhero__actions .btn:not(.btn--solid) {
+  --b: var(--ivory);
+  border-width: 1.5px;
 }
-.mnx__actions > :first-child {
-  justify-self: end;
-  margin-right: clamp(22px, 2.4vw, 40px);
-}
-.mnx__actions > :last-child {
-  --n: 1;
-  justify-self: start;
-  margin-left: clamp(22px, 2.4vw, 40px);
-}
-.mnx__facade { margin-top: clamp(12px, calc(var(--screen-h) * .02), 24px); }
 
-/* ---------- the blocks (spec M3 §6.2 #2) ---------- */
-/* A block in numbers is its component's (src/explorer/blockGrid.css):
-   Блок А against the seam, right-aligned, Блок Б after it, each its name,
-   its facts, its squares in their statuses' patterns, its counts and types.
-   Here, this building's size, under the section's own class: 8 squares a
-   floor and 9 floors, 352 px wide at most (the concept's :147-149), the
-   whole width on a small phone (below); and the way to each block's page,
-   as wide as its words, its underline with them, on the block's own side. */
-.mnb { background: var(--onyx); }
-.mnb .blk__floors { width: min(100%, 352px); }
-.mnb .blk__fl { grid-template-rows: repeat(9, 1fr); }
-.mnb .blk__grid { grid-template-columns: repeat(8, 1fr); }
-.mnb .blk__go {
-  justify-self: start;
-  margin-top: 4px;
-}
-.mnb .blk--a .blk__go { justify-self: end; }
+/* ---------- the floors (client feedback 2026-12, §5.3) ---------- */
+/* The floor picker is the explorer's. Under it, the way to every apartment. */
+.mnb__all { margin: 28px var(--gut) 0; }
+.mnb__all .link { font-size: 17px; }
 
 /* ---------- the list (spec M3 §6.2 #3) ---------- */
-/* After a section, no padding of its own above its hinge. The list keeps
-   its room before it loads, so nothing visible moves when it lands: its
+/* After the floors, whose section ends in its own room, no padding above its
+   hinge. The list keeps its room before it loads, so nothing visible moves when it lands: its
    filters' bar, as tall as it wraps at the screen's width (measured: 194 px
    from 1050 px, two rows of filters; the steps below), over its table's box,
    .68 of the screen or 720 px at most (--list-table), .64 of it on a phone
@@ -154,7 +174,7 @@
   scroll-margin-top: 28px;
   background: var(--onyx);
 }
-.sec + .mnl { padding-top: 0; }
+.explorer + .mnl { padding-top: 0; }
 .mnl__list {
   display: flex;
   flex-direction: column;
@@ -254,96 +274,60 @@
   font-weight: 600;
 }
 
-/* ---------- the night grade and the gallery's photos (spec M3 §6.2 #4, #5) ---------- */
-/* The daylight renders taken to the night palette by CSS, as the concept's
-   derivatives have them (its img/mnogofamilna/mn-*.webp): each photo's sky
-   cut away along its skyline, so the umber behind the picture is its night
-   sky, and the rest as rendered, a little warmer and darker. The cut is a
-   mask in the photo's own pixels, traced from the concept's derivative (the
-   towers, the street, the lamps and the trees under the sky; the leaves
-   that hang into the sky go with it), and sized and placed as the photo is
-   (cover, at the photo's position, --at), so the two meet at any crop. On
-   the building's picture (its <picture>, the placeholder's colour with it)
-   and on the gallery's photos (their <img>, each its spread half's `photo`;
-   spreads.css keeps umber under every layer). The drawings stay as drawn. */
-.mn-night {
-  --at: 50% 50%;
-  filter: sepia(.12) brightness(.94);
-  object-position: var(--at);
-  mask-position: var(--at);
-  mask-size: cover;
-  mask-repeat: no-repeat;
-}
-/* Блок А and Блок Б (photo-3, photo-4), on their towers, and the front
-   (photo-1); the perspective (photo-2), on its nearer pair in the gallery
-   (the concept's mnogofamilna.js:1101-1102). */
-.mn-night--block-a {
-  --at: 50% 46%;
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='709' height='829' viewBox='0 0 709 829'%3E%3Cpath d='M0 829L0 498L3 498L3 426L5 423L5 402L6 398L8 395L12 392L22 392L26 394L30 398L33 402L35 410L36 415L40 417L44 419L47 422L47 428L45 437L24 437L23 426L25 418L32 415L32 412L30 402L27 398L23 396L12 396L9 399L9 424L11 426L11 498L12 499L73 513L74 216L332 216L333 232L351 254L354 254L358 240L379 239L380 216L576 216L576 574L709 575L709 829Z'/%3E%3C/svg%3E");
-}
-.mn-night--block-b {
-  --at: 50% 46%;
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='643' height='829' viewBox='0 0 643 829'%3E%3Cpath d='M0 829L0 509L3 509L8 525L12 525L18 513L42 511L43 218L285 218L287 242L304 242L309 252L333 236L337 231L339 218L544 219L544 575L565 575L565 596L568 597L576 597L578 421L596 411L617 411L618 434L622 435L623 418L629 418L630 435L635 436L637 405L643 406L643 829Z'/%3E%3C/svg%3E");
-}
-.mn-night--front { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1352' height='829' viewBox='0 0 1352 829'%3E%3Cpath d='M0 829L0 497L2 426L6 398L9 398L12 498L23 498L70 514L80 512L81 214L333 214L335 233L350 251L355 251L358 239L375 239L376 214L617 214L619 508L633 510L646 535L662 527L662 514L668 514L669 508L678 506L681 499L703 501L704 507L713 510L717 524L723 522L727 512L756 512L758 214L995 214L997 241L1012 241L1017 249L1024 249L1044 231L1044 216L1048 214L1296 215L1297 415L1316 412L1318 416L1325 416L1327 424L1332 422L1333 417L1337 417L1338 434L1344 435L1345 405L1352 405L1352 829Z'/%3E%3C/svg%3E"); }
-.mn-night--persp { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1356' height='826' viewBox='0 0 1356 826'%3E%3Cpath d='M0 826L0 574L17 574L21 522L25 522L26 527L26 565L32 572L54 572L54 567L59 567L61 563L108 568L136 566L138 569L151 572L155 546L156 441L175 434L176 403L260 382L302 390L305 388L305 371L395 347L417 349L435 345L554 381L554 485L556 501L563 502L565 312L574 308L574 301L731 260L740 260L770 273L782 272L809 260L809 240L1093 167L1097 167L1168 241L1168 273L1179 282L1180 502L1183 553L1196 558L1238 557L1253 563L1279 562L1293 556L1296 545L1303 149L1307 140L1318 140L1331 150L1348 151L1348 51L1356 53L1356 826Z'/%3E%3C/svg%3E"); }
-.mn-gal--persp { --at: 58% 50%; }
+/* ---------- the gallery's photos (spec M3 §6.2 #5) ---------- */
+/* By day, as they were rendered (client feedback 2026-12): the blocks
+   (photo-3, photo-4) framed on their towers, the perspective (photo-2) on its
+   nearer pair (the concept's mnogofamilna.js:1101-1102), each its spread
+   half's `photo` (MnGallery.jsx). */
+.mn-gal--block { object-position: 50% 46%; }
+.mn-gal--persp { object-position: 58% 50%; }
 
 /* ---------- phones (spec M3 §4.1: the halves stack) ---------- */
 @media (max-width: 900px) {
-  .mnx { padding-top: 22px; }
-  .mnx__head {
-    grid-template-columns: 1fr;
-    padding: 0 var(--gut);
+  /* The hero: the picture, then the text on the page's ground. The picture
+     gives way on a short screen, so the title, the counts and the first
+     action are on the first one (390 × 664). */
+  .mnhero {
+    display: block;
+    min-height: 0;
   }
-  .mnx__head > .seam { display: none; }
-  .mnx__h1 {
-    grid-template-columns: 1fr;
-    font-size: clamp(36px, 10.6vw, 56px);
-    line-height: 1.02;
+  .mnhero::after { display: none; }
+  .mnhero__media {
+    position: relative;
+    inset: auto;
+    height: clamp(max(180px, 26cqw), calc(var(--screen-h) - var(--header-h) - 380px), 78cqw);
   }
-  .mnx__h1 .mnx__l,
-  .mnx__h1 .mnx__r {
-    padding-right: .14em;
-    padding-left: .14em;
-    text-align: left;
+  /* At night, the crop of the nearer tower (mn-dusk-m), from its top, so its
+     roof shows whole. */
+  .mnhero__media .mnhero__night { object-position: 50% 0; }
+  .mnhero__in {
+    --w: 100%;
+    padding: 18px var(--gut) 32px;
   }
-  .mnx__addr {
-    grid-column: 1;
+  /* The address, and the two counts side by side. */
+  .mnhero__addr,
+  .mnhero__fact { font-size: clamp(14px, 3.9cqw, 15.5px); }
+  .mnhero__addr {
+    margin-bottom: 8px;
+    letter-spacing: 0;
+  }
+  .mnhero__title { font-size: clamp(36px, 10.6cqw, 72px); }
+  .mnhero__facts {
+    column-gap: clamp(16px, 5cqw, 44px);
+    max-width: none;
     margin-top: 14px;
-    padding: 0;
-    font-size: 14px;
   }
-  .mnx__facts {
-    grid-template-columns: 1fr;
-    gap: 6px;
+  .mnhero__fact .num { font-size: 46px; }
+  .mnhero__actions {
+    flex-direction: column;
+    max-width: 480px;
     margin-top: 18px;
-    padding-top: 18px;
-    border-top: 1px solid var(--brass);
   }
-  .mnx__fact,
-  .mnx__fact--l {
-    justify-content: flex-start;
-    padding: 0;
+  .mnhero__actions .btn {
+    gap: 8px;
+    padding-inline: 6px;
+    font-size: clamp(15px, 4.2cqw, 17px);
   }
-  .mnx__fact .num {
-    min-width: 2.1ch;
-    font-size: 40px;
-  }
-  .mnx__actions {
-    gap: 10px;
-    margin-top: 20px;
-  }
-  .mnx__actions > :first-child,
-  .mnx__actions > :last-child {
-    justify-self: stretch;
-    margin: 0;
-    padding: 0 12px;
-  }
-  .mnx__facade { margin-top: 26px; }
-  /* The blocks stack left-aligned (blockGrid.css), block А's way to its
-     page with them. */
-  .mnb .blk--a .blk__go { justify-self: start; }
   /* The list's box fills its room only up to .8 of the screen, so that a
      thumb finds the page. */
   .mnl { --list-table: calc(var(--screen-h) * .64); }
@@ -391,51 +375,43 @@
 @media (max-width: 339px) {
   .mnl { --list-table: 1472px; }
 }
-/* The squares take the whole width on a small phone. */
-@media (max-width: 560px) {
-  .mnb .blk__floors { width: 100%; }
-}
-/* The two ways on stack below 360 px, where two labels side by side would
-   wrap in a reader's text spacing. */
-@media (max-width: 359px) {
-  .mnx__actions { grid-template-columns: 1fr; }
-}
-
-/* ---------- the opening's entrance (Diptych §5.5) ---------- */
+/* ---------- the hero's entrance (Diptych §5.5) ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  /* The seam draws down; the name's two parts rise from their masks, 0.1 s
-     apart, the left one first (a mask clips only while its part rises, so
-     nothing cuts a glyph once it lands); then the address comes up 14 px,
-     the facts and the actions 16 px, 0.08 s apart. */
-  :root.js .mnx__head > .seam {
-    animation: mn-draw-down 1.1s var(--e-out) both;
+  /* As Golden Residence's: the picture settles from 1.12 (never faded: the
+     day one is the page's first picture), on the box that holds both themes'
+     pictures, so the one the theme switch brings in never plays it again.
+     The address comes up 14 px, the title's two lines rise from their masks,
+     0.1 s apart; a mask clips only while its line rises, so nothing cuts a
+     glyph once it lands. Then the counts and the actions come up 16 px. */
+  :root.js .mnhero__settle {
+    animation: mn-hero-settle 1.4s var(--e-out) both;
     animation-delay: var(--arrive);
   }
-  :root.js .mnx__h1 .line-mask {
-    animation: mn-mask .9s linear backwards;
-    animation-delay: calc(var(--arrive) + .15s + var(--n, 0) * .1s);
-  }
-  :root.js .mnx__h1 .split-line {
-    animation: mn-rise .9s var(--e-out) both;
-    animation-delay: calc(var(--arrive) + .15s + var(--n, 0) * .1s);
-  }
-  :root.js .mnx__addr {
+  :root.js .mnhero__addr {
     animation: mn-up-short .9s var(--e-out) both;
-    animation-delay: calc(var(--arrive) + .4s);
+    animation-delay: calc(var(--arrive) + .25s);
   }
-  :root.js .mnx__fact {
+  :root.js .mnhero__title .line-mask {
+    animation: mn-mask .9s linear backwards;
+    animation-delay: calc(var(--arrive) + .3s + var(--n, 0) * .1s);
+  }
+  :root.js .mnhero__title .split-line {
+    animation: mn-rise .9s var(--e-out) both;
+    animation-delay: calc(var(--arrive) + .3s + var(--n, 0) * .1s);
+  }
+  :root.js .mnhero__fact {
     animation: mn-up-long .9s var(--e-out) both;
     animation-delay: calc(var(--arrive) + .5s + var(--n, 0) * .08s);
   }
-  :root.js .mnx__actions > * {
+  :root.js .mnhero__actions > * {
     animation: mn-up-long .9s var(--e-out) both;
-    animation-delay: calc(var(--arrive) + .6s + var(--n, 0) * .08s);
+    animation-delay: calc(var(--arrive) + .65s + var(--n, 0) * .08s);
   }
 }
 
-@keyframes mn-draw-down { from { transform: scaleY(0); } }
+@keyframes mn-hero-settle { from { transform: scale(1.12); } }
 @keyframes mn-rise { from { transform: translateY(112%); } }
-/* The mask's clip while its part rises: under the landed line's descenders,
+/* The mask's clip while its line rises: under the landed line's descenders,
    above the ascenders of a line waiting 112 % down. */
 @keyframes mn-mask { from, to { clip-path: inset(0 0 .12em 0); } }
 @keyframes mn-up-short { from { opacity: 0; transform: translateY(14px); } }

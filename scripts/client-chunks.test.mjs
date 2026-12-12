@@ -62,7 +62,6 @@ const id = {
   stale: '/repo/src/explorer/StaleNotice.jsx',
   context: '/repo/src/explorer/ExplorerContext.jsx',
   state: '/repo/src/explorer/useExplorerState.js',
-  captions: '/repo/src/explorer/captions.jsx',
   useExplorer: '/repo/src/explorer/useExplorer.js',
   section: '/repo/src/explorer/ExplorerSection.jsx',
   tabs: '/repo/src/explorer/ViewTabs.jsx',
@@ -86,9 +85,9 @@ const GRAPH = {
   [id.home]: { imports: [id.react, id.helper, id.button, id.motion, id.teaser, id.rolling, id.stale, id.dims, id.inquiry] },
   [id.teaser]: { imports: [id.react, id.picker, id.model, id.loadSurfaces] },
   [id.projectRoute]: { entry: true, imports: [id.react, id.motion, id.picker, id.context, id.section, id.rolling, id.dims, id.inquiry] },
-  [id.projectBlockRoute]: { entry: true, imports: [id.react, id.motion, id.picker, id.context, id.captions, id.rolling, id.stale, id.inquiry] },
-  [id.mnRoute]: { entry: true, imports: [id.react, id.motion, id.facade, id.context, id.rolling, id.inquiry] },
-  [id.blockRoute]: { entry: true, imports: [id.react, id.motion, id.facade, id.context, id.captions, id.inquiry] },
+  [id.projectBlockRoute]: { entry: true, imports: [id.react, id.motion, id.picker, id.context, id.rolling, id.stale, id.inquiry] },
+  [id.mnRoute]: { entry: true, imports: [id.react, id.motion, id.picker, id.context, id.rolling, id.stale, id.inquiry] },
+  [id.blockRoute]: { entry: true, imports: [id.react, id.motion, id.facade, id.context, id.inquiry] },
   [id.euRoute]: { entry: true, imports: [id.react, id.button] },
   [id.notFoundRoute]: { entry: true, imports: [id.react, id.button, id.status, id.digits, id.dims] },
   [id.contactRoute]: { entry: true, imports: [id.react, id.motion, id.form, id.rolling, id.hydrated, id.hold] },
@@ -117,9 +116,8 @@ const GRAPH = {
   [id.stale]: { imports: [id.react] },
   [id.context]: { imports: [id.react, id.state, id.model, id.loadSurfaces, id.hold] },
   [id.state]: { imports: [id.hydrated] },
-  [id.captions]: { imports: [id.useExplorer] },
   [id.useExplorer]: { imports: [id.react] },
-  [id.section]: { imports: [id.react, id.tabs, id.listLoader, id.stale, id.rolling, id.captions] },
+  [id.section]: { imports: [id.react, id.tabs, id.listLoader, id.stale, id.rolling] },
   [id.tabs]: { imports: [id.react] },
   [id.listLoader]: { imports: [] },
 }
@@ -133,9 +131,9 @@ const without = (moduleId) => Object.fromEntries(Object.entries(GRAPH).filter(([
 // The graph with one page more, the route module `file`, which imports
 // `imports`.
 const withPage = (file, imports) => ({ ...GRAPH, [`/repo/${file}${ROUTE}`]: { entry: true, imports } })
-// The pages that import the facade with its rails in this graph,
-// Многофамилна's, for a group it heads.
-const FACADE_PAGES = ['src/routes/mnogofamilna.jsx', 'src/routes/mnogofamilna-block.jsx']
+// The page that imports the facade with its rails in this graph,
+// Многофамилна's block page, for a group it heads.
+const FACADE_PAGES = ['src/routes/mnogofamilna-block.jsx']
 
 describe('pinnedChunks', () => {
   const pinned = pin()
@@ -162,12 +160,13 @@ describe('pinnedChunks', () => {
     // inquiry.
     for (const member of [id.form, id.inquiry]) expect(pinned.get(member)).toBe('facade')
     // Riders, which neither the contact page nor the sales page needs: what
-    // the floor picker (Home's and Golden Residence's pages) and the facade
-    // with its rails (Многофамилна's) share, the building's geometry, the hot
-    // floor and the explorer's stylesheet; the model and the surfaces'
-    // loader, which the sales page needs too; and the status counts.
+    // the floor picker (Home's, Golden Residence's and Многофамилна's pages)
+    // and the facade with its rails (Многофамилна's block pages) share, the
+    // building's geometry, the hot floor and the explorer's stylesheet; the
+    // model and the surfaces' loader, which the sales page needs too; and the
+    // status counts.
     for (const member of [id.geometry, id.hot, id.explorerCss, id.model, id.loadSurfaces, id.counts]) expect(pinned.get(member)).toBe('facade')
-    // The facade with its rails is Многофамилна's pages' alone and rides
+    // The facade with its rails is the block page's alone and rides
     // with no group, nor does the picker: each keeps Rollup's split.
     expect(pinned.has(id.facade)).toBe(false)
     expect(pinned.has(id.picker)).toBe(false)
@@ -185,7 +184,7 @@ describe('pinnedChunks', () => {
     // projects' pages, their block pages and the contact page, which all
     // need the hook and the landing hold; the explorer itself rides along.
     for (const member of [id.hydrated, id.hold]) expect(pinned.get(member)).toBe('explorer')
-    for (const member of [id.context, id.state, id.captions]) expect(pinned.get(member)).toBe('explorer')
+    for (const member of [id.context, id.state]) expect(pinned.get(member)).toBe('explorer')
     expect(pinned.get(id.listLoader)).toBe('explorer')
   })
 
@@ -236,7 +235,7 @@ describe('pinnedChunks', () => {
       /src\/routes\/elsewhere\.jsx imports src\/hooks\/useHydrated\.js, the head of explorer, but is not one of its pages.*revise GROUPS/,
     )
     // A group that names no pages has none.
-    expect(() => pin(GRAPH, [{ name: 'facade', head: 'src/explorer/Facade.jsx', riders: [] }])).toThrow(/src\/routes\/mnogofamilna\.jsx imports src\/explorer\/Facade\.jsx, the head of facade, but is not one of its pages/)
+    expect(() => pin(GRAPH, [{ name: 'facade', head: 'src/explorer/Facade.jsx', riders: [] }])).toThrow(/src\/routes\/mnogofamilna-block\.jsx imports src\/explorer\/Facade\.jsx, the head of facade, but is not one of its pages/)
   })
 
   it('fails when one of a group\'s pages is gone or no longer imports its head', () => {
@@ -269,7 +268,7 @@ describe('the plugin', () => {
     const api = (graph) => ({ getModuleIds: () => Object.keys(graph)[Symbol.iterator](), getModuleInfo: info(graph) })
     const pass = api(GRAPH)
     expect(output.manualChunks(id.button, pass)).toBe('site')
-    expect(output.manualChunks(id.captions, pass)).toBe('explorer')
+    expect(output.manualChunks(id.listLoader, pass)).toBe('explorer')
     expect(output.manualChunks(id.section, pass)).toBeUndefined()
     // Each pass reads its own graph: in this one only the root imports the
     // button, which stays in the root's chunk.

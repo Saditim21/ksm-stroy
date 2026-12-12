@@ -8,7 +8,7 @@
    The page's own stylesheet (MnBlockPage.jsx), after the site's: plain CSS,
    in no Tailwind layer. The head is Golden Residence's block page head (.bp,
    src/explorer/explorer.css; M3 §4.1); the seam, the split and the hinge are
-   the site's (src/styles/diptych.css); the facade and its lights are the
+   the site's (src/styles/diptych.css); the facade is the
    explorer's (explorer.css) and Многофамилна's (src/explorer/mn-facade.css),
    whose rules this one outweighs by a class where it changes them; the
    status counts are their component's (src/components/ui/status.css).
@@ -17,7 +17,7 @@
    motion gate (`:root.js`) inside @media (prefers-reduced-motion:
    no-preference), each starting state in its keyframes, held by a `both`
    fill; every entrance waits --arrive (src/styles/motion.css). The facade's
-   own entrance, its lights switching on bottom to top, is mn-facade.css's. */
+   own entrance is mn-facade.css's. */
 
 /* ---------- the head (spec M3 §6.5) ---------- */
 /* The way back and the H1 against the seam (.bp); after it, the block's
@@ -68,15 +68,6 @@
   padding: clamp(24px, calc(var(--screen-h) * .06), 64px) clamp(28px, 4vw, 72px) 18px var(--gut);
 }
 .mbl__pin > .fx-wrap { width: 100%; }
-/* What lights, and as of when: the concept's one sentence, set as the
-   concept sets it (css/mnogofamilna-block-a.css:22). */
-.mbl__cap {
-  max-width: 34em;
-  margin-top: 18px;
-  color: var(--stone);
-  font-size: 13px;
-  text-align: center;
-}
 .mbl__rows {
   padding: 0 var(--gut) 0 clamp(28px, 4vw, 72px);
   border-bottom: 1px solid var(--hair-2);
@@ -212,7 +203,7 @@
 .mbr__go .arr { width: 16px; }
 
 /* ---------- the facade, one block (spec M3 §6.3, §6.5) ---------- */
-/* Block mode (blockFacade.jsx) draws one block's floors and rail; what the
+/* Block mode (blockFacade.js) draws one block's floors and rail; what the
    facade draws for a whole building stays out: the courtyard's seam, the
    blocks' names, the phone's block switch, and its own caption, the page
    setting its words under the facade. */

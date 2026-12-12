@@ -10,11 +10,10 @@ import { bindAddress, formatArea, formatDecimal } from '../../utils/format'
 
 // The building, #sgradata (spec M3 §6.2 #4; the concept's
 // mnogofamilna.html:111-131): a split on the seam. On the left the street
-// perspective (production's photo-2), graded to the night palette by the
-// page's stylesheet (mn.css: its sky cut away, the umber behind it for the
-// night); on the right the brochure's own line, „С
-// магазини и подземни *гаражи*“, production's description
-// (its src/constants/properties.js:29) without its floors' sentence, which the
+// perspective (production's photo-2), by day, as it was rendered (client
+// feedback 2026-12); on the right the brochure's own line, „С магазини и
+// подземни *гаражи*“, production's description (its
+// src/constants/properties.js:29) without its floors' sentence, which the
 // data contradicts (spec M3 §2), the УПИ address, and the building's facts,
 // derived from the dated snapshot (MN_FACTS, spec M3 §5.4): its blocks, its
 // floors with apartments, its apartments and how many a floor, with the
@@ -71,7 +70,6 @@ export default function MnBuilding() {
           image={mnImages['mn-persp']}
           alt="Многофамилната сграда откъм улицата, визуализация"
           sizes={SIZES}
-          className="mn-night mn-night--persp"
         />
       </figure>
       <div className="mns__text">

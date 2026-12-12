@@ -20,7 +20,7 @@ import './explorer.css'
 // 320 ms. A mouse click, Enter or Space opens the floor (`onOpenFloor(block,
 // floor, unitLabel?, { fromRect, opener })`); a touch or pen tap on a floor
 // that is not hot only previews it, and the second tap opens it. Block mode,
-// a block page's facade of one block (blockFacade.jsx), whose rows show its
+// a block page's facade of one block (blockFacade.js), whose rows show its
 // floors, has no panel and no sheet. The caption under the facade is its
 // page's (`caption(floor)`, of the hot floor or null): Многофамилна's
 // opening's; so each page's words stay out of the code the others load. A
@@ -34,12 +34,11 @@ import './explorer.css'
 //
 // `project` is the building's (projects/gr.js, projects/mn.js; useExplorer.js
 // gives its shape), a prop because a block page hands over its building
-// narrowed to its block (blockFacade.jsx): its building map's floors, its
+// narrowed to its block (blockFacade.js): its building map's floors, its
 // picture (its page's first, fetched first, where `priority` says so), its
 // name, its seam, its floors' range for the keys and the steppers, the class
-// its geometry hangs on, its `Lights`, a layer over the picture
-// (Многофамилна's lit floors, FacadeLights.jsx), where it has one, and
-// `namesApart`, where its block names are to stay apart in the page's text,
+// its geometry hangs on, and `namesApart`, where its block names are to stay
+// apart in the page's text,
 // not run together (Многофамилна's; Golden Residence's markup has them side
 // by side, as it always had).
 //
@@ -98,7 +97,7 @@ const showBlock = (motion, stage) => motion?.gsap.fromTo(stage, { opacity: 0.4 }
 export default function RailFacade({ project, model, mode = 'full', caption, initialBlock = 'А', focusRail = null, hotState, onOpenFloor, onRailFocused }) {
   // The panels and the sheet are full mode's alone.
   const bare = mode !== 'full'
-  const { map, picture, art, priority, sizes, alt, className, seam, Lights, namesApart } = project.facade
+  const { map, picture, priority, sizes, alt, className, seam, namesApart } = project.facade
   const { min, max } = project.floors
   const facade = facadeOf(map)
   const rootRef = useRef(null)
@@ -370,8 +369,7 @@ export default function RailFacade({ project, model, mode = 'full', caption, ini
           <p className="fx__bname fx__bname--b">Блок&nbsp;Б</p>
           <div className="fx__clip" aria-hidden="true">
             <div className="fx__frame">
-              <ResponsivePicture image={picture} art={art} alt="" sizes={sizes} className="fx__pic" priority={priority} />
-              {Lights && <Lights model={model} project={project} />}
+              <ResponsivePicture image={picture} alt="" sizes={sizes} className="fx__pic" priority={priority} />
               <svg className="fx__svg" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" focusable="false">
                 <defs>
                   <mask id={maskId} maskUnits="userSpaceOnUse" x="-10" y="-10" width={width + 20} height={height + 20}>

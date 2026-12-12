@@ -263,6 +263,17 @@ describe('a floor opened and closed', () => {
     expect(document.activeElement).toBe(row('А', 5))
   })
 
+  // The building is the pointer's alone (aria-hidden), so what it opens hands
+  // on the floor's row, as the row does: the focus goes there.
+  it('opens a floor from the building, and gives focus to that floor’s row on close', async () => {
+    renderSection()
+    mouseClick(band('А', 5).firstElementChild)
+    expect(where()).toBe(`${GR}?floor=А-5`)
+
+    await close(await stageOf('А', 5))
+    expect(document.activeElement).toBe(row('А', 5))
+  })
+
   // The row is brought onto the screen by the least that shows it with its
   // ring, which lies outside it, in its scroll margin (floorPicker.css): here
   // 92 px tall at 900 px, under jsdom's 768 px screen.

@@ -79,9 +79,9 @@ export function recordingMotion() {
 // useMotion() runs its setups from the runtime's idle queue (runtime.js):
 // stubIdle() keeps them (requestIdleCallback stubbed; vi.unstubAllGlobals
 // takes it off) and returns flushMotion(), which lets the engine's import()
-// resolve, then runs every setup queued, as BlockGrid.motion.test does. The
-// queue outlives a test: a suite whose tests may leave a setup in it drains
-// it after each, or the next test's setups would wait behind it for good.
+// resolve, then runs every setup queued. The queue outlives a test: a suite
+// whose tests may leave a setup in it drains it after each, or the next
+// test's setups would wait behind it for good.
 export function stubIdle() {
   const idle = []
   vi.stubGlobal('requestIdleCallback', (callback) => idle.push(callback))

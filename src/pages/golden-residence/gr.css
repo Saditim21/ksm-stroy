@@ -415,8 +415,7 @@
   justify-items: end;
   text-align: right;
 }
-/* A half's name, as the blocks' names are set (src/explorer/blockGrid.css,
-   which this page does not load). */
+/* A half's name, as the blocks' names were set. */
 .blk__name {
   font-family: var(--serif);
   font-size: clamp(52px, 5.2vw, 88px);

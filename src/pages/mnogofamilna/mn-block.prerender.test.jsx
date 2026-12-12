@@ -13,9 +13,9 @@ import { DISPLAY_FONT_PRELOADS } from '../../utils/fontLinks'
 // no window, and that HTML is the final visual state until the JS runs (plan,
 // global rules; spec M3 §5.1, §6.5): one H1, the dated snapshot's real
 // numbers (never `—`, never a zero), the block's floors as rows, each with
-// its plan in its statuses' colours, beside the block's own night facade with
-// its lit floors, then the inquiry. Rendered as the build does, with the
-// block's path as its route's id (src/routes.js); the HTML is then only read.
+// its plan in its statuses' colours, beside the block's own facade by day,
+// then the inquiry. Rendered as the build does, with the block's path as its
+// route's id (src/routes.js); the HTML is then only read.
 // Its hydration is mn-block.hydration.test.jsx's.
 
 const pathOf = (id) => `/projects/mnogofamilna-sgrada/${id}`
@@ -43,22 +43,19 @@ it('renders with no window, as the build does', () => {
 })
 
 // The snapshot of 01.12.2025 (spec M3 §2): block А has 4 free, 4 reserved
-// and 64 sold, its free apartments on floors 2 and 9; block Б 12, 2 and 58,
-// on floors 2–5 and 7–9.
+// and 64 sold; block Б 12, 2 and 58.
 describe.each([
   {
     id: 'block-a',
     letter: 'А',
     counts: ['4 свободни', '4 резервирани', '64 продадени', '0 блокирани'],
-    lit: ['А-2', 'А-9'],
   },
   {
     id: 'block-b',
     letter: 'Б',
     counts: ['12 свободни', '2 резервирани', '58 продадени', '0 блокирани'],
-    lit: ['Б-2', 'Б-3', 'Б-4', 'Б-5', 'Б-7', 'Б-8', 'Б-9'],
   },
-])('/projects/mnogofamilna-sgrada/$id', ({ id, letter, counts, lit }) => {
+])('/projects/mnogofamilna-sgrada/$id', ({ id, letter, counts }) => {
   const doc = () => parse(prerender(id))
 
   // Spec M3 §6.5: „Многофамилна сграда, блок *А*“, the block bound to its
@@ -143,37 +140,25 @@ describe.each([
     expect(doc().querySelector('[role="dialog"]')).toBeNull()
   })
 
-  // Spec M3 §6.5, ruling PF9: the block's own night facade, cropped to the
-  // block, with that block's lit floors alone; the rest of the building
-  // never shows.
-  it('shows the block’s own facade, its crop and its lit floors only', () => {
+  // Spec M3 §6.5, ruling PF9: the block's own facade, by day (client
+  // feedback 2026-12), cropped to the block; the rest of the building never
+  // shows, and no floor is lit.
+  it('shows the block’s own facade, its crop, by day', () => {
     const html = doc()
     const facade = html.querySelector('#explorer .fx')
 
     expect(facade.classList.contains('fx--mn')).toBe(true)
     expect(facade.classList.contains('fx--block')).toBe(true)
     expect(facade.getAttribute('data-block')).toBe(letter)
-    expect([...facade.querySelectorAll('[data-lit]')].map((floor) => floor.getAttribute('data-lit')).sort()).toEqual(lit)
-    expect(facade.querySelector('.fx__lights').getAttribute('aria-hidden')).toBe('true')
-    expect(facade.querySelector('picture.fx__pic img').getAttribute('src')).toMatch(/^\/img\/mn-dusk-off-\d+\.webp$/)
-    // A phone is offered its twin and lit render at 800 and 1400 px alone, as
-    // on the main page (spec M3/M4 §10).
-    for (const picture of facade.querySelectorAll('.fx__pic, .fx__lit picture')) {
-      const phone = [...picture.querySelectorAll('source[media="(max-width: 900px)"]')]
-      expect(phone.map((source) => source.getAttribute('srcset').match(/\d+w/g))).toEqual([['800w', '1400w'], ['800w', '1400w']])
-    }
+    expect(facade.querySelector('picture.fx__pic img').getAttribute('src')).toMatch(/^\/img\/mn-front-\d+\.webp$/)
+    expect(facade.querySelectorAll('[data-lit], .fx__lights')).toHaveLength(0)
+    expect(html.querySelector('#explorer').textContent).not.toMatch(/Светят/)
     // Its rail: the block's nine floors, each its free count.
     const rails = [...facade.querySelectorAll(`.fx__rail--${letter === 'А' ? 'a' : 'b'} .fx__cnt`)]
     expect(rails.map((rail) => rail.getAttribute('data-k'))).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 2].map((floor) => `${letter}-${floor}`))
     expect(rails.map((rail) => textOf(rail.querySelector('.n'))).join(' ')).not.toMatch(/—/)
     // No edge panel and no sheet: a block page's rows are its floors' panels.
     expect(html.querySelectorAll('.fxp, .sheet')).toHaveLength(0)
-    // What lights, and as of when: the concept's one sentence
-    // (mnogofamilna-block-a.html:90). None of the main page's words on how
-    // to open a floor: here the rows say it, and a phone's first tap on the
-    // facade shows no plan, the block's facade having no sheet.
-    expect(textOf(html.querySelector('#explorer .mbl__cap'))).toBe('Светят етажите със свободни апартаменти, по данни към 01.12.2025.')
-    expect(html.querySelectorAll('#explorer .cap-desk, #explorer .cap-phone')).toHaveLength(0)
   })
 
   // Spec M3 §6.5: block Б mirrored by a class on the page's root, the same

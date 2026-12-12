@@ -101,7 +101,7 @@ describe('#top, the two buildings', () => {
     await openPage()
 
     expect(within(half('gr')).getByRole('link', { name: 'Изберете етаж' })).toHaveAttribute('href', '/projects/golden-residence#explorer')
-    expect(within(half('mn')).getByRole('link', { name: 'Изберете етаж' })).toHaveAttribute('href', '/projects/mnogofamilna-sgrada')
+    expect(within(half('mn')).getByRole('link', { name: 'Изберете етаж' })).toHaveAttribute('href', '/projects/mnogofamilna-sgrada#explorer')
     expect(within(half('gr')).getByRole('link', { name: 'Изберете етаж' })).toHaveClass('btn--solid')
 
     await userEvent.click(within(half('mn')).getByRole('link', { name: 'Само свободните' }))
@@ -266,6 +266,11 @@ describe('#svobodni, the free apartments', () => {
     const [first] = rowsOf(list())
     expect(textOf(first.querySelector('.fl__id'))).toBe('А 101')
     expect(first).toHaveAttribute('href', '/projects/golden-residence?unit=%D0%90%20101#explorer')
+
+    // Многофамилна's page has its floors under a hero too (client feedback
+    // 2026-12), so its apartments' links name the explorer as well.
+    await userEvent.click(within(list()).getByRole('button', { name: /^Многофамилна/ }))
+    expect(rowsOf(list())[0].getAttribute('href')).toMatch(/^\/projects\/mnogofamilna-sgrada\?unit=[^#]+#explorer$/)
   }, 30000)
 })
 

@@ -223,8 +223,7 @@ it('hides the story’s seam wherever its halves are not side by side', () => {
 })
 
 describe('the garages and parking places (spec §6.18)', () => {
-  // The size the blocks' names had (src/explorer/blockGrid.css, which this
-  // page no longer loads).
+  // The size the blocks' names had.
   it('sets each half’s name in the serif', () => {
     expect(declaredFor('.blk__name')).toEqual({ 'font-family': 'var(--serif)', 'font-size': 'clamp(52px, 5.2vw, 88px)', 'font-weight': '500', 'line-height': '.9' })
   })
@@ -272,8 +271,7 @@ it('sizes nothing by vh or svh', () => {
 
 // Spec §2.2: a hover effect needs a pointer that hovers, so a tap never
 // leaves one behind.
-// The squares' hover moved with them (src/explorer/blockGrid.css.test.js
-// pins it, and counts it); any :hover rule this page gains needs one too.
+// The page has no :hover rule of its own; one it gains needs that too.
 it('keeps every :hover rule where a fine pointer hovers', () => {
   const hovers = rules.filter((rule) => rule.selector.includes(':hover'))
   for (const rule of hovers) expect(rule.atRules, rule.selector).toContain(FINE)

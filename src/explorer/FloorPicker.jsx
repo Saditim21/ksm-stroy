@@ -6,7 +6,8 @@ import useExplorer from './useExplorer'
 
 // The explorer's floor picker (client feedback 2026-12, §5.3), inside an
 // ExplorerProvider: the picker itself (FloorPickerView.jsx) with the
-// explorer's project and model, whose floors open in place (openFloor).
+// explorer's project and model, whose floors open in place (openFloor), and
+// the date of its numbers where they are not live.
 //
 // - It follows the dialogs: while a floor is open, or an apartment with no
 //   floor under it, the picker turns to its block, so its row is there to
@@ -16,13 +17,13 @@ import useExplorer from './useExplorer'
 //   its own page (FloorPickerView.jsx). `initialBlock` is where any other
 //   page starts.
 // - `facadeProject` is the project the building is drawn from where that is
-//   not the page's: one narrowed to a block (blockFacade.jsx).
+//   not the page's: one narrowed to a block (blockFacade.js).
 // - The dialogs' chunk loads as the picker nears the screen, or as a pointer
 //   or the focus first comes into it. A load that fails is asked for again,
 //   and said, as a floor opens (ExplorerContext.jsx).
 
 export default function FloorPicker({ initialBlock = 'А', routeBlock = null, facadeProject = null }) {
-  const { project, model, stage, unitId, view, openFloor } = useExplorer()
+  const { project, model, dated, stage, unitId, view, openFloor } = useExplorer()
   const [block, showBlock] = useState(routeBlock ?? initialBlock)
   const opened = (stage ?? (view === 'visual' ? findUnit(model, unitId) : null))?.block ?? null
   const [followed, setFollowed] = useState(null)
@@ -43,6 +44,7 @@ export default function FloorPicker({ initialBlock = 'А', routeBlock = null, fa
       onBlock={showBlock}
       routeBlock={routeBlock}
       facadeProject={facadeProject}
+      dated={dated}
       onOpenFloor={openFloor}
       onWarm={warm}
     />

@@ -4,6 +4,7 @@ import { statusWord } from '../components/ui/status'
 import { PROJECT_BLOCKS } from '../config/blocks'
 import FloorList from './FloorList'
 import { facadeOf } from './geometry'
+import { floorKey } from './model'
 import PickerFacade from './PickerFacade'
 import TypeCounts from './TypeCounts'
 import useHotFloor from './useHotFloor'
@@ -15,8 +16,9 @@ import './floorPicker.css'
 // types, then the building (PickerFacade.jsx) beside that block's floors in
 // words (FloorList.jsx). The two share one hot floor, so a row lights its
 // floor on the building, and the reverse. Either opens the floor
-// (`onOpenFloor(block, floor, unitLabel?, meta?)`, the row handing on itself
-// as the opener). Before the data every count is `—`, never a zero.
+// (`onOpenFloor(block, floor, unitLabel?, meta?)`) and hands on the floor's
+// row as the opener, which the focus goes back to: the building is the
+// pointer's alone. Before the data every count is `—`, never a zero.
 //
 // Its page holds what it shows: `project` and its `model` (buildModel()'s, or
 // null until the data arrives), the selected `block` and `onBlock(letter)`,
@@ -28,8 +30,10 @@ import './floorPicker.css'
 //   under the pointer, and the page switches at once, without the doors
 //   ('cut', src/root.jsx).
 // - `facadeProject` is the project the building is drawn from where that is
-//   not `project`: one narrowed to a block (blockFacade.jsx), whose picture
+//   not `project`: one narrowed to a block (blockFacade.js), whose picture
 //   has sizes of its own, and no other half for the caption to name.
+// - `dated` is the date of numbers that are not live („01.12.2025“), which
+//   follows the room types, under the tabs.
 // - `onWarm`, where given, loads what opening a floor needs: as the picker
 //   nears the screen, or as a pointer or the focus first comes into it. Home
 //   gives none: its floors open on Golden Residence's page, which loads them
@@ -37,12 +41,6 @@ import './floorPicker.css'
 
 // How far below the screen the picker starts to warm.
 const NEAR = '0px 0px 600px 0px'
-// The picture's width by the window's (floorPicker.css): a box with one
-// block's half shows it at nearly twice the box. On a phone it loads as the
-// page lands, beside the hero's picture: there the width is given as 144vw,
-// not its 176vw, so that up to a 2x screen the 1200 px file does (43 KB, not
-// 106), enlarged by 22 % at most.
-const SIZES = '(max-width: 559px) 144vw, (max-width: 999px) 861px, (max-width: 1249px) 74vw, 44vw'
 
 const caption = () => (
   <>
@@ -50,7 +48,7 @@ const caption = () => (
   </>
 )
 
-export default function FloorPickerView({ project, model, block, onBlock, routeBlock = null, facadeProject = null, onOpenFloor, onWarm = null }) {
+export default function FloorPickerView({ project, model, block, onBlock, routeBlock = null, facadeProject = null, dated = null, onOpenFloor, onWarm = null }) {
   const { shape } = facadeOf((facadeProject ?? project).facade.map)
   const isFloor = useCallback((key) => shape.has(key), [shape])
   const hotState = useHotFloor({ compact: true, isFloor })
@@ -64,6 +62,9 @@ export default function FloorPickerView({ project, model, block, onBlock, routeB
     observer.observe(ref.current)
     return () => observer.disconnect()
   }, [onWarm])
+
+  const openFromBuilding = (letter, floor) =>
+    onOpenFloor(letter, floor, null, { opener: ref.current.querySelector(`.flr[data-k="${floorKey(letter, floor)}"]`) })
 
   // The tab of the block not on show: the building's veiled half stands in
   // for it.
@@ -97,6 +98,7 @@ export default function FloorPickerView({ project, model, block, onBlock, routeB
         </div>
         <p className="fp__types">
           <TypeCounts types={model ? model.blocks[block].types : Object.fromEntries(project.types.map((type) => [type, '—']))} />
+          {dated ? ` · по данни към ${dated}` : null}
         </p>
       </div>
       <div className="fp__grid">
@@ -105,9 +107,8 @@ export default function FloorPickerView({ project, model, block, onBlock, routeB
           model={model}
           block={block}
           caption={facadeProject ? undefined : caption}
-          sizes={facadeProject ? undefined : SIZES}
           hotState={hotState}
-          onOpenFloor={onOpenFloor}
+          onOpenFloor={openFromBuilding}
           onOtherBlock={() => otherTab.current.click()}
         />
         <FloorList project={project} model={model} block={block} onOpen={onOpenFloor} hotState={hotState} />

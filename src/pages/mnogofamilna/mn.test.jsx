@@ -1,5 +1,4 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { goOffline, mainText, renderSiteAt } from '../../../tests/contracts/site'
 import { resetInquiry } from '../../components/inquiry/inquiryStore'
@@ -9,14 +8,15 @@ import { named } from '../../explorer/testing'
 import * as grModule from '../../routes/golden-residence'
 import * as mnModule from '../../routes/mnogofamilna'
 import { loadedBy, pageOf, renderPagesAt } from '../../test/arrivals'
-import { mockMatchMedia } from '../../test/media'
+import { mouseClick } from '../../test/pointer'
 import { setLenis } from '../../utils/lenis'
 import { EXPO_IN_OUT } from '../../utils/motion'
 
-// The Многофамилна page (spec M3 §6), opened as a visitor opens it
-// (tests/contracts/site.jsx), offline: its numbers are the dated snapshot of
-// 01.12.2025, which it shows whatever the store reads (spec M3 §5.1). The
-// explorer's own cases on Многофамилна are src/explorer/mn.engine.test.jsx's.
+// The Многофамилна page (spec M3 §6; client feedback 2026-12), opened as a
+// visitor opens it (tests/contracts/site.jsx), offline: its numbers are the
+// dated snapshot of 01.12.2025, which it shows whatever the store reads (spec
+// M3 §5.1). The explorer's own cases on Многофамилна are
+// src/explorer/mn.engine.test.jsx's.
 
 const PATH = '/projects/mnogofamilna-sgrada'
 const text = (element) => element.textContent.replace(/\s+/g, ' ').trim()
@@ -44,17 +44,17 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('the opening (spec M3 §6.2 #1)', () => {
+describe('the hero (client feedback 2026-12)', () => {
   beforeEach(() => {
     renderSiteAt(PATH)
   })
 
-  it('names the building in the one H1, across the seam, its italic word „сграда“', async () => {
+  it('names the building in the one H1, its italic word „сграда“', async () => {
     const h1 = await screen.findByRole('heading', { level: 1 })
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(text(h1)).toBe('Многофамилна жилищна сграда')
     expect(h1.querySelector('em')).toHaveTextContent(/^сграда$/)
-    expect(section('explorer')).toContainElement(h1)
+    expect(section('top')).toContainElement(h1)
   })
 
   // The routes contract's text (tests/contracts/site.jsx): the page names
@@ -64,6 +64,19 @@ describe('the opening (spec M3 §6.2 #1)', () => {
     expect(mainText()).toMatch(/блок\s+[бb](?![а-яёa-z])/i)
   })
 
+  // „Вижте свободните апартаменти“ glides to the floors, right under the
+  // hero, and focuses the section.
+  it('„Вижте свободните апартаменти“ glides to the floors', async () => {
+    const lenis = lenisStandIn()
+    placeAt(section('explorer'), 830)
+    const free = within(section('top')).getByRole('link', { name: 'Вижте свободните апартаменти' })
+    expect(free).toHaveAttribute('href', '#explorer')
+
+    expect(fireEvent.click(free)).toBe(false)
+    expect(lenis.scrollTo).toHaveBeenCalledWith(830, expect.objectContaining({ duration: 1.5, easing: EXPO_IN_OUT }))
+    expect(document.activeElement).toBe(section('explorer'))
+  })
+
   // Spec M3 §6.2 #1, §5.3: „Запитване“ presets Многофамилна and glides to
   // the inquiry; the browser's jump is taken, and the address stays.
   it('„Запитване“ presets Многофамилна and glides to #zapitvane', async () => {
@@ -71,7 +84,7 @@ describe('the opening (spec M3 §6.2 #1)', () => {
     placeAt(section('zapitvane'), 5400)
     // The visitor's choice before: another subject.
     fireEvent.change(screen.getByLabelText('Интересувам се от'), { target: { value: 'build' } })
-    const inquiry = within(section('explorer')).getByRole('link', { name: 'Запитване' })
+    const inquiry = within(section('top')).getByRole('link', { name: 'Запитване' })
     expect(inquiry).toHaveAttribute('href', '#zapitvane')
 
     expect(fireEvent.click(inquiry)).toBe(false)
@@ -81,7 +94,8 @@ describe('the opening (spec M3 §6.2 #1)', () => {
     expect(address()).toBe(PATH)
   })
 
-  // „Всички апартаменти“ glides to the list's own section, which loads at once.
+  // The floors' „Всички апартаменти“ glides to the list's own section, which
+  // loads at once.
   it('„Всички апартаменти“ goes to #spisak, and the list loads', async () => {
     const lenis = lenisStandIn()
     placeAt(section('spisak'), 1700)
@@ -97,37 +111,32 @@ describe('the opening (spec M3 §6.2 #1)', () => {
   })
 })
 
-// Spec M3 §6.2 #2, ruling T8a: a square of #blokove opens its unit in the
-// unit panel, through the address, with no stage under it; so does Enter on
-// a square the keyboard has reached, and the panel gives the focus back to
-// that square as it closes (ruling C8.1).
-describe('#blokove', () => {
-  const grid = (letter) => within(section('blokove')).getByRole('group', { name: (name) => name.replace(/\s+/g, ' ') === `Апартаментите на блок ${letter}` })
+// Client feedback 2026-12, §5.3: „Изберете етаж“ on Многофамилна's floors
+// (src/explorer/FloorPicker.test.jsx has the picker's own cases): the block's
+// tab turns the rows and the building to it, and a row opens its floor in
+// place, the address naming it, and takes the focus back as it closes.
+describe('#explorer', () => {
+  const rows = () => [...section('explorer').querySelectorAll('.flr')]
+  const row = (key) => section('explorer').querySelector(`.flr[data-k="${key}"]`)
 
-  it('opens a square’s unit in the unit panel', async () => {
+  it('turns to block Б from its tab', () => {
     renderSiteAt(PATH)
-    fireEvent.click(within(grid('А')).getByRole('button', { name: 'А-802, Свободен' }))
+    expect(rows().map((each) => each.dataset.k)).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 2].map((floor) => `А-${floor}`))
+    fireEvent.click(within(section('explorer')).getByRole('button', { name: named('Блок Б 12 свободни') }))
 
-    expect(await screen.findByRole('dialog', { name: 'А-802' }, { timeout: 15000 })).toBeInTheDocument()
-    expect(new URLSearchParams(window.location.search).get('unit')).toBe('А-802')
-    expect(document.querySelector('.ps')).toBeNull()
-  }, 30000)
+    expect(rows().map((each) => each.dataset.k)).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 2].map((floor) => `Б-${floor}`))
+    expect(section('explorer').querySelector('.fx')).toHaveAttribute('data-block', 'Б')
+  })
 
-  it('opens the unit of a square the keyboard has reached with Enter, and comes back to it', async () => {
-    const user = userEvent.setup()
+  it('opens a row’s floor in place, and gives that row the focus as it closes', async () => {
     renderSiteAt(PATH)
-    const squares = within(grid('Б')).getAllByRole('button')
-    expect(squares.filter((square) => square.tabIndex === 0)).toEqual([squares[0]])
-
-    squares[0].focus()
-    await user.keyboard('{ArrowDown}{End}{Enter}')
-    const panel = await screen.findByRole('dialog', { name: 'Б-808' }, { timeout: 15000 })
-    expect(panel).toBeInTheDocument()
-    expect(new URLSearchParams(window.location.search).get('unit')).toBe('Б-808')
+    fireEvent.click(row('А-9'))
+    await screen.findByRole('dialog', { name: named('Блок А · Етаж 9') }, { timeout: 15000 })
+    expect(new URLSearchParams(window.location.search).get('floor')).toBe('А-9')
 
     fireEvent.keyDown(document.activeElement, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(document.activeElement).toBe(within(grid('Б')).getByRole('button', { name: /^Б-808, / }))
+    expect(document.activeElement).toBe(row('А-9'))
   }, 30000)
 })
 
@@ -227,7 +236,7 @@ it('?unit=А-802 opens А-802’s panel, with its floor’s plan alone', async (
 
 // Ruling PF11, spec M3 §6.4 (C8.1): ?view=list lands on the list's own
 // section, and a unit panel the address opened over it gives the focus back
-// to its unit's row there as it closes, never to the facade far above.
+// to its unit's row there as it closes, never to the floors far above.
 it('?view=list&unit=А-802 gives the focus back to А-802’s row in #spisak', async () => {
   renderSiteAt(`${PATH}?view=list&unit=${encodeURIComponent('А-802')}`)
   await screen.findByRole('dialog', { name: 'А-802' }, { timeout: 15000 })
@@ -241,7 +250,7 @@ it('?view=list&unit=А-802 gives the focus back to А-802’s row in #spisak', a
 
 // Spec M3 §6.4: a link that shows the list and opens a floor's stage lands
 // on #spisak, the stage over it. The stage has no opener to give the focus
-// back to, and its floor's rail is two screens up, at the facade: the list's
+// back to, and its floor's row is two screens up, in the picker: the list's
 // first control takes it, on the screen the page shows.
 it('?view=list&floor=Б-5 gives the stage’s focus back to #spisak’s list', async () => {
   renderSiteAt(`${PATH}?view=list&floor=${encodeURIComponent('Б-5')}`)
@@ -253,33 +262,26 @@ it('?view=list&floor=Б-5 gives the stage’s focus back to #spisak’s list', a
   expect(document.activeElement).toBe(section('spisak').querySelector('.lv button'))
 }, 30000)
 
-// Ruling FW5: after a ?view=list arrival, a floor opened in place from the
-// facade's panel gives the focus back to its own rail as it closes, as on any
-// other address. Its opener, the panel's „Отворете плана“, has gone inert
-// with the panel, which closes 320 ms after the pointer leaves the facade for
-// the stage. Only a stage with no opener, which the address opened (above),
-// falls back to the list's first control.
-it('?view=list, then a floor opened from the facade’s panel: its rail takes the focus back', async () => {
+// Ruling FW5: after a ?view=list arrival, a floor opened in place, from its
+// row or from the building, gives the focus back to that row as it closes, as
+// on any other address: the visitor is at the floors, the list two screens
+// down. The building is the pointer's alone (aria-hidden), so it hands on the
+// floor's row as what opened it. Only a stage with no opener, which the
+// address opened (above), falls back to the list's first control.
+it.each([
+  ['its row', (row) => fireEvent.click(row)],
+  ['the building', () => mouseClick(document.querySelector('#explorer .fx [data-k="А-5"]').firstElementChild)],
+])('?view=list, then a floor opened from %s: its row takes the focus back', async (_, open) => {
   await loadSurfaces(MN_PROJECT)
-  const restore = mockMatchMedia({ reduce: true, fine: true })
-  try {
-    renderSiteAt(`${PATH}?view=list`)
-    await waitFor(() => expect(section('spisak').querySelector('.lv__meta')).not.toBeNull(), { timeout: 15000 })
-    const rail = screen.getByRole('button', { name: /^Блок А, етаж 5[:.]/ })
+  renderSiteAt(`${PATH}?view=list`)
+  await waitFor(() => expect(section('spisak').querySelector('.lv__meta')).not.toBeNull(), { timeout: 15000 })
+  const row = document.querySelector('#explorer .flr[data-k="А-5"]')
 
-    fireEvent.pointerOver(rail, { pointerType: 'mouse' })
-    const open = await waitFor(() => within(document.querySelector('.fxp--a')).getByRole('button', { name: 'Отворете плана' }))
-    fireEvent.click(open)
-    await screen.findByRole('dialog', { name: named('Блок А · Етаж 5') }, { timeout: 15000 })
-    fireEvent.pointerLeave(rail.closest('.fx__stage'), { pointerType: 'mouse' })
-    await waitFor(() => expect(open.closest('.fxp')).toHaveAttribute('inert'))
-
-    fireEvent.keyDown(document.activeElement, { key: 'Escape' })
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(document.activeElement).toBe(rail)
-  } finally {
-    restore()
-  }
+  open(row)
+  await screen.findByRole('dialog', { name: named('Блок А · Етаж 5') }, { timeout: 15000 })
+  fireEvent.keyDown(document.activeElement, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(document.activeElement).toBe(row)
 }, 30000)
 
 // Spec §1.9 (ruling T7a), M3 §6.4, §8: a landing on the list keeps the EU
@@ -469,7 +471,7 @@ it('keeps production’s head', () => {
     name: 'description',
     content: 'Многофамилна жилищна сграда в ж.к. Връбница-1, гр. София: блок А и блок Б, по 72 апартамента на 9 етажа.',
   })
-  // Spec M3/M4 §11, ruling PF18: its first picture, the building lit at
-  // night, is its share image.
-  expect(head).toContainEqual({ property: 'og:image', content: 'https://www.ksmstroy.com/img/mn-dusk-og.jpg' })
+  // Its first picture, the building by day (client feedback 2026-12), is its
+  // share image.
+  expect(head).toContainEqual({ property: 'og:image', content: 'https://www.ksmstroy.com/img/mn-day-og.jpg' })
 })

@@ -355,7 +355,6 @@
   color: var(--ivory-2);
   font-weight: 500;
 }
-.cap-phone { display: none; }
 
 /* ---------- the edge panel (spec §7.3; extract §4.21) ---------- */
 /* Over its block's outer edge, from the root's top; hidden until it opens.
@@ -1505,8 +1504,6 @@
     margin: 16px var(--gut) 0;
     text-align: left;
   }
-  .cap-desk { display: none; }
-  .cap-phone { display: inline; }
   .fxp { display: none !important; }
 
   /* The list: the filters closer, and a third of the screen left to the page,

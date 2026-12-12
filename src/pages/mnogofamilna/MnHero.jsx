@@ -1,45 +1,45 @@
 import { presetInquiry } from '../../components/inquiry/inquiryStore'
 import Button from '../../components/ui/Button'
 import RollingNumber from '../../components/ui/RollingNumber'
-import Seam from '../../components/ui/Seam'
+import ThemePicture from '../../components/ui/ThemePicture'
+import buildings from '../../data/images/buildings.json'
+import mnDay from '../../data/images/mn-day.json'
+import mnNight from '../../data/images/mn-night.json'
 import { MN_FACTS } from '../../data/mnogofamilna/facts'
-import { Dated, FacadeCaption } from '../../explorer/captions'
-import Facade from '../../explorer/Facade'
 import useExplorer from '../../explorer/useExplorer'
 import { bindAddress, plural } from '../../utils/format'
 
-// Многофамилна's opening, #explorer (spec M3 §6.2 #1, §6.3; the concept's
-// mnogofamilna.html:66-84): the explorer itself. The building is a diptych of
-// its own, two blocks either side of a courtyard, and the seam runs down
-// that courtyard, through the name and the facade.
-// - The H1 reads across the seam, „Многофамилна | жилищна *сграда*“, each
-//   part in a mask of its own, authored by hand (spec M3 §4.2): never split
-//   by script above the fold.
-// - Under it, the УПИ address, the facts, „144 апартамента в 2 блока“ |
-//   „16 свободни по данни към 01.12.2025“ (the model's, from the dated
-//   snapshot, in the prerendered HTML: never `—`, never a zero; the date
-//   goes only with live rows, whose count then rolls in, M3 §5), and the two
-//   ways on: „Запитване“, which presets Многофамилна and glides to the form,
-//   and „Всички апартаменти“, which glides to the list (#spisak), its section
-//   loading it as the glide focuses it (MnList.jsx).
-// - Then the night facade (Facade.jsx with Многофамилна's project: its lit
-//   floors, crops and fades are projects/mn.js's and mn-facade.css's), its
-//   caption saying what lights, as of when (Dated, as a block page says
-//   it), then what the explorer's facade says everywhere: what its rails
-//   count and how to open a floor, in a desktop's words and a phone's
-//   (FacadeCaption; both captions.jsx).
+// The Многофамилна hero, #top (client feedback, 2026-12): Golden Residence's
+// (GrHero.jsx), for this building. The picture is under a wash of the ground
+// at the left, where the text stands: the УПИ address; the page's one H1, on
+// two lines, „Многофамилна“ and „жилищна *сграда*“; two counts, the 144
+// apartments in 2 blocks and the free ones; and the two actions, the free
+// apartments, in the explorer, and the inquiry on this page. On a phone the
+// text is under the picture.
 //
-// The entrance is mn.css's and mn-facade.css's, all CSS from the first
-// paint: the name rises across the seam, the rest comes up after it, the
-// render settles and the lit floors switch on, bottom to top.
+// The free ones are the model's, from the dated snapshot, so they are in the
+// prerendered HTML: never `—`, never a zero, and with the date they are from.
+// The date goes only with live rows, whose count then rolls in (M3 §5).
+//
+// The picture follows the theme (ThemePicture): the building by day in the
+// light theme, at night in the dark one, on a phone the night's crop of its
+// nearer tower (mn-dusk-m). mn.css frames each. The entrance is mn.css's, all
+// CSS from the first paint; the pictures settle in a box of their own, so the
+// one the theme switch brings in never replays it.
 
 // A no-break space binds what an address keeps together (bindAddress).
 const ADDRESS = bindAddress('УПИ V-1344, кв. 33, ж.к. Връбница-1, гр. София')
 
-// One part of the title: its mask, and the line that rises inside it.
-function Part({ side, children }) {
+// Day and night.
+const PICTURES = {
+  light: { image: mnDay['mn-day'] },
+  dark: { image: mnNight['mn-dusk'], art: { media: '(max-width: 900px)', image: buildings['mn-dusk-m'] }, imgClassName: 'mnhero__night' },
+}
+
+// One line of the title: its mask, and the words that rise inside it.
+function Line({ children }) {
   return (
-    <span className={`line-mask mnx__${side}`}>
+    <span className="line-mask">
       <span className="split-line">{children}</span>
     </span>
   )
@@ -57,56 +57,49 @@ function toInquiry(event) {
 }
 
 export default function MnHero() {
-  const { project, model, dated, openFloor, railFocus, railFocused } = useExplorer()
+  const { project, model, dated } = useExplorer()
   const free = model ? model.totals.available : null
-  const caption = () => (
-    <>
-      <Dated>Светят етажите със свободни апартаменти</Dated> <FacadeCaption />
-    </>
-  )
 
   return (
-    <section className="mnx dark" id="explorer" aria-labelledby="mn-h">
-      <div className="mnx__head">
-        <Seam />
-        <h1 className="mnx__h1" id="mn-h">
-          <Part side="l">Многофамилна</Part>{' '}
-          <Part side="r">
+    <section className="mnhero" id="top" aria-labelledby="mn-h">
+      <div className="mnhero__media">
+        <div className="mnhero__settle">
+          <ThemePicture {...PICTURES} alt="Многофамилна жилищна сграда, визуализация" sizes="100vw" priority />
+        </div>
+      </div>
+      <div className="mnhero__in">
+        <p className="mnhero__addr">{ADDRESS}</p>
+        <h1 className="mnhero__title" id="mn-h">
+          <Line>Многофамилна</Line>{' '}
+          <Line>
             жилищна <em>сграда</em>
-          </Part>
+          </Line>
         </h1>
-        <p className="mnx__addr">{ADDRESS}</p>
-        <div className="mnx__facts">
-          <p className="mnx__fact mnx__fact--l">
+        <div className="mnhero__facts">
+          <p className="mnhero__fact">
             <span className="num">{project.total}</span>{' '}
             <span>
               апартамента в&nbsp;{MN_FACTS.blocks}&nbsp;блока
             </span>
           </p>
-          <p className="mnx__fact mnx__fact--r">
+          <p className="mnhero__fact mnhero__fact--free">
             <RollingNumber value={free} className="num" />{' '}
             <span>
               {plural(free, 'свободен', 'свободни')} {dated ? `по данни към ${dated}` : 'в момента'}
             </span>
           </p>
         </div>
-        <div className="mnx__actions">
-          <Button href="#zapitvane" variant="solid" onClick={toInquiry}>
+        <div className="mnhero__actions">
+          <Button href="#explorer" variant="solid">
+            Вижте свободните апартаменти
+            <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" focusable="false">
+              <path d="M9 3v12M4 10l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" />
+            </svg>
+          </Button>
+          <Button href="#zapitvane" onClick={toInquiry}>
             Запитване
           </Button>
-          <Button href="#spisak">Всички апартаменти</Button>
         </div>
-      </div>
-      <div className="mnx__facade">
-        <Facade
-          project={project}
-          model={model}
-          mode="full"
-          focusRail={railFocus}
-          onOpenFloor={openFloor}
-          onRailFocused={railFocused}
-          caption={caption}
-        />
       </div>
     </section>
   )

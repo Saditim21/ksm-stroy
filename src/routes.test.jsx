@@ -71,15 +71,15 @@ function headAt(module, pathname, { caseSensitive } = {}) {
 it.each([
   [goldenResidenceBlock, '/projects/golden-residence/block-a', 'Golden Residence, блок А - KSM Stroy', 'facade-cut-og.jpg'],
   [goldenResidenceBlock, '/projects/golden-residence/block-b/', 'Golden Residence, блок Б - KSM Stroy', 'facade-cut-og.jpg'],
-  [mnogofamilnaBlock, '/projects/mnogofamilna-sgrada/block-a/', 'Многофамилна сграда, блок А - KSM Stroy', 'mn-dusk-og.jpg'],
-  [mnogofamilnaBlock, '/projects/mnogofamilna-sgrada/block-b', 'Многофамилна сграда, блок Б - KSM Stroy', 'mn-dusk-og.jpg'],
+  [mnogofamilnaBlock, '/projects/mnogofamilna-sgrada/block-a/', 'Многофамилна сграда, блок А - KSM Stroy', 'mn-day-og.jpg'],
+  [mnogofamilnaBlock, '/projects/mnogofamilna-sgrada/block-b', 'Многофамилна сграда, блок Б - KSM Stroy', 'mn-day-og.jpg'],
 ])('the head of %#: %s', (module, pathname, title, share) => {
   const head = headAt(module, pathname)
 
   expect(head).toContainEqual({ title })
   expect(head).toContainEqual({ tagName: 'link', rel: 'canonical', href: `https://www.ksmstroy.com${pathname.replace(/\/$/, '')}` })
-  // Spec M3/M4 §11: the block's own picture to share, the facade its page
-  // opens on (Golden Residence's on onyx, Многофамилна's lit at night).
+  // Spec M3/M4 §11: the building's own picture to share, Golden Residence's
+  // facade and Многофамилна by day (client feedback 2026-12).
   expect(head).toContainEqual({ property: 'og:image', content: `https://www.ksmstroy.com/img/${share}` })
 })
 

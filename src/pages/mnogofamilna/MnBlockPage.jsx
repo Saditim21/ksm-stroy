@@ -5,7 +5,6 @@ import Seam from '../../components/ui/Seam'
 import { availabilityPreload } from '../../data/availability/useAvailability'
 import { MN_FACTS } from '../../data/mnogofamilna/facts'
 import { blockFacade } from '../../explorer/blockFacade'
-import { Dated } from '../../explorer/captions'
 import { ExplorerProvider } from '../../explorer/ExplorerContext'
 import Facade from '../../explorer/Facade'
 import { FloorCounts } from '../../explorer/FloorFacts'
@@ -31,15 +30,10 @@ import './mn-block.css'
 //   the way back „Към Многофамилна сграда“ and the H1 „Многофамилна сграда,
 //   блок *А*“ against the seam; the block's facts, its counts by status and
 //   the date they are from after it.
-// - Then #explorer, a split: in one half the block's own night facade, its
-//   crop, its rail and its lit floors (Facade.jsx in block mode,
-//   blockFacade.jsx), pinned from 901 px, where motion plays, while the
-//   floors scroll in the other, a row a floor, from 10 down to 2
-//   (FloorRows.jsx); under the facade what lights, and as of when, the
-//   concept's one sentence, as Многофамилна's opening says it (Dated).
-//   How to open a floor the rows say; the main page's words on it
-//   (FacadeCaption) do not fit here: the block's facade has no sheet, so a
-//   phone's first tap shows no plan.
+// - Then #explorer, a split: in one half the block's own facade, by day, its
+//   crop and its rail (Facade.jsx in block mode, blockFacade.js), pinned from
+//   901 px, where motion plays, while the floors scroll in the other, a row a
+//   floor, from 10 down to 2 (FloorRows.jsx), which say how to open one.
 // - Then the inquiry (#kontakti, #zapitvane), in Многофамилна's words and
 //   with its subjects, Многофамилна first and chosen (MN_INQUIRY).
 // Its numbers are the dated snapshot of 01.12.2025 until Многофамилна's
@@ -75,7 +69,7 @@ const { perBlock, residentialFloors, perFloor, floors } = MN_FACTS
 const FACTS = `${perBlock}\u00A0апартамента · ${residentialFloors}\u00A0етажа (${floors.min}–${floors.max}) · ${perFloor}\u00A0на етаж`
 // The facade's picture is twice its stage, which takes a desktop's half less
 // its gutters and its rail's room, and a phone's whole width shows the
-// building's crop of the block (blockFacade.jsx, mn-block.css).
+// building's crop of the block (blockFacade.js, mn-block.css).
 const SIZES = '(max-width: 900px) 170vw, calc(100vw - 340px)'
 // Where the floors follow the reader: a hovering pointer, on a desktop.
 const FINE = '(hover: hover) and (pointer: fine)'
@@ -181,8 +175,7 @@ function Floors({ block }) {
   }, [hot, middle, setHot, clearHot])
   // What the facade and the rows show: until the effect above has made the
   // middle row the hot floor, they show it already, so a floor that lets go
-  // hands over to it in the same render. The facade's lens glides there, and
-  // its lit floor never goes out on the way.
+  // hands over to it in the same render. The facade's lens glides there.
   const hotState = hot || !middle ? hotFloor : { ...hotFloor, hot: { key: middle, source: 'scroll' }, lens: middle }
 
   // A row's floor, or a unit of it, grows from the row's plan, and gives the
@@ -223,9 +216,6 @@ function Floors({ block }) {
           onOpenFloor={openFromFacade}
           onRailFocused={railFocused}
         />
-        <p className="mbl__cap">
-          <Dated>Светят етажите със свободни апартаменти</Dated>
-        </p>
       </div>
       <FloorRows project={project} model={model} block={block} plans={plans} hotState={hotState} onOpen={openRow} rowsRef={rowsRef} />
     </section>

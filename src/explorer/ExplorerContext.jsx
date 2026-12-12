@@ -32,8 +32,8 @@ import useExplorerState from './useExplorerState'
 //   setBlock, and its link to the other block's page callOff: while that page
 //   loads, the unit's own navigation would cancel the link's.
 // - openUnit keeps the element that opened the unit panel, for its close:
-//   the one it is given (a block's square, BlockGrid.jsx: Safari and Firefox
-//   on a Mac do not focus a button they click), else the focused element.
+//   the one it is given (a list's row: Safari and Firefox on a Mac do not
+//   focus a button they click), else the focused element.
 // - A deep link: when the address opens a dialog as the page arrives, the
 //   page first jumps to #explorer, with no glide (jumpToId), so closing the
 //   stage leaves the reader at the facade; the dialogs mount after the jump.

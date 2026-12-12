@@ -72,7 +72,7 @@ it('hydrates with a fine pointer and motion allowed, and no recoverable error', 
   expect(errors).toEqual([])
   expect(logged.mock.calls).toEqual([])
   expect(textOf(container.querySelector('h1'))).toBe('Многофамилна жилищна сграда')
-  expect(container.querySelectorAll('[data-lit]')).toHaveLength(9)
+  expect(container.querySelectorAll('#explorer .flr')).toHaveLength(9)
   expect(container.querySelector('#f-name')).not.toBeNull()
 })
 

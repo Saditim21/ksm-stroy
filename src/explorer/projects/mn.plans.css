@@ -1,8 +1,6 @@
 /* What Многофамилна's dialogs add (spec M3 §6.4): its apartments' own plans.
    Imported by its plans (mn.plans.js), which every opening of its dialogs
-   loads with them, so the dialogs keep their look whatever becomes of the
-   facade's lights (M3's deferred minor; M4 Task 8), and none of it is in a
-   page's first load. Plain CSS, in no Tailwind layer, as explorer.css is;
+   loads with them (M4 Task 8), so none of it is in a page's first load. Plain CSS, in no Tailwind layer, as explorer.css is;
    each rule outweighs the dialogs' own by a class, wherever the two load in
    the page. The tokens of src/index.css, and the system's focus ring: no
    outline of its own. */

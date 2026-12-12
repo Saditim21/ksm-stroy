@@ -14,9 +14,8 @@ import { useEffect, useRef, useState } from 'react'
 // logos): fetched at once, without the LCP image's priority; with
 // `fetchPriority="low"` (spec M3/M4 §10, Home's step 3), at the browser's
 // lowest priority, after the LCP image and the page's code: a first-screen
-// picture the page's first paint does without (Home's Многофамилна half,
-// Многофамилна's lit floors). Any other picture waits until it nears the
-// viewport.
+// picture the page's first paint does without (Home's Многофамилна half). Any
+// other picture waits until it nears the viewport.
 //
 // Until the image has loaded, the picture shows the image's dominant colour.
 // After that it shows none, so an image with transparent parts never sits on

@@ -71,15 +71,14 @@ async function hydrateAt(id, at) {
 }
 
 it.each([
-  ['block-a', 'А', 2],
-  ['block-b', 'Б', 7],
-])('hydrates %s with a fine pointer and motion allowed, and no recoverable error', async (id, letter, lit) => {
+  ['block-a', 'А'],
+  ['block-b', 'Б'],
+])('hydrates %s with a fine pointer and motion allowed, and no recoverable error', async (id, letter) => {
   const { errors, logged } = await hydrateAt(id, pathOf(id))
 
   expect(errors).toEqual([])
   expect(logged.mock.calls).toEqual([])
   expect(textOf(container.querySelector('h1'))).toBe(`Многофамилна сграда, блок ${letter}`)
-  expect(container.querySelectorAll('[data-lit]')).toHaveLength(lit)
   expect(container.querySelectorAll('#explorer .mbr')).toHaveLength(9)
   expect(container.querySelector('#f-name')).not.toBeNull()
 })

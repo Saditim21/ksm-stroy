@@ -12,7 +12,7 @@ import './floorList.css'
 // apartments, a bar of them by status and, in words, how many are free,
 // reserved, sold and blocked: „4 свободни · 2 резервирани · 6 продадени“,
 // „няма свободни“ where none is. The bar repeats the words in the statuses'
-// patterns (blockGrid.css) and is hidden from assistive technology. Before
+// patterns (floorList.css) and is hidden from assistive technology. Before
 // the data the row reads „— свободни“ over an empty bar, never a zero.
 //
 // With `onOpen` (the explorer's openFloor, or Home's, which opens the floor

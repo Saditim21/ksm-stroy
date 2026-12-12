@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import StatusLegend from '../components/ui/StatusLegend'
 import useMotionNow from '../motion/useMotionNow'
 import useReveals from '../motion/useReveals'
+import ExplorerHead from './ExplorerHead'
 import FloorPicker from './FloorPicker'
 import { loadSurfaces } from './loadSurfaces'
 import { loadedUnitList, loadUnitList } from './loadUnitList'
@@ -11,16 +11,12 @@ import ViewTabs from './ViewTabs'
 
 // The explorer's section, #explorer (spec §7, §8.2 #3; client feedback
 // 2026-12, §5.3): the head, „Изберете *етаж*“ with a line of help and the
-// key to the statuses, the stale-data notice where spec §9 calls for it, then
-// the two ways in, „По етажи“ and „Всички апартаменти“ (ViewTabs), and their
-// views: the floor picker (FloorPicker.jsx) or the list (UnitList). The
-// heading rises line by line and the copy fades in as the section comes into
-// view (useReveals); the markup is the final state.
-//
-// The head follows the view (client feedback 2026-12, Task B5): the list's
-// reads „Изберете *апартамент*“, with a line of its own. Each view's heading
-// is an element of its own, so a switch never changes one the reveal has
-// split into lines: the new one stands as it is.
+// key to the statuses, which follows the view (ExplorerHead.jsx), the
+// stale-data notice where spec §9 calls for it, then the two ways in, „По
+// етажи“ and „Всички апартаменти“ (ViewTabs), and their views: the floor
+// picker (FloorPicker.jsx) or the list (UnitList). The heading rises line by
+// line and the copy fades in as the section comes into view (useReveals); the
+// markup is the final state.
 //
 // It sits inside the page's ExplorerProvider (ExplorerContext.jsx), whose
 // project and model it shows: the picker opens its floors in place
@@ -59,7 +55,6 @@ export default function ExplorerSection({ headingLevel = 2, routeBlock }) {
   useReveals(ref)
   const { project, model, view, unitId, setView, openUnit } = useExplorer()
   const motionNow = useMotionNow()
-  const Heading = `h${headingLevel}`
 
   // The list's module once it is in, and whether the list has been on show:
   // from then on it stays in its panel, filters and all.
@@ -140,28 +135,7 @@ export default function ExplorerSection({ headingLevel = 2, routeBlock }) {
 
   return (
     <section ref={ref} className="explorer" id="explorer" aria-labelledby="ex-h">
-      <div className="explorer__head">
-        {view === 'list' ? (
-          <Heading key="list" className="h2" id="ex-h" data-split="">
-            Изберете <em>апартамент</em>
-          </Heading>
-        ) : (
-          <Heading key="visual" className="h2" id="ex-h" data-split="">
-            Изберете <em>етаж</em>
-          </Heading>
-        )}
-        <div data-fade="">
-          {view === 'list' ? (
-            <p className="lead">Филтрирайте по блок, етаж, вид и&nbsp;площ. Изберете ред, за да отворите апартамента.</p>
-          ) : (
-            <p className="lead">
-              Изберете блок, после етаж: ще видите плана на етажа с&nbsp;всеки апартамент и&nbsp;площите на стаите.
-              Наличността е&nbsp;от таблиците на КСМ&nbsp;Строй.
-            </p>
-          )}
-          <StatusLegend />
-        </div>
-      </div>
+      <ExplorerHead list={view === 'list'} headingLevel={headingLevel} />
       <StaleNotice project={project} />
       <ViewTabs value={view} onChange={switchTo} idBase={ID} />
       <div className="views">

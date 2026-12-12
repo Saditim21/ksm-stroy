@@ -5,12 +5,11 @@
 // (mn-plan-drawing) and block Б's the line art (mn-plan-line, at twice the
 // plan's grid; ruling PF4), block А's walls turned left to right
 // (src/assets/mnogofamilna/mn-plan-line-b.webp), both under the plans' own
-// class (plan--mn), and
-// the plans production has of single apartments, which the unit panel opens
-// on (M3 §2, §6.4; client feedback §5.6.4). A chunk of its own, loaded with
-// the surfaces, so none of it is in a route's first-load JS, nor on Golden
-// Residence's pages (ruling PF3). Its stylesheet comes with it, the dialogs'
-// own look (M4 Task 8).
+// class (plan--mn), and the plans production has of single apartments, which
+// the unit panel opens on (M3 §2, §6.4; client feedback §5.6.4). A chunk of
+// its own, loaded with the surfaces, so none of it is in a route's first-load
+// JS, nor on Golden Residence's pages (ruling PF3). Its stylesheet comes with
+// it, the dialogs' own look (M4 Task 8).
 import mnImages from '../../data/images/mnogofamilna.json'
 import mnPlans from '../../data/images/mn-plans.json'
 import { drawingOf } from '../planGeometry'

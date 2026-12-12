@@ -6,10 +6,10 @@ import useReveals from '../../motion/useReveals'
 
 // „Всички 144 апартамента“, #spisak (spec M3 §6.2 #3; the concept's
 // mnogofamilna.html:102-109): the explorer's „Всички апартаменти“ list as a
-// section of its own, since the opening is already the visual way in. The
-// hinge's heading and lead are in the HTML, the lead saying how old the numbers
-// are and that the sold ones stay in the list; the list (UnitList.jsx, its
-// filters, its table, the live meta „144 от 144 · 16 свободни“) is a lazy chunk
+// section of its own, under the floors (MnBlocks.jsx). The hinge's heading
+// and lead are in the HTML, the lead saying how old the numbers are and that
+// the sold ones stay in the list; the list (UnitList.jsx, its filters, its
+// table, the live meta „144 от 144 · 16 свободни“) is a lazy chunk
 // (loadUnitList.js, ruling C8.5), which loads
 // - as the section nears the screen;
 // - at once when the section takes the focus: „Всички апартаменти“ glides here

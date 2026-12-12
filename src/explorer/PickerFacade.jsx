@@ -30,8 +30,8 @@ const keyOf = (event) => event.target.closest?.('[data-k]')?.dataset.k
 // A block comes on show: the stage comes back up from .4 over 0.4 s.
 const showBlock = (motion, stage) => motion?.gsap.fromTo(stage, { opacity: 0.4 }, { opacity: 1, duration: 0.4, ease: 'power2.out', clearProps: 'opacity' })
 
-export default function PickerFacade({ project, model, block, caption, sizes, hotState, onOpenFloor, onOtherBlock }) {
-  const { map, picture, className, seam } = project.facade
+export default function PickerFacade({ project, model, block, caption, hotState, onOpenFloor, onOtherBlock }) {
+  const { map, picture, sizes, className, seam } = project.facade
   const { imageWidth: width, imageHeight: height } = map
   const facade = facadeOf(map)
   const floors = facade.rails[block]
@@ -72,7 +72,7 @@ export default function PickerFacade({ project, model, block, caption, sizes, ho
       <div ref={stageRef} className="fx__stage" onPointerOver={onPointerOver} onPointerLeave={onPointerLeave} onClick={onClick}>
         <div className="fx__clip">
           <div className="fx__frame">
-            <ResponsivePicture image={picture} alt="" sizes={sizes ?? project.facade.sizes} className="fx__pic" />
+            <ResponsivePicture image={picture} alt="" sizes={sizes} className="fx__pic" />
             <svg className="fx__svg" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" focusable="false">
               {floors.map(({ key, d, bbox }, i) => {
                 const top = i > 0 ? bbox.y : 0

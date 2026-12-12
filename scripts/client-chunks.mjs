@@ -80,23 +80,19 @@ export const GROUPS = [
   // block pages, Контакти, Продажби, Обекти and За нас. The form, the
   // buildings' pictures and what they share, with riders that only some of
   // those pages show: the form itself and the closing inquiry's section (not
-  // on Продажби, Обекти or За нас), what the floor picker (Home's and Golden
-  // Residence's pages) and Многофамилна's facade share, the building's
-  // geometry, the model, the hot floor, the surfaces' loader and the
-  // explorer's stylesheet (none of them on Обекти or За нас), the status
-  // counts (not on Контакти, Обекти or За нас), the number that rolls in
-  // (not on a Многофамилна block page, Обекти or За нас), the stale-data
-  // notice with its stylesheet (only on Home, Golden Residence's pages,
-  // Контакти and Продажби) and the explorer's context (only on the projects'
-  // pages and Продажби). A page loads them unused, as a Многофамилна page did
-  // before; without them, Home and Golden Residence, whose first load M4
-  // caps, would load more.
-  // The facade with its rails (Facade.jsx) is no rider: since Home and Golden
-  // Residence show the floor picker (client feedback 2026-12, B4) it is
-  // Многофамилна's pages' alone, which share it in a chunk of theirs. As a
-  // rider every page of the group loaded it unused: without it the first
-  // load of / and of Golden Residence's pages is 2,970–2,990 B less, of
-  // Многофамилна's about 395 B more (check:dist, B4).
+  // on Продажби, Обекти or За нас), what the floor picker (Home's, Golden
+  // Residence's and Многофамилна's pages) and the facade with its rails
+  // (Многофамилна's block pages) share, the building's geometry, the model,
+  // the hot floor, the surfaces' loader and the explorer's stylesheet (none
+  // of them on Обекти or За нас), the status counts (not on Контакти, Обекти
+  // or За нас), the number that rolls in (not on a Многофамилна block page,
+  // Обекти or За нас), the stale-data notice with its stylesheet (not on a
+  // Многофамилна block page, Обекти or За нас) and the explorer's context
+  // (only on the projects' pages and Продажби). A page loads them unused;
+  // without them, Home and Golden Residence, whose first load M4 caps, would
+  // load more.
+  // The facade with its rails (Facade.jsx) is no rider: it is Многофамилна's
+  // block pages' alone (client feedback 2026-12, B4).
   {
     name: 'facade',
     head: 'src/motion/useMotion.js',
@@ -105,14 +101,14 @@ export const GROUPS = [
   },
   // Its pages, which all wait for hydration: every page of a project, and
   // Контакти, whose prefill and landing do. The hydration hook and the
-  // landing hold, with the explorer's provider, its state and the facade's
-  // captions, which Контакти doesn't use, and the list's loader, which a
-  // Многофамилна block page doesn't use either.
+  // landing hold, with the explorer's provider and its state, which Контакти
+  // doesn't use, and the list's loader, which a Многофамилна block page
+  // doesn't use either.
   {
     name: 'explorer',
     head: 'src/hooks/useHydrated.js',
     pages: ['src/routes/golden-residence.jsx', 'src/routes/golden-residence-block.jsx', 'src/routes/mnogofamilna.jsx', 'src/routes/mnogofamilna-block.jsx', 'src/routes/contact.jsx'],
-    riders: ['src/explorer/ExplorerContext.jsx', 'src/explorer/captions.jsx', 'src/explorer/loadUnitList.js'],
+    riders: ['src/explorer/ExplorerContext.jsx', 'src/explorer/loadUnitList.js'],
   },
 ]
 

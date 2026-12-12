@@ -1,8 +1,7 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { presetInquiry } from '../components/inquiry/inquiryStore'
 import { MN_SNAPSHOT_DATA } from '../data/mnogofamilna/snapshot'
-import BlockGrid from './BlockGrid'
 import { FloorMeta } from './FloorFacts'
 import { parseFloorParam } from './floorParam'
 import { loadSurfaces } from './loadSurfaces'
@@ -12,7 +11,7 @@ import PlanSvg from './PlanSvg'
 import { GR_PROJECT } from './projects/gr'
 import { MN_PROJECT } from './projects/mn'
 import StaleNotice from './StaleNotice'
-import { ExplorerTestProvider, IDLE, named, snapshotAvailability, snapshotData } from './testing'
+import { ExplorerTestProvider, IDLE, named, snapshotAvailability } from './testing'
 import UnitList from './UnitList'
 import useExplorer from './useExplorer'
 
@@ -192,60 +191,6 @@ it('list options', () => {
   expect([...screen.getByLabelText('Етаж').options].map(text)).toEqual(['Всички', ...[2, 3, 4, 5, 6, 7, 8, 9, 10].map((floor) => `етаж ${floor}`)])
   expect(text(document.querySelector('.lv__meta'))).toBe('144 от 144 · 16 свободни')
   expect(document.querySelector('.lv').textContent).not.toMatch(/Изложение има само/)
-})
-
-// Spec M3 §4.4, §6.2 #2: the block grid is the project's, eight squares a
-// floor, floors 10 down to 2; its tab stop never leaves the grid (F22).
-describe('block grid 8 × 9', () => {
-  const grid = () => screen.getByRole('group', { name: named('Апартаментите на блок А') })
-  const cells = () => within(grid()).getAllByRole('button')
-  const square = (label) => within(grid()).getByRole('button', { name: new RegExp(`^${label}(,|$)`) })
-  const press = (key) => fireEvent.keyDown(document.activeElement, { key })
-
-  it('draws 72 squares, floors 10 down to 2, А-101 first in the bottom row', () => {
-    render(<ExplorerTestProvider project={MN_PROJECT}><BlockGrid model={MODEL} block="А" onUnit={vi.fn()} /></ExplorerTestProvider>)
-    const all = cells()
-
-    expect(all).toHaveLength(72)
-    expect([...document.querySelectorAll('.blk__fl span')].map((span) => span.textContent)).toEqual(['10', '9', '8', '7', '6', '5', '4', '3', '2'])
-    expect(all.slice(0, 8).map((cell) => cell.getAttribute('aria-label').split(',')[0])).toEqual(['А-901', 'А-902', 'А-903', 'А-904', 'А-905', 'А-906', 'А-907', 'А-908'])
-    expect(all[64]).toBe(square('А-101'))
-    expect(all[64]).toHaveAccessibleName('А-101, Продаден')
-    expect(all.at(-1)).toBe(square('А-108'))
-  })
-
-  it('moves eight squares a floor, and stays put from the top row up', () => {
-    render(<ExplorerTestProvider project={MN_PROJECT}><BlockGrid model={MODEL} block="А" onUnit={vi.fn()} /></ExplorerTestProvider>)
-    act(() => square('А-905').focus())
-    press('ArrowUp')
-    expect(document.activeElement).toBe(square('А-905'))
-    press('ArrowDown')
-    expect(document.activeElement).toBe(square('А-805'))
-    press('End')
-    expect(document.activeElement).toBe(square('А-808'))
-    press('ArrowRight')
-    expect(document.activeElement).toBe(square('А-808'))
-    act(() => square('А-101').focus())
-    press('ArrowDown')
-    expect(document.activeElement).toBe(square('А-101'))
-  })
-
-  // F22: a grid that shrinks under its tab stop keeps one, inside it.
-  it('keeps its tab stop inside a grid that shrinks', () => {
-    const at = (project, model) => (
-      <ExplorerTestProvider project={project}>
-        <BlockGrid model={model} block="А" onUnit={vi.fn()} />
-      </ExplorerTestProvider>
-    )
-    const { rerender } = render(at(GR_PROJECT, buildModel(snapshotData(), GR_PROJECT)))
-    const last = cells().at(-1)
-    act(() => last.focus())
-    expect(cells().filter((cell) => cell.tabIndex === 0)).toEqual([last])
-
-    rerender(at(MN_PROJECT, MODEL))
-    expect(cells()).toHaveLength(72)
-    expect(cells().filter((cell) => cell.tabIndex === 0)).toEqual([square('А-108')])
-  })
 })
 
 // Spec M3 §5.3: dated is not stale. Многофамилна's snapshot carries its date

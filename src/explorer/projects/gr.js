@@ -30,9 +30,12 @@ export const GR_PROJECT = Object.freeze({
     // The cut-out facade: its sky is see-through, so it waits on the page's
     // ground, not on a block of its colour.
     picture: Object.freeze({ ...grImages['facade-cut'], color: 'transparent' }),
-    // The picture's width: the grid's (the stage's) on a desktop, 1200/628 of
-    // the stage on a phone, which shows one block.
-    sizes: '(max-width: 900px) 191vw, (max-width: 1150px) 860px, 76vw',
+    // The picture's width by the window's (floorPicker.css): a box with one
+    // block's half shows it at nearly twice the box. On a phone it loads as
+    // the page lands, beside the hero's picture: there the width is given as
+    // 144vw, not its 176vw, so that up to a 2x screen the 1200 px file does
+    // (43 KB, not 106), enlarged by 22 % at most.
+    sizes: '(max-width: 559px) 144vw, (max-width: 999px) 861px, (max-width: 1249px) 74vw, 44vw',
     alt: 'Фасада на Golden Residence',
     // The brass seam between the blocks, on the grid.
     seam: Object.freeze({ x: 605, top: 120, bottom: 520 }),

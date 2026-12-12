@@ -15,8 +15,7 @@ import { bindAddress } from '../../utils/format'
 //   it reads from the store;
 // - its name, its address (a no-break space where the address keeps words
 //   together, spec §4.5), and its page: `explorer`, the hash that takes a
-//   visitor to its apartments there (Golden Residence's page opens on its
-//   hero, Многофамилна's on its explorer);
+//   visitor to its apartments there, for each page opens on its hero;
 // - unitHref(label), the address that opens an apartment's panel on its
 //   page (spec §7.1, §7.10), and warm(), which starts loading that panel
 //   with the click, as Home's teaser does (the dialogs' chunk, and Golden
@@ -45,7 +44,7 @@ export const BUILDINGS = Object.freeze([
     name: 'Многофамилна сграда',
     address: bindAddress('УПИ V-1344, кв. 33, ж.к. Връбница-1, гр. София'),
     page: '/projects/mnogofamilna-sgrada',
-    explorer: '',
+    explorer: '#explorer',
     warm: () => loadSurfaces(),
   }),
 ])

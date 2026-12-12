@@ -59,7 +59,7 @@ describe('the picker’s building', () => {
     }
   })
 
-  // Многофамилна's block pages hand over their block alone (blockFacade.jsx).
+  // Многофамилна's block pages hand over their block alone (blockFacade.js).
   it('draws a facade narrowed to one block', () => {
     const map = { ...GR_PROJECT.facade.map, shapes: GR_PROJECT.facade.map.shapes.filter(({ block }) => block === 'Б') }
     render(<Picker seen={{ current: null }} block="Б" project={{ ...GR_PROJECT, facade: { ...GR_PROJECT.facade, map, className: 'fx--block' } }} />)

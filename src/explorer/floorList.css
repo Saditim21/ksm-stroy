@@ -3,7 +3,7 @@
    14 px or more, the words about the apartments 16 px or more. Nothing has a
    fixed height or width, so a reader's text spacing (WCAG 1.4.12) and a 320 px
    screen only make a row taller, or its first column wider. The bar's parts
-   take the statuses' patterns (blockGrid.css), so blocked is not told by
+   take their statuses' patterns (Diptych §7.9), so blocked is not told by
    colour alone. */
 .flr-list {
   border-top: 1.5px solid var(--ivory);

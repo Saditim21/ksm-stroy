@@ -1,88 +1,43 @@
 import { useRef } from 'react'
 import Button from '../../components/ui/Button'
-import Seam from '../../components/ui/Seam'
-import StatusCount from '../../components/ui/StatusCount'
-import { STATUS_ORDER } from '../../components/ui/status'
-import { PROJECT_BLOCKS } from '../../config/blocks'
-import { MN_FACTS } from '../../data/mnogofamilna/facts'
-import BlockGrid from '../../explorer/BlockGrid'
-import TypeCounts from '../../explorer/TypeCounts'
+import ExplorerHead from '../../explorer/ExplorerHead'
+import FloorPicker from '../../explorer/FloorPicker'
+import StaleNotice from '../../explorer/StaleNotice'
 import useExplorer from '../../explorer/useExplorer'
 import useReveals from '../../motion/useReveals'
 
-// Both blocks, apartment by apartment, #blokove (spec M3 §6.2 #2; the
-// concept's mnogofamilna.html:87-98 and js/mnogofamilna.js:1075-1097):
-// Golden Residence's blocks in numbers, sized for this building, in place of
-// production's two block cards. The hinge, its lead production's „Изберете
-// блок за преглед“ (MnogofamilnaBlockSelection.jsx:119); then a split on the
-// seam, Блок А against it on the left, Блок Б on the right, each with its
-// facts, its 72 apartments as squares, 8 a floor, floors 10 down to 2
-// (BlockGrid, sized by the project), its counts by status, its room types
-// with the date they are from, and „Преглед на блока“ to its page. A square
-// opens its unit in the unit panel (the provider's openUnit, with the square
-// for the focus to come back to).
+// Многофамилна's floors, #explorer (client feedback 2026-12, §5.3): the
+// explorer's section as Golden Residence's page has it (ExplorerSection.jsx),
+// „Изберете *етаж*“, its line of help and the key to the statuses, then the
+// floor picker: the two blocks, the chosen one's floors, 10 down to 2, beside
+// the building by day. A floor opens in place.
+//
+// It has no switch between two views: the list is a section of its own here,
+// right under this one (MnList.jsx), and „Всички апартаменти“ goes to it,
+// whose glide focuses it, so it loads at once.
 //
 // The numbers are the dated snapshot until the sheets are live (spec M3
-// §5.1), so they are in the prerendered HTML: never `—`, never a zero. The
-// headings rise line by line, the lead fades in and the seams draw as the
-// section comes into view (useReveals); the squares come in with their grid
-// (BlockGrid); the markup is the final state.
-
-const { perBlock, residentialFloors, perFloor } = MN_FACTS
-// A no-break space binds each count to its noun (M3 §4.5).
-const FACTS = `${perBlock}\u00A0апартамента · ${residentialFloors}\u00A0етажа · ${perFloor}\u00A0на етаж`
-const pad = (n) => String(n).padStart(2, '0')
-// Each block's half: Блок А's against the seam on the left.
-const SIDES = { 'block-a': 'a', 'block-b': 'b' }
-
+// §5.1), so they are in the prerendered HTML, never `—`, never a zero, and
+// the picker says the date they are from. The stale-data notice is for live
+// rows alone (StaleNotice.jsx).
+//
+// The heading rises line by line and the copy fades in as the section comes
+// into view (useReveals); the markup is the final state.
 export default function MnBlocks() {
   const ref = useRef(null)
   useReveals(ref)
-  const { project, model, dated, openUnit } = useExplorer()
+  const { project } = useExplorer()
 
   return (
-    <section ref={ref} className="sec mnb" id="blokove" aria-labelledby="mnb-h">
-      <div className="hinge">
-        <h2 className="h2" id="mnb-h" data-split="">
-          Два блока, по <em>{perBlock}</em> апартамента
-        </h2>
-        <p className="lead" data-fade="">
-          Изберете блок за преглед. Всеки квадрат е&nbsp;апартамент: етажите отгоре надолу, номерата от 01 до{' '}
-          {pad(perFloor)}. Кликнете квадрат, за да отворите&nbsp;апартамента.
-        </p>
-        <Seam draw />
-      </div>
-      <div className="split">
-        <Seam draw />
-        {PROJECT_BLOCKS[project.id].map(({ id, letter }) => {
-          const stats = model?.blocks[letter]
-          return (
-            <div key={id} className={`blk blk--${SIDES[id]}`} id={`blk-${SIDES[id]}`}>
-              <h3 className="blk__name">
-                Блок&nbsp;<em>{letter}</em>
-              </h3>
-              <p className="blk__sub">{FACTS}</p>
-              <BlockGrid model={model} block={letter} onUnit={openUnit} />
-              <div className="blk__stats">
-                <ul className="legend">
-                  {STATUS_ORDER.map((status) => (
-                    <li key={status}>
-                      <StatusCount status={status} count={stats ? stats.counts[status] : null} />
-                    </li>
-                  ))}
-                </ul>
-                <p className="blk__types">
-                  {stats ? <TypeCounts types={stats.types} /> : '—'}
-                  {dated ? ` · по данни към ${dated}` : null}
-                </p>
-              </div>
-              <Button to={`/projects/${project.id}/${id}`} variant="link" arrow className="blk__go">
-                Преглед на блока
-              </Button>
-            </div>
-          )
-        })}
-      </div>
+    <section ref={ref} className="explorer mnb" id="explorer" aria-labelledby="ex-h">
+      <ExplorerHead />
+      <StaleNotice project={project} />
+      <FloorPicker />
+      <p className="mnb__all">
+        <Button href="#spisak" variant="link" arrow>
+          Всички апартаменти
+        </Button>
+      </p>
     </section>
   )
 }

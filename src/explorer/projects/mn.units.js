@@ -5,9 +5,9 @@
 // until the store holds live rows of both its blocks, which its sheets would
 // give once they are published: the date goes with them.
 //
-// MN_PROJECT (mn.js) is made of it, with the facade, its lights and its
-// plans; Продажби's board reads it alone (M3/M4 §7.1), so Многофамилна's
-// facade, maps and stylesheet stay on Многофамилна's own routes (spec §10).
+// MN_PROJECT (mn.js) is made of it, with the facade and its plans; Продажби's
+// board reads it alone (M3/M4 §7.1), so Многофамилна's facade, maps and
+// stylesheet stay on Многофамилна's own routes (spec §10).
 import { MN_FACTS } from '../../data/mnogofamilna/facts'
 import { MN_SNAPSHOT_DATA, MN_SNAPSHOT_DATE } from '../../data/mnogofamilna/snapshot'
 

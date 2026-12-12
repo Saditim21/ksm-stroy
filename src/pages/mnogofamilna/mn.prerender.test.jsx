@@ -13,11 +13,11 @@ import { formatArea } from '../../utils/format'
 
 // The build prerenders the Многофамилна page in Node, where there is no
 // window, and that HTML is the final visual state until the JS runs (plan,
-// global rules; spec M3 §5.1, §6.3): one H1, the dated snapshot's real
-// numbers (never `—`, never a zero), the night facade with its lit floors,
-// and nothing in the opening hidden, faded or moved, for its entrance is CSS
-// under the motion gate (mn.css, mn-facade.css). This file renders as the
-// build does, in Node; the HTML is then only read. Its hydration is
+// global rules; spec M3 §5.1): one H1, the dated snapshot's real numbers
+// (never `—`, never a zero), the day picture first to load, the floors as
+// links, and nothing in the opening hidden, faded or moved, for its entrance
+// is CSS under the motion gate (mn.css). This file renders as the build does,
+// in Node; the HTML is then only read. Its hydration is
 // mn.hydration.test.jsx's.
 
 const PATH = '/projects/mnogofamilna-sgrada'
@@ -41,170 +41,160 @@ it('renders with no window, as the build does', () => {
   expect(prerender()).toContain('Многофамилна')
 })
 
-// Spec M3 §6.2 #1: the H1 reads across the seam, „Многофамилна | жилищна
-// *сграда*“, each part in a mask of its own, authored by hand.
-it('prerenders one H1, the building’s name, read across the seam', () => {
-  const doc = parse(prerender())
-  const h1 = doc.querySelector('h1')
+// Client feedback 2026-12: the page opens on the building by day, as Golden
+// Residence's does (GrHero.test.jsx), its H1 on two lines, „Многофамилна“ and
+// „жилищна *сграда*“, each in a mask of its own, authored by hand.
+describe('the hero, #top', () => {
+  const hero = () => parse(prerender()).querySelector('section#top.mnhero')
 
-  expect(doc.querySelectorAll('h1')).toHaveLength(1)
-  expect(textOf(h1)).toBe('Многофамилна жилищна сграда')
-  expect(textOf(h1.querySelector('em'))).toBe('сграда')
-  expect([...h1.querySelectorAll('.line-mask')].map(textOf)).toEqual(['Многофамилна', 'жилищна сграда'])
-  expect(doc.querySelector('#explorer h1')).toBe(h1)
+  it('holds the one H1, the building’s name on two lines', () => {
+    const doc = parse(prerender())
+    const h1 = doc.querySelector('h1')
+
+    expect(doc.querySelectorAll('h1')).toHaveLength(1)
+    expect(textOf(h1)).toBe('Многофамилна жилищна сграда')
+    expect(textOf(h1.querySelector('em'))).toBe('сграда')
+    expect([...h1.querySelectorAll('.line-mask')].map(textOf)).toEqual(['Многофамилна', 'жилищна сграда'])
+    expect(doc.querySelector('#top h1')).toBe(h1)
+  })
+
+  // Spec M3 §2: the УПИ address, bound as every address is (bindAddress: a
+  // number never starts a line).
+  it('gives the address with its no-break spaces', () => {
+    expect(hero().querySelector('.mnhero__addr').textContent).toBe('УПИ V-1344, кв.\u00A033, ж.к. Връбница-1, гр. София')
+  })
+
+  // Review Focus 1: the snapshot's real numbers, dated.
+  it('counts the apartments and the free ones, as of the snapshot’s date', () => {
+    const [all, free] = hero().querySelectorAll('.mnhero__fact')
+
+    expect(textOf(all)).toBe('144 апартамента в 2 блока')
+    expect(all.textContent).toContain('в\u00A02\u00A0блока')
+    expect(textOf(free)).toBe('16 свободни по данни към 01.12.2025')
+  })
+
+  it('leads to the free apartments, and to the inquiry', () => {
+    expect([...hero().querySelectorAll('.mnhero__actions a')].map((link) => [textOf(link), link.getAttribute('href')])).toEqual([
+      ['Вижте свободните апартаменти', '#explorer'],
+      ['Запитване', '#zapitvane'],
+    ])
+  })
+
+  // The picture follows the theme (ThemePicture): by day the page's one
+  // priority picture, at night one that loads only where it shows, on a phone
+  // its crop of the nearer tower.
+  it('shows the building by day, first to load, and at night in the dark theme', () => {
+    const [day, night, ...rest] = hero().querySelectorAll('picture')
+    expect(rest).toEqual([])
+
+    expect(day.classList.contains('only-light')).toBe(true)
+    const img = day.querySelector('img')
+    expect(img.getAttribute('src')).toMatch(/^\/img\/mn-day-\d+\.webp$/)
+    expect([img.getAttribute('loading'), img.getAttribute('fetchpriority')]).toEqual(['eager', 'high'])
+    expect(img.getAttribute('alt')).toBe('Многофамилна жилищна сграда, визуализация')
+    for (const source of day.querySelectorAll('source')) expect(source.getAttribute('sizes')).toBe('100vw')
+
+    expect(night.classList.contains('only-dark')).toBe(true)
+    expect(night.querySelector('img').getAttribute('src')).toMatch(/^\/img\/mn-dusk-\d+\.webp$/)
+    expect(night.querySelector('img').getAttribute('loading')).toBe('lazy')
+    const phone = [...night.querySelectorAll('source[media="(max-width: 900px)"]')]
+    expect(phone.map((source) => source.getAttribute('srcset').startsWith('/img/mn-dusk-m-'))).toEqual([true, true])
+  })
+
+  // What an entrance's first frame would write, kept out of the hero: an
+  // element faded out, collapsed, moved away, clipped or hidden.
+  it('starts with nothing hidden, faded, moved or clipped', () => {
+    const opening = hero()
+    const styles = [opening, ...opening.querySelectorAll('[style]')].map((element) => element.getAttribute('style') ?? '')
+
+    expect(styles.filter((style) => /opacity|transform|translate|scale|clip|visibility|(^|;)\s*(width|height):\s*0/.test(style))).toEqual([])
+    expect(opening.outerHTML).not.toMatch(/\bopacity-0\b|\binvisible\b/)
+    expect(opening.querySelectorAll('[hidden]')).toHaveLength(0)
+  })
 })
 
-// Spec M3 §2, §6.2 #1: the УПИ address, bound as every address is
-// (bindAddress: a number never starts a line).
-it('gives the address with its no-break spaces', () => {
-  const address = parse(prerender()).querySelector('#explorer .mnx__addr')
-
-  expect(address.textContent).toBe('УПИ V-1344, кв.\u00A033, ж.к. Връбница-1, гр. София')
-})
-
-// Review Focus 1: the page shows the snapshot's real numbers, dated, in its
-// prerendered HTML: the facts, and on each rail its floor's free count.
-it('mn.prerender: the facts and rails show the snapshot’s numbers', () => {
-  const doc = parse(prerender())
-  const [all, free] = doc.querySelectorAll('#explorer .mnx__fact')
-
-  expect(textOf(all)).toBe('144 апартамента в 2 блока')
-  expect(all.textContent).toContain('в\u00A02\u00A0блока')
-  expect(textOf(free)).toBe('16 свободни по данни към 01.12.2025')
-
-  const rails = [...doc.querySelectorAll('#explorer .fx__cnt')]
-  expect(rails).toHaveLength(18)
-  const b9 = rails.find((rail) => rail.getAttribute('data-k') === 'Б-9')
-  expect(b9.getAttribute('aria-label')).toBe('Блок Б, етаж 9: 3 свободни, 0 резервирани, 5 продадени, 0 блокирани. Enter отваря плана.')
-  expect(textOf(b9.querySelector('.n'))).toBe('3')
-  expect(rails.map((rail) => textOf(rail.querySelector('.n'))).join(' ')).not.toMatch(/—/)
-  expect(doc.querySelector('#explorer').textContent).not.toMatch(/Наличността не се зареди/)
-})
-
-// Spec M3 §6.3: the dark twin, with the lit render through the band of every
-// floor that has a free apartment, in both blocks, per the snapshot.
-it('lights exactly the nine floors with a free apartment', () => {
-  const doc = parse(prerender())
-  const lit = [...doc.querySelectorAll('#explorer [data-lit]')].map((floor) => floor.getAttribute('data-lit'))
-
-  expect(lit.sort()).toEqual(['А-2', 'А-9', 'Б-2', 'Б-3', 'Б-4', 'Б-5', 'Б-7', 'Б-8', 'Б-9'])
-  expect(doc.querySelector('#explorer .fx__lights').getAttribute('aria-hidden')).toBe('true')
-})
-
-// The facade at rest (spec M3 §6.3): the night render, its LCP picture
-// fetched first and at once, the building named, both blocks' floors, no
-// edge panel and no sheet (their chunk loads in the browser).
-it('prerenders the facade at rest, its night picture first to load', () => {
-  const doc = parse(prerender())
-  const facade = doc.querySelector('#explorer .fx')
-
-  expect(facade.classList.contains('fx--mn')).toBe(true)
-  expect(facade.getAttribute('data-block')).toBe('А')
-  expect(facade.querySelectorAll('.fx__floor')).toHaveLength(18)
-  const twin = facade.querySelector('picture.fx__pic img')
-  expect(twin.getAttribute('src')).toMatch(/^\/img\/mn-dusk-off-\d+\.webp$/)
-  expect(twin.getAttribute('loading')).toBe('eager')
-  expect(twin.getAttribute('fetchpriority')).toBe('high')
-  expect(facade.querySelector('.fx__stage').getAttribute('aria-label')).toBe('Фасада на Многофамилна жилищна сграда. Изберете етаж.')
-  expect(doc.querySelectorAll('.fxp, .sheet')).toHaveLength(0)
-  // The caption, with the date, and its desktop and touch words.
-  const caption = facade.querySelector('.fx__cap')
-  expect(textOf(caption)).toMatch(/^Светят етажите със свободни апартаменти, по данни към 01\.12\.2025\. Цифрите отстрани са свободните апартаменти на всеки етаж\./)
-  expect(caption.querySelector('.cap-desk')).not.toBeNull()
-  expect(caption.querySelector('.cap-phone')).not.toBeNull()
-})
-
-// The phone's renders (spec M3/M4 §10; the concept's mnogofamilna.js:413-414):
-// a phone shows one block's crop, and 1400 px of a render are enough there,
-// so a phone of any density is offered the 800 and 1400 px files alone, its
-// LCP image within the 60 kB mobile budget (the 1400 px twin is 55 kB, the
-// 1600 px 66 kB); a desktop keeps the whole ladder. The twin and every lit
-// floor alike.
-it('offers a phone the twin and the lit render at 800 and 1400 px alone', () => {
-  const doc = parse(prerender())
-  const pictures = [...doc.querySelectorAll('#explorer .fx__pic, #explorer .fx__lit picture')]
-  expect(pictures).toHaveLength(10)
-  for (const picture of pictures) {
-    const sources = [...picture.querySelectorAll('source')]
-    const phone = sources.filter((source) => source.getAttribute('media') === '(max-width: 900px)')
-    expect(phone.map((source) => source.getAttribute('type'))).toEqual(['image/avif', 'image/webp'])
-    for (const source of phone) {
-      expect(source.getAttribute('srcset').split(', ').map((candidate) => candidate.split(' ')[1])).toEqual(['800w', '1400w'])
-    }
-    const rest = sources.filter((source) => !source.hasAttribute('media'))
-    expect(rest.map((source) => source.getAttribute('srcset').split(', ').length)).toEqual([5, 5])
-  }
-})
-
-// Spec M3 §6.2: the opening is the explorer, then both blocks apartment by
-// apartment, the list, the building, the gallery, and the inquiry, whose
-// #zapitvane is inside #kontakti.
-it('runs #explorer, #blokove, #spisak, #sgradata, #galeriya and #kontakti, in that order', () => {
+// Client feedback 2026-12: the hero, then the floors, the list, the building,
+// the gallery, and the inquiry, whose #zapitvane is inside #kontakti.
+it('runs #top, #explorer, #spisak, #sgradata, #galeriya and #kontakti, in that order', () => {
   const doc = parse(prerender())
 
   expect([...doc.querySelectorAll('main section[id]')].map(({ id }) => id))
-    .toEqual(['explorer', 'blokove', 'spisak', 'sgradata', 'galeriya', 'kontakti'])
+    .toEqual(['top', 'explorer', 'spisak', 'sgradata', 'galeriya', 'kontakti'])
   expect(doc.querySelector('#kontakti #zapitvane')).not.toBeNull()
 })
 
-// Spec M3 §6.2 #2: „Два блока, по 72 апартамента“, production's „Изберете
-// блок за преглед“ in the lead; each block's 72 apartments as squares,
-// floors 10 down to 2, „А-101“ the bottom row's first; its counts by status
-// and its room types, dated, from the snapshot; and „Преглед на блока“ to
-// its page.
-describe('#blokove', () => {
-  const blocks = () => parse(prerender()).querySelector('#blokove')
-  const grid = (section, letter) => [...section.querySelectorAll('[role="group"]')]
-    .find((group) => group.getAttribute('aria-label') === `Апартаментите на блок\u00A0${letter}`)
+// Client feedback 2026-12, §5.1, §5.9: one picture asks for priority, the
+// hero's, and no part of the page stays dark in the light theme.
+it('gives one picture priority, and darkens no part of the page', () => {
+  const doc = parse(prerender())
 
-  it('heads both blocks, its lead production’s „Изберете блок за преглед“', () => {
-    const section = blocks()
+  expect([...doc.querySelectorAll('main [fetchpriority="high"]')].map((img) => img.getAttribute('src').replace(/-\d+\.webp$/, ''))).toEqual(['/img/mn-day'])
+  expect(doc.querySelectorAll('main .dark')).toHaveLength(0)
+})
 
-    expect(textOf(section.querySelector('h2'))).toBe('Два блока, по 72 апартамента')
-    expect(textOf(section.querySelector('h2 em'))).toBe('72')
-    expect(textOf(section.querySelector('.hinge .lead'))).toBe('Изберете блок за преглед. Всеки квадрат е апартамент: етажите отгоре надолу, номерата от 01 до 08. Кликнете квадрат, за да отворите апартамента.')
-    expect(section.querySelector('.hinge .lead').textContent).toContain('отворите\u00A0апартамента.')
-    expect([...section.querySelectorAll('h3')].map(textOf)).toEqual(['Блок А', 'Блок Б'])
-    expect([...section.querySelectorAll('.blk__sub')].map((sub) => sub.textContent)).toEqual(Array(2).fill('72\u00A0апартамента · 9\u00A0етажа · 8\u00A0на етаж'))
+// Client feedback 2026-12, §5.3: „Изберете *етаж*“, as Golden Residence's
+// page has it (src/explorer/FloorPicker.test.jsx), on Многофамилна's floors.
+// Its numbers are the snapshot's, so they are in the HTML, with their date.
+describe('#explorer', () => {
+  const explorer = () => parse(prerender()).querySelector('section#explorer.explorer')
+
+  it('heads the floors „Изберете етаж“, with the help line and the legend', () => {
+    const section = explorer()
+
+    expect(textOf(section.querySelector('h2'))).toBe('Изберете етаж')
+    expect(textOf(section.querySelector('h2 em'))).toBe('етаж')
+    expect(textOf(section.querySelector('.lead'))).toBe('Изберете блок, после етаж: ще видите плана на етажа с всеки апартамент и площите на стаите. Наличността е от таблиците на КСМ Строй.')
+    expect([...section.querySelectorAll('.explorer__head .legend li')].map(textOf)).toEqual(['Свободен', 'Резервиран', 'Продаден', 'Блокиран'])
   })
 
-  it('draws each block’s 72 apartments as squares, 8 a floor, floors 10 down to 2', () => {
-    const section = blocks()
+  it('offers both blocks with their free apartments, and block А’s room types, dated', () => {
+    const section = explorer()
 
-    for (const letter of ['А', 'Б']) {
-      const squares = [...grid(section, letter).querySelectorAll('button')]
-      expect(squares, letter).toHaveLength(72)
-      expect(squares[0].getAttribute('aria-label')).toBe(`${letter}-901, Продаден`)
-      expect(squares.at(-8).getAttribute('aria-label')).toMatch(new RegExp(`^${letter}-101, `))
-      // One tab stop a grid (ruling T8a).
-      expect(squares.filter((square) => square.getAttribute('tabindex') === '0')).toHaveLength(1)
-    }
-    expect(grid(section, 'А').querySelector('[aria-label="А-802, Свободен"]').getAttribute('class')).toBe('s-free')
-    expect([...section.querySelectorAll('.blk__fl')].map((floors) => [...floors.children].map(textOf).join(' '))).toEqual(Array(2).fill('10 9 8 7 6 5 4 3 2'))
+    expect([...section.querySelectorAll('.fp__tab')].map((tab) => [textOf(tab), tab.getAttribute('aria-pressed')])).toEqual([
+      ['Блок А 4 свободни', 'true'],
+      ['Блок Б 12 свободни', 'false'],
+    ])
+    expect(textOf(section.querySelector('.fp__types'))).toBe('36 двустайни · 36 тристайни · по данни към 01.12.2025')
+    expect(section.textContent).not.toMatch(/—|Наличността не се зареди/)
   })
 
-  it('counts each block’s apartments by status, and its room types, as of the snapshot’s date', () => {
-    const section = blocks()
-    const counts = (id) => [...section.querySelectorAll(`#${id} .blk__stats .legend > li`)].map(textOf)
+  // The list is a section of its own here, so no switch between two views:
+  // one link to it.
+  it('has a way to every apartment, and no switch between views', () => {
+    const section = explorer()
+    const ways = [...section.querySelectorAll('a')].filter((link) => textOf(link) === 'Всички апартаменти')
 
-    expect(counts('blk-a')).toEqual(['4 свободни', '4 резервирани', '64 продадени', '0 блокирани'])
-    expect(counts('blk-b')).toEqual(['12 свободни', '2 резервирани', '58 продадени', '0 блокирани'])
-    for (const id of ['blk-a', 'blk-b']) {
-      expect(textOf(section.querySelector(`#${id} .blk__types`)), id).toBe('36 двустайни · 36 тристайни · по данни към 01.12.2025')
-    }
-    expect(section.textContent).not.toMatch(/—/)
+    expect(ways.map((link) => link.getAttribute('href'))).toEqual(['#spisak'])
+    expect(section.querySelectorAll('[role="tab"], [role="tabpanel"]')).toHaveLength(0)
   })
 
-  it('takes „Преглед на блока“ to each block’s page', () => {
-    const links = [...blocks().querySelectorAll('a')].filter((link) => textOf(link) === 'Преглед на блока')
+  it('lists block А’s floors from 10 down to 2, the attic named, each a link to its floor', () => {
+    const rows = [...explorer().querySelectorAll('.flr')]
 
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/projects/mnogofamilna-sgrada/block-a', '/projects/mnogofamilna-sgrada/block-b'])
-    expect(links.map((link) => link.closest('.blk').id)).toEqual(['blk-a', 'blk-b'])
+    expect(rows.map((row) => textOf(row.querySelector('.flr__n')))).toEqual(['Етаж 10 тавански', ...[9, 8, 7, 6, 5, 4, 3, 2].map((floor) => `Етаж ${floor}`)])
+    expect(rows.map((row) => row.getAttribute('href'))).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 2].map((floor) => `/projects/mnogofamilna-sgrada/block-a?floor=${floor}`))
+    expect(rows.at(-1).getAttribute('aria-label')).toMatch(/^Блок А, етаж 2, 8 апартамента: \d+ свобод/)
+  })
+
+  // The day front, below the hero: lazy, so it never takes the hero's
+  // place in the queue. No lit floor, no squares, no rails.
+  it('draws the building by day beside them, its floors numbered, with no lights, squares or rails', () => {
+    const section = explorer()
+    const facade = section.querySelector('.fx')
+
+    expect([...facade.classList]).toEqual(expect.arrayContaining(['fx--picker', 'fx--mn']))
+    expect(facade.getAttribute('data-block')).toBe('А')
+    const img = facade.querySelector('picture.fx__pic img')
+    expect(img.getAttribute('src')).toMatch(/^\/img\/mn-front-\d+\.webp$/)
+    expect([img.getAttribute('loading'), img.getAttribute('fetchpriority')]).toEqual(['lazy', null])
+    expect([...facade.querySelectorAll('.fx__no')].map(textOf)).toEqual(['10', '9', '8', '7', '6', '5', '4', '3', '2'])
+    expect(facade.querySelectorAll('.fx__floor')).toHaveLength(9)
+    expect(section.querySelectorAll('[data-lit], .fx__lights, .fx__cnt, .blk__grid, .fxp, .sheet')).toHaveLength(0)
   })
 })
 
-// Spec M3 §6.2 #4: the building, a split: the street perspective, graded to
-// the night palette, and the brochure's line, production's description cut
+// Spec M3 §6.2 #4: the building, a split: the street perspective, as it was
+// rendered, by day (client feedback 2026-12), and the brochure's line, production's description cut
 // of its floors, the УПИ address and the facts, from the snapshot.
 it('#sgradata: „С магазини и подземни гаражи“, production’s description and address, and the facts', () => {
   const doc = parse(prerender())
@@ -233,8 +223,7 @@ it('#sgradata: „С магазини и подземни гаражи“, produ
   expect(photo.getAttribute('src')).toMatch(/^\/img\/mn-persp-\d+\.webp$/)
   expect(photo.getAttribute('alt')).toBe('Многофамилната сграда откъм улицата, визуализация')
   expect(photo.getAttribute('loading')).toBe('lazy')
-  // The night grade, the perspective's own sky cut (mn.css), on the picture.
-  expect([...building.querySelector('.mns__media picture').classList]).toEqual(expect.arrayContaining(['mn-night', 'mn-night--persp']))
+  expect(building.querySelector('.mns__media picture').className).not.toMatch(/night/)
 })
 
 // Spec M3 §6.2 #5: „Галерия със *снимки*“, three spreads: Блок А with Блок
@@ -268,24 +257,19 @@ it('#galeriya: three spreads, the third the two drawings whole, under production
   expect(layers(2).map((layer) => textOf(layer.querySelector('.gal__title')))).toEqual(['Архитектурен план на етажа', 'Блок А и Б – надземни и подземни гаражи'])
   expect(layers(2)[1].querySelector('.gal__title').textContent).toBe('Блок\u00A0А\u00A0и\u00A0Б\u00A0– надземни и\u00A0подземни гаражи')
 
-  // The photos take the night grade, each its own sky cut (mn.css), the
-  // mask that matches its file; the drawings keep their colours.
-  for (const layer of [...layers(0), ...layers(1)]) {
-    const img = layer.querySelector('img')
-    const photo = source(layer).replace(/^\/img\/mn-/, '')
-    expect(img.classList.contains('mn-night'), source(layer)).toBe(true)
-    expect(img.classList.contains(`mn-night--${photo}`), source(layer)).toBe(true)
-    expect([...img.classList].filter((name) => name.startsWith('mn-night--')), source(layer)).toHaveLength(1)
-  }
-  for (const layer of layers(2)) expect(layer.querySelector('img').className, source(layer)).toBe('')
+  // The photos are shown by day, as rendered, the blocks framed on their
+  // towers and the perspective on its nearer pair (mn.css); the drawings
+  // whole, with no framing.
+  const framing = (spread) => layers(spread).map((layer) => layer.querySelector('img').className)
+  expect([framing(0), framing(1), framing(2)]).toEqual([['mn-gal--block', 'mn-gal--block'], ['', 'mn-gal--persp'], ['', '']])
 })
 
 // The sections under the opening are the final state too: nothing in them
 // starts hidden, faded, moved or clipped (their reveals are motion's, from
 // the markup, mn.motion.test.jsx).
-it('starts nothing in #blokove, #sgradata or #galeriya hidden, faded, moved or clipped', () => {
+it('starts nothing in #explorer, #sgradata or #galeriya hidden, faded, moved or clipped', () => {
   const doc = parse(prerender())
-  for (const id of ['blokove', 'sgradata', 'galeriya']) {
+  for (const id of ['explorer', 'sgradata', 'galeriya']) {
     const section = doc.getElementById(id)
     const styles = [section, ...section.querySelectorAll('[style]')].map((element) => element.getAttribute('style') ?? '')
     expect(styles.filter((style) => /opacity|transform|translate|scale|clip|visibility|(^|;)\s*(width|height):\s*0/.test(style)), id).toEqual([])
@@ -314,22 +298,11 @@ it('presets the inquiry’s subject to Многофамилна', () => {
   expect([...select.options].map((option) => option.value)).toEqual(['mnogofamilna', 'golden-residence', 'build', 'other'])
 })
 
-// What an entrance's first frame would write, kept out of the opening: an
-// element faded out, collapsed, moved away, clipped or hidden.
-it('starts nothing in #explorer hidden, faded, moved or clipped', () => {
-  const opening = parse(prerender()).querySelector('#explorer')
-  const styles = [opening, ...opening.querySelectorAll('[style]')].map((element) => element.getAttribute('style') ?? '')
-
-  expect(styles.filter((style) => /opacity|transform|translate|scale|clip|visibility|(^|;)\s*(width|height):\s*0/.test(style))).toEqual([])
-  expect(opening.outerHTML).not.toMatch(/\bopacity-0\b|\binvisible\b/)
-  expect(opening.querySelectorAll('[hidden]')).toHaveLength(0)
-})
-
 // Ruling C5.4 (C4.10's pattern), spec M3 §6.1: only what the page uses at
 // load, with the document it is first loaded as: the availability API, which
 // its store reads, and both display faces, which its title sets (the root
-// adds the text face every page has). No picture: the facade's pictures are
-// in the HTML, its night render fetched first.
+// adds the text face every page has). No picture: the hero's is in the HTML,
+// fetched first.
 it('preloads only what the page uses at load', () => {
   const doc = parse(prerender())
   const preloads = [...doc.querySelectorAll('link[rel="preload"]')].map((link) => ({
