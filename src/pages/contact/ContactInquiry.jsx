@@ -378,7 +378,7 @@ export default function ContactInquiry() {
             {fields(
               null,
               <Fold open={view.subject === 'build'} animate={view.animate}>
-                <div className="form__row">
+                <div className="form__row ask__kinds">
                   <div className="field">
                     <label htmlFor="f-type">Тип проект</label>
                     <select id="f-type" name="projectType" value={kind} onChange={(event) => setKind(event.target.value)}>

@@ -154,6 +154,17 @@ describe('deep links', () => {
     await waitFor(() => expect(document.activeElement).toBe(row('Б-5')), { timeout: 15000 })
   }, 30000)
 
+  // The address asks for a list these pages have not, and the picker stays on
+  // its page's block: no row of the other block's is there for the focus, so
+  // it goes to the tab of the block on show.
+  it('gives the focus to the block’s tab as an apartment of the other block closes over ?view=list', async () => {
+    renderSiteAt(`${pathOf('block-a')}?view=list&unit=${encodeURIComponent('Б-101')}`)
+    await close(await stageOf('Б-101'))
+
+    const tab = within(tabs()).getByRole('button', { name: named('Блок А 4 свободни') })
+    await waitFor(() => expect(document.activeElement).toBe(tab), { timeout: 15000 })
+  }, 30000)
+
   // Client feedback 2026-12, §5.11 #2: these pages have no list view, so its
   // address shows their floors.
   it('?view=list shows the floor picker, and no list', async () => {

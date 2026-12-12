@@ -4,7 +4,7 @@ import RollingNumber from '../../components/ui/RollingNumber'
 import { STATUS_ORDER, statusLook, statusWord } from '../../components/ui/status'
 import ThemePicture from '../../components/ui/ThemePicture'
 import { GR_FACTS } from '../../config/facts'
-import { grCounts } from '../../data/availability/select'
+import { grBuiltIn, grCounts } from '../../data/availability/select'
 import { useAvailability } from '../../data/availability/useAvailability'
 import buildings from '../../data/images/buildings.json'
 import grDay from '../../data/images/gr-day.json'
@@ -13,7 +13,8 @@ import grImages from '../../data/images/golden-residence.json'
 // The Golden Residence hero, #top (client feedback, 2026-12): the building,
 // under a wash of the ground at the left, where the text stands: the address,
 // the page's one H1, „Golden Residence“, on two lines, and two counts, the
-// 192 apartments in 2 blocks and the free ones now. Under them the status
+// 192 apartments in 2 blocks and the free ones, „в момента“ where the sheets
+// are read, not where the site's built-in rows stand in. Under them the status
 // bar, with its words, and the two actions: the free apartments, in the
 // explorer, and the inquiry on this page. On a phone the text is under the
 // picture.
@@ -50,7 +51,8 @@ function Word({ children }) {
 }
 
 export default function GrHero() {
-  const counts = grCounts(useAvailability())
+  const availability = useAvailability()
+  const counts = grCounts(availability)
   const free = counts?.available ?? null
   const statuses = counts ? STATUS_ORDER.filter((status) => counts[status] > 0) : []
 
@@ -78,7 +80,10 @@ export default function GrHero() {
           </p>
           <p className="fact fact--free">
             <RollingNumber value={free} className="num" />{' '}
-            <span>{statusWord('available', free)} в&nbsp;момента</span>
+            <span>
+              {statusWord('available', free)}
+              {grBuiltIn(availability) ? null : <> в&nbsp;момента</>}
+            </span>
           </p>
         </div>
         <div className="grhero__mix">

@@ -59,6 +59,11 @@ export function grCounts(snapshot) {
   return summarize(apartmentUnits(snapshot.data))
 }
 
+// Whether grCounts() counts rows built into the site, for a block whose sheet
+// did not load (store.js): numbers that are not of this moment.
+export const grBuiltIn = (snapshot) =>
+  PROJECT_BLOCKS['golden-residence'].some(({ id }) => snapshot?.origin?.['golden-residence']?.[id] === 'built-in')
+
 /** The free ones of them, or null. */
 export const grFree = (snapshot) => grCounts(snapshot)?.available ?? null
 

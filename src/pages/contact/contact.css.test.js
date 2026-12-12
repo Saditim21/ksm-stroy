@@ -181,6 +181,27 @@ it('keeps room for the picture and every subject on a short screen', () => {
   expect(declaredFor('.ask__media').height).toMatch(/^max\(var\(--screen-h\), \d+px\)$/)
 })
 
+// The construction group's two selects stand side by side only where each
+// shows its longest option whole in the form's 17 px: 294.5 px for „Архитектурно
+// проектиране“ with its box, 235.2 for „500 000 – 1 000 000 лв.“ (measured in
+// Chrome), of the 538 the form gives them from 1340 px up. Under that, one
+// stands over the other.
+it('gives each of its selects room for its longest option', () => {
+  const columns = declaredFor('.ask .ask__kinds')['grid-template-columns']
+  expect(outweighs('.ask .ask__kinds', '.form__row')).toBe(true)
+  const [kind, budget] = columns.match(/([\d.]+)fr/g).map(Number.parseFloat)
+  expect(538 * kind / (kind + budget)).toBeGreaterThanOrEqual(294.5)
+  expect(538 * budget / (kind + budget)).toBeGreaterThanOrEqual(235.2)
+  expect(declaredFor('.ask .ask__kinds', ['@media (max-width: 1339px)'])['grid-template-columns']).toBe('1fr')
+})
+
+// The phones break at their spaces where a reader's own letter spacing (WCAG
+// 1.4.12) leaves no room for them on one line; nothing else widens the page.
+it('lets the phone numbers break on a phone', () => {
+  expect(declaredFor('.reach__tel')['white-space']).toBe('nowrap')
+  expect(declaredFor('.reach__tel', [PHONE])['white-space']).toBe('normal')
+})
+
 // The construction group's two selects, Тип проект and Бюджет: under 360 px
 // their text takes 16 px, still no zoom on iOS, so that the longest kind,
 // „Архитектурно проектиране“, 241.6 px in the form's 17 px, shows whole in

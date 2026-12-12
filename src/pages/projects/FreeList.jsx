@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import useReveals from '../../motion/useReveals'
 import { formatArea } from '../../utils/format'
@@ -8,7 +8,8 @@ import { BANDS, countFree, freeUnits, TYPES } from './freeUnits'
 // „Свободни апартаменти“, #svobodni (polish spec §3): the free apartments of
 // both buildings, filtered by building, rooms and floor. Each choice is a
 // toggle with the count it would show, „—“ while a building it counts has no
-// data yet; the list shows ten, then „Покажете още N“; a row is a link to
+// data yet; the list shows ten, then „Покажете още N“, which goes as the rest
+// come in and hands the focus on to the first of them; a row is a link to
 // the apartment on its building's page: its number, its building, its type
 // as the explorer's list names it (typeName: „Двустаен“), its area, its
 // floor and its exposure (two lines on a phone). A pointer or the focus on a
@@ -70,11 +71,22 @@ export default function FreeList({ buildings, filter, onFilter }) {
   const ref = useRef(null)
   useReveals(ref)
   const [all, setAll] = useState(false)
+  const rows = useRef(null)
+  const handOn = useRef(false)
+  useLayoutEffect(() => {
+    if (!handOn.current) return
+    handOn.current = false
+    rows.current?.children[SHOWN]?.focus({ preventScroll: true })
+  })
   const ready = buildings.every(({ model }) => model)
   const counted = buildings.map(({ building, model }) => ({ key: building.key, project: building.project, model }))
   const list = ready ? freeUnits(counted, filter) : []
   const total = countFree(counted, {}, 'building', null)
   const shown = all ? list : list.slice(0, SHOWN)
+  const showAll = (event) => {
+    handOn.current = event.currentTarget === document.activeElement
+    setAll(true)
+  }
   const change = (next) => {
     setAll(false)
     onFilter(next)
@@ -105,7 +117,7 @@ export default function FreeList({ buildings, filter, onFilter }) {
         {!ready ? null : list.length === 0 ? (
           <p className="fl__empty">Няма свободни апартаменти с&nbsp;тези условия. Махнете едно от тях или ни попитайте за следващите&nbsp;етапи.</p>
         ) : (
-          <div className="fl__rows">
+          <div ref={rows} className="fl__rows">
             {shown.map((entry) => (
               <Row key={`${entry.building}-${entry.label}`} entry={entry} buildings={buildings} />
             ))}
@@ -113,7 +125,7 @@ export default function FreeList({ buildings, filter, onFilter }) {
         )}
         {ready && list.length > shown.length ? (
           <div className="fl__more">
-            <button type="button" className="btn" onClick={() => setAll(true)}>
+            <button type="button" className="btn" onClick={showAll}>
               Покажете още {list.length - shown.length}
             </button>
           </div>

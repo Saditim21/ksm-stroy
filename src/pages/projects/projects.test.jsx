@@ -209,6 +209,10 @@ describe('#svobodni, the free apartments', () => {
     expect(rowsOf(list())).toHaveLength(10)
     await userEvent.click(within(list()).getByRole('button', { name: 'Покажете още 133' }))
     expect(rowsOf(list())).toHaveLength(143)
+    // The button goes as the rest come in: the focus it had goes on to the
+    // first of them, as the explorer's list does (UnitList.jsx).
+    expect(within(list()).queryByRole('button', { name: /^Покажете още/ })).toBeNull()
+    expect(document.activeElement).toBe(rowsOf(list())[10])
   }, 30000)
 
   // As the explorer's list names them (src/utils/roomTypes.js: typeName):

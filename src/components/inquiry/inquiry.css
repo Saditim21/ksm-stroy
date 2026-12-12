@@ -88,11 +88,17 @@
   line-height: 1.5;
   resize: vertical;
 }
-/* The select draws its own chevron, in brass, inside its box. */
+/* The select draws its own chevron inside its box, in the theme's brass,
+   which a data: address has to name. A label too long would end in an
+   ellipsis rather than mid-word. */
 .field select {
-  padding-right: 44px;
+  padding-right: 36px;
   appearance: none;
-  background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23B8954A'/%3E%3C/svg%3E") no-repeat right 16px center;
+  background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238E6D2C' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;
+  text-overflow: ellipsis;
+}
+:root[data-theme="dark"] .field select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23B8954A' stroke-width='1.5'/%3E%3C/svg%3E");
 }
 .field select option {
   background: var(--umber);
@@ -214,14 +220,6 @@
     border-top: 1px solid var(--brass);
   }
   .form__row { grid-template-columns: 1fr; }
-  /* The select gives its label more room, the chevron nearer its box's edge,
-     and a label too long would end in an ellipsis rather than mid-word. Its
-     text stays 17 px, over the 16 px under which iOS zooms in on a field. */
-  .field select {
-    padding-right: 36px;
-    background-position: right 12px center;
-    text-overflow: ellipsis;
-  }
   /* „Изпратете запитване“ across the form, 56 px tall. */
   .form [type='submit'] {
     width: 100%;

@@ -10,8 +10,8 @@ import { OPTION_PROJECT, removePick, resetInquiry, useInquiryState } from './inq
 // (src/pages/contact/ContactInquiry.jsx), across its section with its
 // subjects as a radio group of its own, its construction group (`extra`) and
 // the message's hint (`hint`), whose `details` go with the lead
-// (src/services/inquiry.js). The fields are in the concept's style,
-// underlined in hair-ctl (inquiry.css).
+// (src/services/inquiry.js). The fields are boxes in ink, their labels over
+// them (inquiry.css).
 //
 // Name, phone and email are required, the message is not, and the consent is
 // checked before anything is sent: the browser's own checks are off

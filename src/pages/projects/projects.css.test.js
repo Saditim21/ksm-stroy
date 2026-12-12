@@ -34,7 +34,7 @@ describe('#top, the two buildings', () => {
       'container-type': 'inline-size',
       'grid-template-columns': 'minmax(0, 1fr) minmax(0, 1fr)',
       'grid-template-rows': 'auto minmax(180px, 1fr) repeat(5, auto)',
-      'min-height': 'calc(max(620px, var(--screen-h)) - var(--header-h))',
+      'min-height': 'min(calc(max(620px, var(--screen-h)) - var(--header-h)), max(800px, 82vw))',
     })
     expect(declaredFor('.gw__title')).toMatchObject({ 'grid-column': '1 / -1', background: 'var(--sky)', 'text-align': 'center' })
     // Each half's picture and each line of its words in the opening's rows,
@@ -110,6 +110,18 @@ describe('#top, the two buildings', () => {
         }
       }
     }
+  })
+
+  // A window much taller than wide (a tablet held upright) would leave a
+  // screen of empty sky over the two buildings: there the opening is as tall
+  // as its pictures and words want. Any window wider than tall, down to 5:4,
+  // still gets its whole screen.
+  it('is no taller than its width asks for in an upright window', () => {
+    const [, least, share] = declaredFor('.gw')['min-height'].match(/max\((\d+)px, (\d+)vw\)\)$/).map(Number)
+    const cap = (width) => Math.max(least, (share / 100) * width)
+    for (const [width, height] of [[1024, 768], [1280, 1024], [1366, 768], [1440, 900], [1920, 1200], [2560, 1600]]) expect(cap(width), `${width} x ${height}`).toBeGreaterThanOrEqual(height - 76)
+    expect(cap(1024)).toBeLessThan(0.65 * 1366)
+    expect(cap(912)).toBeLessThan(0.65 * 1368)
   })
 
   // Requirement 6: from 620 px of window the opening is one screen, its
@@ -232,6 +244,17 @@ describe('#etazhi, floor by floor', () => {
     // The block's name stays for a screen reader, out of sight: its tab says
     // it on the screen.
     expect(declaredFor('.ff__bt', [NARROW])).toMatchObject({ position: 'absolute', width: '1px', height: '1px', overflow: 'hidden' })
+  })
+
+  // The tabs are a script's: with JavaScript off they could not turn to block
+  // Б, so it is shown under block А, each under its name, and they go.
+  it('shows both blocks, one under the other, where JavaScript is off', () => {
+    const OFF = `${NARROW} and (scripting: none)`
+    expect(declaredFor('.ff__btabs', [OFF]).display).toBe('none')
+    expect(declaredFor('.ff__blk[data-shown="false"]', [OFF]).display).toBe('block')
+    expect(declaredFor('.ff__bt', [OFF])).toMatchObject({ position: 'static', width: 'auto', height: 'auto', overflow: 'visible' })
+    const order = (selector, at) => rules.findIndex((rule) => rule.selectors.includes(selector) && rule.atRules[0] === at)
+    for (const selector of ['.ff__blk[data-shown="false"]', '.ff__bt']) expect(order(selector, OFF), selector).toBeGreaterThan(order(selector, NARROW))
   })
 
   it('draws the block tabs as the floor picker draws its own', () => {

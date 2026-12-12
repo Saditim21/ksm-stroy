@@ -23,7 +23,8 @@ import UnitPanel from './UnitPanel'
 //     stage, whatever opened it.
 //   - The unit panel's goes to the element that opened it, else into the
 //     stage under it, else (a panel the address opened alone, ruling C8.1) to
-//     its unit's floor, as the stage's.
+//     its unit's floor, as the stage's, or, where the picker shows the other
+//     block, to its block's tab.
 //   - While the list is on show, the picker's panel is hidden
 //     (ExplorerSection.jsx): the unit's row in the list takes the focus
 //     then, else (a stage's floor, or a row the filters leave out) the
@@ -69,7 +70,9 @@ const floorRowOf = ({ block, floor }) => document.querySelector(`#explorer .flr[
 // A unit's row in the list (UnitList.jsx), in the explorer's own panel or in
 // a section of its own (#spisak): the row whose first cell reads its label.
 const rowOf = (label) => [...document.querySelectorAll('#explorer .lv tr.row, #spisak .lv tr.row')].find((row) => row.querySelector('.uid')?.textContent === label)
-const selectedTab = () => document.querySelector('#explorer [role="tab"][aria-selected="true"]')
+// The tab on show: the explorer's, or, on a page with no list, the floor
+// picker's.
+const selectedTab = () => document.querySelector('#explorer [role="tab"][aria-selected="true"], #explorer .fp__tab[aria-pressed="true"]')
 
 // Brings a row into view: a row of the list first in its table, which
 // scrolls in a box of its own under a sticky head (explorer.css), the row

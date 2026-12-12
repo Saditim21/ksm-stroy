@@ -48,7 +48,8 @@ describe('the hero (spec §6.14)', () => {
     expect(within(hero).getByText('ул. Ген. Климент Бояджиев, жк Левски Г, София')).toBeInTheDocument()
     const [all, free] = hero.querySelectorAll('.fact')
     expect(text(all)).toBe('192 апартамента в 2 блока')
-    await waitFor(() => expect(text(free)).toMatch(/^\d+ свободни в момента$/))
+    // Offline, its rows are the built-in ones: no „в момента“.
+    await waitFor(() => expect(text(free)).toMatch(/^\d+ свободни$/))
     // The status bar's words, the same free count first.
     expect(text(hero.querySelector('.grhero__words'))).toMatch(new RegExp(`^${parseInt(text(free), 10)} свободни \\d+ `))
   })

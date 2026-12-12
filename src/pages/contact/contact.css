@@ -318,6 +318,13 @@
 }
 .ask__fields > * { max-width: 560px; }
 .ask .form__ok { max-width: 30em; }
+/* The construction group's two selects, each with room for its longest option
+   („Архитектурно проектиране“ wants a quarter more than „500 000 –
+   1 000 000 лв.“); where the form is too narrow for both, one over the other. */
+.ask .ask__kinds { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+@media (max-width: 1339px) {
+  .ask .ask__kinds { grid-template-columns: 1fr; }
+}
 /* The construction group, which folds open and closed (ContactInquiry.jsx's
    Fold): a one-row grid whose row grows from nothing. */
 .fold {
@@ -435,7 +442,11 @@
     padding: 36px var(--gut) 48px;
     border-top: 1px solid var(--brass);
   }
-  .reach__tel { font-size: clamp(32px, 9.2vw, 44px); }
+  /* On one line, but with a reader's own letter spacing (WCAG 1.4.12). */
+  .reach__tel {
+    font-size: clamp(32px, 9.2vw, 44px);
+    white-space: normal;
+  }
   .reach__hours { gap: 2px 22px; }
   .reach__hours dt { font-size: 14px; }
   .reach__mail { font-size: clamp(26px, 7.6vw, 34px); }

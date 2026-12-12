@@ -96,14 +96,6 @@
     .btn { white-space: normal; text-align: center; line-height: 1.25; padding-block: 8px; }
   }
 
-  /* ---------- grounds (spec §11) ---------- */
-  /* A light ground inside the dark site: a light plate. Its text is onyx, its
-     native controls light, and its focus rings onyx (src/index.css). */
-  .on-light {
-    color: var(--onyx);
-    color-scheme: light;
-  }
-
   /* ---------- the seam (spec §4) ---------- */
   /* 1 px of brass down the middle of its section (<Seam>): the halves are
      two equal columns, so it is the page's centre. With data-draw it draws

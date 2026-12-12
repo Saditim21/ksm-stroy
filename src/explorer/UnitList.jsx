@@ -27,9 +27,11 @@ import { findUnit } from './model'
 //   feedback 2026-12, Task B5: in a box of their own, five showed, and it
 //   looked as if there were no more). The first 12 show, then „Покажете
 //   още 24“ (fewer when fewer are left) adds the next ones and keeps the
-//   focus, or, with the last ones in, gives it to the first of them. A
-//   filter or another order starts at 12 again. Every row is in the markup,
-//   those not yet on show marked (data-later), which only a phone reads;
+//   focus, or, with the last ones in, gives it to the first of them; a
+//   screen reader is told how many are on show, for they come in over the
+//   button. A filter or another order starts at 12 again. Every row is in
+//   the markup, those not yet on show marked (data-later), which only a
+//   phone reads;
 //   the button shows on a phone alone. The row of the unit open in its
 //   panel (`unitId`, the address's ?unit as written) is on show, for the
 //   focus to come back to as the panel closes (ExplorerDialogs.jsx), and
@@ -117,6 +119,8 @@ export default function UnitList({ project, model, block = ALL, unitId = null, o
   const [filters, setFilters] = useState(() => ({ ...NO_FILTERS, block }))
   const [sort, setSort] = useState({ key: 'id', dir: 'asc' })
   const [limit, setLimit] = useState(FIRST)
+  // Whether the visitor has asked for more since the list last changed.
+  const [more, setMore] = useState(false)
   const rows = useMemo(() => (model ? sortUnitsBy(filterUnits(model.units, filters), sort) : []), [model, filters, sort])
   const free = model ? rows.filter((unit) => unit.status === 'available').length : null
 
@@ -138,18 +142,23 @@ export default function UnitList({ project, model, block = ALL, unitId = null, o
   const showMore = (event) => {
     if (left <= MORE && event.currentTarget === document.activeElement) focusAt.current = limit
     setLimit(limit + MORE)
+    setMore(true)
     onChange()
+  }
+  const startAgain = () => {
+    setLimit(FIRST)
+    setMore(false)
   }
 
   const filter = (name) => (value) => {
     setFilters((current) => ({ ...current, [name]: value }))
-    setLimit(FIRST)
+    startAgain()
     // The pill already pressed changes nothing.
     if (value !== filters[name]) onChange()
   }
   const sortBy = (key) => {
     setSort((current) => ({ key, dir: current.key === key && current.dir === 'asc' ? 'desc' : 'asc' }))
-    setLimit(FIRST)
+    startAgain()
     onChange()
   }
   const rowKeys = (unit) => (event) => {
@@ -215,6 +224,9 @@ export default function UnitList({ project, model, block = ALL, unitId = null, o
           </tbody>
         </table>
       </div>
+      <output className="sr-only" aria-live="polite">
+        {more ? `Показани са ${Math.min(limit, rows.length)} от ${rows.length}.` : null}
+      </output>
       {left > 0 ? (
         <div className="lv__more">
           <button type="button" className="btn" onClick={showMore}>

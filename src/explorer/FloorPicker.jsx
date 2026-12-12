@@ -12,7 +12,8 @@ import useExplorer from './useExplorer'
 // - It follows the dialogs: while a floor is open, or an apartment with no
 //   floor under it, the picker turns to its block, so its row is there to
 //   take the focus as the dialog closes (ExplorerDialogs.jsx). An apartment
-//   opened from the list leaves it as it is.
+//   opened from the list in the picker's own place (?view=list) leaves it as
+//   it is; one from a list of its own section (MnList.jsx) turns it.
 // - On a block's page (`routeBlock`, its letter) the other block is a link to
 //   its own page (FloorPickerView.jsx). `initialBlock` is where any other
 //   page starts.

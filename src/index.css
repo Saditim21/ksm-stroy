@@ -170,9 +170,8 @@
     background: rgba(184, 149, 74, .35);
   }
 
-  /* The focus ring (spec §11): 2 px, 3 px off the element, in the text colour
-     of the ground it sits on. The site is dark, so it is ivory; inside
-     .on-light, a light plate (src/styles/diptych.css), it is onyx. Never
+  /* The focus ring (spec §11): 2 px, 3 px off the element, in the page's
+     text colour, ivory, which each theme sets against its own ground. Never
      currentColor: a filled button's label is the ground's own colour, and its
      ring would vanish into it. Under forced colours the ring is the system's
      Highlight. */
@@ -181,21 +180,37 @@
     outline-offset: 3px;
   }
 
-  .on-light :focus-visible {
-    outline-color: var(--onyx);
-  }
-
   @media (forced-colors: active) {
-    :focus-visible,
-    .on-light :focus-visible {
+    :focus-visible {
       outline-color: Highlight;
     }
   }
 
+  /* What is chosen (a tab, a pill, a floor) has a ground of its own, which
+     forced colours take away: the system's Highlight marks it there, its
+     words on it, and its ring within it. */
+  @media (forced-colors: active) {
+    [aria-pressed="true"],
+    [aria-selected="true"] {
+      forced-color-adjust: none;
+      background: Highlight !important;
+      color: HighlightText !important;
+    }
+    [aria-pressed="true"] *,
+    [aria-selected="true"] * {
+      color: inherit !important;
+    }
+    [aria-pressed="true"]:focus-visible,
+    [aria-selected="true"]:focus-visible {
+      outline-color: HighlightText !important;
+      outline-offset: -4px !important;
+    }
+  }
+
   /* The ring's corners, the one radius Diptych draws (spec §2.2): 1 px, which
-     the offset rounds out, on every ground, a light plate's too. `:root`
-     keeps the weight the rule has always had (a class's), so a control whose
-     own radius one class sets (VideoBand's rounded-ui) still takes it. */
+     the offset rounds out, on every ground. `:root` keeps the weight the
+     rule has always had (a class's), so a control whose own radius one class
+     sets (VideoBand's rounded-ui) still takes it. */
   :root :focus-visible {
     border-radius: 1px;
   }

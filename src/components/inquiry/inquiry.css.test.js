@@ -94,10 +94,14 @@ it('marks an invalid field and its message in status-sold', () => {
   expect(declaredFor('.field__err').color).toBe('var(--status-sold-ink)')
 })
 
-it('sets the select’s brass chevron, its options on umber', () => {
+// A data: address takes no custom property, so each theme names its own brass.
+it('sets the select’s chevron in the theme’s brass, its options on umber', () => {
   const select = declaredFor('.field select')
   expect(select.appearance).toBe('none')
-  expect(select.background).toContain('%23B8954A')
+  expect(select.background).toContain(LIGHT_PALETTE.brass.replace('#', '%23'))
+  const dark = declaredFor(':root[data-theme="dark"] .field select')
+  expect(Object.keys(dark)).toEqual(['background-image'])
+  expect(dark['background-image']).toContain(PALETTE.brass.replace('#', '%23'))
   expect(declaredFor('.field select option').background).toBe('var(--umber)')
 })
 
@@ -114,16 +118,15 @@ it('stacks the halves and the form’s rows on a phone, the form under a brass r
   expect(declaredFor('.contact__l', [PHONE])).toMatchObject({ 'justify-items': 'start', 'text-align': 'left' })
 })
 
-// On a phone the select gives its label more room, the chevron nearer the
-// box's edge, still inside it, and a label too long would end in an
-// ellipsis rather than mid-word. Its text stays 17 px, as in every field
-// (B5), over the 16 px iOS needs not to zoom.
-it('gives the select’s label more room on a phone, an ellipsis past it', () => {
-  expect(declaredFor('.field select', [PHONE])).toEqual({
-    'padding-right': '36px',
-    'background-position': 'right 12px center',
-    'text-overflow': 'ellipsis',
-  })
+// The select gives its label the room, the chevron near the box's edge, and a
+// label too long would end in an ellipsis rather than mid-word. Its text stays
+// 17 px, as in every field (B5), over the 16 px iOS needs not to zoom.
+it('gives the select’s label the room at every width, an ellipsis past it', () => {
+  const select = declaredFor('.field select')
+  expect(select['padding-right']).toBe('36px')
+  expect(select.background).toMatch(/no-repeat right 12px center$/)
+  expect(select['text-overflow']).toBe('ellipsis')
+  expect(rulesFor(rules, '.field select').filter((rule) => rule.atRules.includes(PHONE))).toEqual([])
 })
 
 // A form's select keeps the fields' 17 px at every width: its labels are

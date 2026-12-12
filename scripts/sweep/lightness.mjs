@@ -4,13 +4,14 @@
 //   node scripts/sweep/lightness.mjs [--route <path>]… [--width 390|1440]… [--theme light|dark]
 //
 // It serves build/client itself (scripts/smoke/static-server.mjs, on a free
-// port), opens each route with empty storage (the theme set by --theme, the
-// intro seen), scrolls each box into view (on a route that opens a dialog, only
-// that dialog: boxes.mjs) (header.hdr, main's sections, footer, .ps,
-// .up), waits for its images, screenshots it and prints
+// port) and opens each route with empty storage (the theme set by --theme, the
+// intro seen). It scrolls each box into view (header.hdr, main's sections and
+// footer; on a route that opens a dialog, only that dialog, .ps or .up:
+// boxes.mjs), waits for its images, screenshots it and prints
 //   lightness: <route> <width> <selector> L* <n>
 // In the light theme it exits 1 when a box averages under L* 55, unless the
-// box is inside [data-lightness="exempt"]. Chrome is as the smoke run finds it.
+// box is inside [data-lightness="exempt"]. An option without its value exits 1
+// too, before anything runs. Chrome is as the smoke run finds it.
 import puppeteer from 'puppeteer-core'
 import { THEME_KEY } from '../../src/utils/theme.js'
 import { MUST_BE_V2 } from '../routes.mjs'
@@ -22,7 +23,16 @@ import { isSettled, MAX_SHOTS } from './settled.mjs'
 const MIN_LSTAR = 55
 const VIEWPORTS = { 390: { width: 390, height: 844, isMobile: true, hasTouch: true }, 1440: { width: 1440, height: 900 } }
 
-const all = (name) => process.argv.flatMap((a, i) => (a === `--${name}` && process.argv[i + 1] ? [process.argv[i + 1]] : []))
+// The values given for --name, in order; one left out would run everything.
+const all = (name) => process.argv.flatMap((arg, i, args) => {
+  if (arg !== `--${name}`) return []
+  const value = args[i + 1]
+  if (!value || value.startsWith('--')) {
+    console.error(`lightness: --${name} needs a value`)
+    process.exit(1)
+  }
+  return [value]
+})
 const routes = all('route').length
   ? all('route')
   : [...MUST_BE_V2, '/projects/golden-residence/block-a?floor=5', '/projects/golden-residence/block-a?floor=5&unit=А%20502']
@@ -94,8 +104,8 @@ async function prepare(page, n) {
       }
     }))
     // CSS transitions and Web Animations that finish (an endless one never
-    // would); GSAP's inline-style tweens are
-    // caught by the re-shot in lightness.mjs.
+    // would). GSAP's inline-style tweens are caught by the repeated shots
+    // (main(), below).
     const idle = Date.now() + 5000
     while (document.getAnimations().some((a) => a.effect?.getComputedTiming().endTime !== Infinity && a.playState === 'running') && Date.now() < idle) await new Promise((resolve) => setTimeout(resolve, 100))
     await new Promise((resolve) => setTimeout(resolve, 500))

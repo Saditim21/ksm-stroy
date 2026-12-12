@@ -50,18 +50,11 @@ it('gives a link a 44 px hit box that draws nothing', () => {
   })
 })
 
-// The grounds (spec §11): the site's dark one, and a light plate inside it,
-// whose text is onyx and whose native controls are light. The legacy pages'
-// light ground left with them (spec M3/M4 §9): no rule paints a page light,
-// and the page's frame paints nothing of its own.
-describe('the grounds', () => {
-  it('gives a light plate onyx text and light native controls', () => {
-    expect(declared(only('.on-light'))).toEqual({ color: 'var(--onyx)', 'color-scheme': 'light' })
-  })
-
-  it('keeps no legacy ground', () => {
-    expect(rules.filter((rule) => rule.selectors.some((selector) => /legacy-ground|page-frame/.test(selector)))).toEqual([])
-  })
+// The ground is the theme's alone (src/index.css). The legacy pages' light
+// one left with them (spec M3/M4 §9), and the light plate inside the dark
+// site with the light theme.
+it('keeps no ground of its own', () => {
+  expect(rules.filter((rule) => rule.selectors.some((selector) => /legacy-ground|page-frame|on-light/.test(selector)))).toEqual([])
 })
 
 describe('the seam and the halves (spec §4)', () => {

@@ -4,7 +4,6 @@ import { lstarOf, meanLstar } from './lstar.mjs'
 
 describe('lstarOf', () => {
   it('puts white at 100 and black at 0', () => {
-    expect(lstarOf(255, 255, 255)).toBeCloseTo(100, 0)
     expect(Math.abs(lstarOf(255, 255, 255) - 100)).toBeLessThan(0.1)
     expect(lstarOf(0, 0, 0)).toBe(0)
   })
@@ -19,5 +18,9 @@ describe('meanLstar', () => {
   it('averages a white and a black pixel to 50', () => {
     const rgba = new Uint8Array([255, 255, 255, 255, 0, 0, 0, 255])
     expect(Math.abs(meanLstar(rgba) - 50)).toBeLessThan(0.1)
+  })
+
+  it('reads no pixels as 0', () => {
+    expect(meanLstar(new Uint8Array())).toBe(0)
   })
 })

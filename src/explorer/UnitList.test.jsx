@@ -304,6 +304,28 @@ describe('on a phone, a few at a time', () => {
     expect(document.activeElement).toBe(rows()[84])
   })
 
+  // The next rows come in over the button, which keeps the focus, so a
+  // screen reader would hear nothing new: it is told how many are on show. A
+  // filter or another order has the bar's meta say the list's own number.
+  it('says how many are on show after „Покажете още“, and nothing before it or after a filter', () => {
+    renderList({ block: 'Б' })
+    const said = document.querySelector('.lv output')
+    expect(said).toHaveAttribute('aria-live', 'polite')
+    expect(said).toHaveClass('sr-only')
+    expect(text(said)).toBe('')
+    fireEvent.click(more())
+    expect(text(said)).toBe('Показани са 36 от 96.')
+    for (let i = 0; i < 3; i += 1) fireEvent.click(more())
+    expect(text(said)).toBe('Показани са 96 от 96.')
+    fireEvent.click(pill('Статус', 'Продадени'))
+    expect(text(said)).toBe('')
+    fireEvent.click(more())
+    expect(text(said)).toMatch(/^Показани са 36 от \d+\.$/)
+    fireEvent.click(screen.getByRole('button', { name: 'Обща площ' }))
+    expect(text(said)).toBe('')
+    expect(document.querySelector('.lv output')).toBe(said)
+  })
+
   it('starts at 12 again on a filter or another order', () => {
     renderList()
     fireEvent.click(more())

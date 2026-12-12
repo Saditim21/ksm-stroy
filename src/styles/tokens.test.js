@@ -142,6 +142,8 @@ it('gives status text 4.5:1 on paper, card and its own chip ground', () => {
   for (const s of STATUSES)
     for (const ground of [L.onyx, L.card, L[`status-${s}-bg`]])
       expect(contrast(L[`status-${s}-ink`], ground), s).toBeGreaterThanOrEqual(4.5)
+  // A blocked chip has no -ink and -bg of its own (src/components/ui/status.css).
+  for (const palette of [LIGHT_PALETTE, PALETTE]) expect(contrast(palette.stone, palette['umber-2']), 'blocked').toBeGreaterThanOrEqual(4.5)
 })
 
 it('gives free, sold and blocked marks 3:1 on paper; reserved stays yellow', () => {

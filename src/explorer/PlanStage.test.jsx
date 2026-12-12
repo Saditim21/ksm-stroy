@@ -146,6 +146,16 @@ describe('the bar', () => {
     expect(text(document.querySelector('.ps output'))).toBe('Блок А, етаж 10, тавански')
   })
 
+  // The attic has no plan to hold the focus an apartment of the plan had.
+  it('keeps the focus in the view as PageUp leaves the plan it was on', () => {
+    const { update } = renderStage({ ...MN, floor: 9 })
+    document.querySelector('.ps svg.plan .u-hit').focus()
+    expect(document.activeElement).toHaveClass('u-hit')
+    fireEvent.keyDown(document.activeElement, { key: 'PageUp' })
+    update({ floor: 10 })
+    expect(document.activeElement).toBe(button('Етаж 10, тавански'))
+  })
+
   it('switches block in place on the project page, and links to /projects/golden-residence/block-b?floor=5 on block А’s page', () => {
     const { onBlock, update } = renderStage()
     const blocks = within(stage()).getByRole('group', { name: 'Блок' })

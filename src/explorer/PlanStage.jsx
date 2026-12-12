@@ -45,6 +45,8 @@ import usePlanZoom from './usePlanZoom'
 //
 // - Keys, anywhere while it is open: Escape closes it, Tab stays inside, and
 //   PageUp and PageDown step the floor, except in the side, which they scroll.
+//   The focus on an apartment whose plan goes (the attic has none) passes to
+//   the open floor's button.
 // - The focus moves to „Към сградата“ after 700 ms, 30 ms without motion,
 //   unless it is inside already; the parent gives it back on close.
 // - The page holds still under it (useScrollLock).
@@ -131,10 +133,18 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
   // The unit pointed at, on the plan or in the table.
   const [hot, setHot] = useState(null)
 
+  // By a key: whether the focus was in the view then.
+  const held = useRef(false)
   const step = (delta) => {
     const next = floor + delta
-    if (next >= min && next <= max) onFloor(next)
+    if (next < min || next > max) return
+    held.current = rootRef.current.contains(document.activeElement)
+    onFloor(next)
   }
+  useLayoutEffect(() => {
+    if (held.current && !rootRef.current.contains(document.activeElement)) floorsRef.current.querySelector('[aria-pressed="true"]').focus({ preventScroll: true })
+    held.current = false
+  }, [floor])
 
   // The floors above and below are the likeliest next.
   const fetchNeighbours = () => {

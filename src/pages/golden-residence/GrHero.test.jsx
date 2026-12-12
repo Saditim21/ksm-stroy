@@ -35,6 +35,19 @@ it('gives a status with no apartments neither a piece nor words', () => {
   expect(free).toBe('0 свободни в момента')
 })
 
+// The rows built into the site, which a block has when its sheet did not load
+// (src/data/availability/store.js), are not of this moment: the explorer's
+// notice says so (StaleNotice.jsx), and the hero must not say otherwise.
+it('says „в момента“ of live rows alone', () => {
+  const rowsIn = ready(['Свободен', 'Свободен'], ['Свободен'])
+  const from = (a, b, rest = 'live') => ({ ...rowsIn, origin: { 'golden-residence': { 'block-a': a, 'block-b': b, garages: rest, parking: rest } } })
+  expect(heroWith(from('live', 'live')).free).toBe('3 свободни в момента')
+  expect(heroWith(from('live', 'built-in')).free).toBe('3 свободни')
+  expect(heroWith(from('built-in', 'built-in', 'built-in')).free).toBe('3 свободни')
+  // The garages' rows are none of the hero's.
+  expect(heroWith(from('live', 'live', 'built-in')).free).toBe('3 свободни в момента')
+})
+
 it('shows — and an empty bar until the data arrives', () => {
   expect(heroWith({ status: 'loading', data: null })).toEqual({ words: [], bar: [], free: '— свободни в момента' })
 })

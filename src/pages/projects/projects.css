@@ -24,7 +24,9 @@
    its words theirs (subgrid), so the two pictures end on one line and each
    line of words stands level with its twin, the bars and the actions too,
    whichever half's name or line wraps. A screen tall from 620 px of window,
-   under the header (root.jsx), which it counts once; nothing here widens
+   under the header (root.jsx), which it counts once, but in an upright
+   window no taller than its width asks for, or a tablet would show a screen
+   of empty sky over the buildings; nothing here widens
    under the pointer. A half is 50cqw wide: the opening is the container, so
    a scrollbar never counts. */
 .gw {
@@ -33,7 +35,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-rows: auto minmax(180px, 1fr) repeat(5, auto);
-  min-height: calc(max(620px, var(--screen-h)) - var(--header-h));
+  min-height: min(calc(max(620px, var(--screen-h)) - var(--header-h)), max(800px, 82vw));
   background: var(--onyx);
   container-type: inline-size;
 }
@@ -444,6 +446,22 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+/* The tabs need a script: with JavaScript off, both blocks, one under the
+   other, each under its name. */
+@media (max-width: 1249px) and (scripting: none) {
+  .ff__btabs { display: none; }
+  .ff__blk[data-shown="false"] { display: block; }
+  .ff__blk + .ff__blk { margin-top: 48px; }
+  .ff__bt {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 0 18px;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
   }
 }
 /* Both blocks, either side of the seam. */
