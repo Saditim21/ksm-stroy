@@ -162,6 +162,12 @@ describe('lighthouseArgs', () => {
     expect(chromeFlags(lighthouseArgs('https://preview.example.invalid/', 'r.json', ['performance'], { selfSigned: false }))).not.toContain('--ignore-certificate-errors')
   })
 
+  // A Mac with „Reduce motion“ on hands it to a headless Chrome, whose page
+  // then plays no entrance: the figures would depend on whose machine ran it.
+  it('measures with motion, whatever the machine’s own setting', () => {
+    for (const trusted of [true, false]) expect(chromeFlags(lighthouseArgs(url, 'r.json', ['performance'], { selfSigned: trusted }))).toContain('--force-prefers-no-reduced-motion')
+  })
+
   // Which runs measure that server: a page given by its path, over HTTP/2.
   it('trusts no certificate but the build server’s', () => {
     expect(selfSigned('/', { h1: false })).toBe(true)

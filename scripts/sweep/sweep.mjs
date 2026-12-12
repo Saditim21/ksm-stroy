@@ -33,7 +33,8 @@ export const ROUTES = (only ? [only] : null) ?? ['/', '/projects', '/about', '/p
 // side, laptops, desktops, a wide screen.
 export const SIZES = [[320, 640], [360, 760], [375, 667], [390, 844], [414, 896], [430, 932], [844, 390], [932, 430], [768, 1024], [820, 1180], [1024, 768], [1280, 800], [1440, 900], [1920, 1080], [2560, 1440]]
 
-const chrome = () => process.env.CHROME_PATH ?? (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : '/usr/bin/google-chrome')
+const CHROMES = { win32: 'C:/Program Files/Google/Chrome/Application/chrome.exe', darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' }
+const chrome = () => process.env.CHROME_PATH ?? CHROMES[process.platform] ?? '/usr/bin/google-chrome'
 
 // Runs in the page, where the browser's globals are (as smoke.mjs's
 // inspectors): what is wrong with its layout now.
@@ -74,7 +75,8 @@ function inspect() {
 
 async function sweep() {
   fs.mkdirSync(OUT, { recursive: true })
-  const browser = await puppeteer.launch({ executablePath: chrome(), headless: true, args: ['--hide-scrollbars'] })
+  // With motion, whatever the machine's own setting, as the smoke run.
+  const browser = await puppeteer.launch({ executablePath: chrome(), headless: true, args: ['--force-prefers-no-reduced-motion', '--hide-scrollbars'] })
   const report = []
   try {
     for (const theme of THEMES) {

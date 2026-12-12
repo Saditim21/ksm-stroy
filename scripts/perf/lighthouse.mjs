@@ -161,10 +161,11 @@ const quote = (arg) => (process.platform === 'win32' ? `"${arg.replace(/"/g, '""
 export const selfSigned = (page, { h1 }) => isPath(page) && !h1
 
 /** npx's arguments for one Lighthouse run on `url`, its JSON report to
- * `output`: Lighthouse 13.6.0, with Chrome told to accept the certificate
- * only of the build's own HTTP/2 server (`selfSigned`). */
+ * `output`: Lighthouse 13.6.0, with Chrome told to play motion whatever the
+ * machine's own setting, and to accept the certificate only of the build's
+ * own HTTP/2 server (`selfSigned`). */
 export function lighthouseArgs(url, output, categories, { selfSigned: trusted }) {
-  const chrome = ['--headless=new', '--no-first-run', '--no-default-browser-check', ...(trusted ? ['--ignore-certificate-errors'] : [])]
+  const chrome = ['--headless=new', '--no-first-run', '--no-default-browser-check', '--force-prefers-no-reduced-motion', ...(trusted ? ['--ignore-certificate-errors'] : [])]
   return [
     '--yes', LIGHTHOUSE, url,
     '--output=json', `--output-path=${output}`,

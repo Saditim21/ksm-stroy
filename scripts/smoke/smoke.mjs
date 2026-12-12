@@ -2406,7 +2406,9 @@ async function main() {
     browser = await puppeteer.launch({
       executablePath: chromePath(),
       headless: true,
-      args: ['--no-first-run', '--no-default-browser-check'],
+      // With motion, whatever the machine's own setting (a Mac's „Reduce
+      // motion“ reaches a headless Chrome); a step without it says so.
+      args: ['--no-first-run', '--no-default-browser-check', '--force-prefers-no-reduced-motion'],
     })
     const version = (await browser.version()).split('/')[1]
     const userAgents = {

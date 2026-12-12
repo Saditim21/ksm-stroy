@@ -125,7 +125,8 @@ async function main() {
   const server = createStaticServer()
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve) })
   const origin = `http://127.0.0.1:${server.address().port}`
-  const browser = await puppeteer.launch({ executablePath: chromePath(), headless: true, args: ['--no-first-run', '--no-default-browser-check', '--hide-scrollbars'] })
+  // With motion, whatever the machine's own setting, as the smoke run.
+  const browser = await puppeteer.launch({ executablePath: chromePath(), headless: true, args: ['--no-first-run', '--no-default-browser-check', '--force-prefers-no-reduced-motion', '--hide-scrollbars'] })
   const failures = []
   let measured = 0
   try {
