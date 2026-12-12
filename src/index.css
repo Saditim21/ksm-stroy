@@ -310,12 +310,6 @@
   .hero-title {
     @apply font-display text-display font-[420];
   }
-
-  /* The site's 12-column frame (spec §3.4): at most 1440 px wide, with 20 px
-     gutters on a phone, 32 px on a tablet and 56 px on a desktop. */
-  .site-wrap {
-    @apply mx-auto w-full max-w-[1440px] px-5 md:px-8 lg:px-14;
-  }
 }
 
 /* The site's own utilities: lining, tabular figures, and text for screen

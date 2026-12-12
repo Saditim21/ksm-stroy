@@ -139,6 +139,17 @@ describe('the plates (spec §7.2, §11)', () => {
     expect(declaredFor('.wk__pic')['z-index']).toBe('-1')
   })
 
+  // The second review's finding, 2026-12: the light theme's ring is ink, and
+  // on a night photograph ink is not there to see. Against the ring stands a
+  // second one, of the page's ground, so one of the two shows on any picture.
+  it('ring it in two tones, for a dark picture and a light one', () => {
+    const second = declaredFor('.wk__ph:focus-visible::after')
+    expect(second).toMatchObject({ inset: '4px', border: '2px solid var(--onyx)' })
+    // After the hover's edge, which is the same pseudo-element.
+    const at = (selector) => rules.findLastIndex((rule) => rule.selectors.includes(selector))
+    expect(at('.wk__ph:focus-visible::after')).toBeGreaterThan(at('.wk__ph:hover::after'))
+  })
+
   it('brighten a plate’s edge where a pointer hovers, only there', () => {
     const hover = rulesFor(rules, '.wk__ph:hover::after')
     expect(hover.length).toBeGreaterThan(0)

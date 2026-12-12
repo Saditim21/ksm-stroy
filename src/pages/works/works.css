@@ -120,7 +120,8 @@
    grade (the markup's .grade). The plate is a link over media (spec §11): its ring is
    the system's, 4 px inside its edges; the picture lies under the plate's
    own painting (a layer below it, in the plate's isolation), so the ring
-   shows over the photo. */
+   shows over the photo. A second ring stands against it, in the page's
+   ground, below: ink alone is not seen on a night photograph. */
 .wk__ph {
   position: relative;
   isolation: isolate;
@@ -240,6 +241,12 @@
 @media (hover: hover) and (pointer: fine) {
   .ob__filter button[aria-pressed='false']:hover { color: var(--ivory); }
   .wk__ph:hover::after { border-color: color-mix(in srgb, var(--brass-l) 75%, transparent); }
+}
+/* Focused, the edge is the ring's second tone (above), after the hover's. */
+.wk__ph:focus-visible::after {
+  inset: 4px;
+  border: 2px solid var(--onyx);
+  transition: none;
 }
 
 /* ---------- 3. the closing (spec §7.2) ---------- */

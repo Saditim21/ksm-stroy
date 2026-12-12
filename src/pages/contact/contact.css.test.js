@@ -175,10 +175,22 @@ it('stands the subjects under their picture, never on it, and dims no picture', 
   }
 })
 
-// A window too short for a picture over the four subjects: the panel keeps
-// room for both, so no subject is cut off at its foot.
-it('keeps room for the picture and every subject on a short screen', () => {
-  expect(declaredFor('.ask__media').height).toMatch(/^max\(var\(--screen-h\), \d+px\)$/)
+// The panel stays beside the form, so it is never taller than the screen: on a
+// window 430 to 620 px tall it was, and the subjects under its picture were
+// off the screen while the form was filled in (the second review, 2026-12).
+// 360 px is what the header and the four subjects take. A window too short
+// for a picture over them shows the subjects alone, in the middle of the panel.
+it('keeps every subject on a short screen, and the picture where there is room for it', () => {
+  expect(declaredFor('.ask__media').height).toBe('max(var(--screen-h), 360px)')
+  const SHORT = '@media (min-width: 901px) and (max-height: 519px)'
+  expect(declaredFor('.ask__plates', [SHORT]).display).toBe('none')
+  expect(declaredFor('.ask__frame', [SHORT])).toMatchObject({ 'grid-template-rows': 'none', 'align-content': 'center' })
+})
+
+// The free counts under the two buildings' names: 14 px at least, for readers
+// who need it larger.
+it('sets the subjects’ counts no smaller than 14 px', () => {
+  expect(Number.parseFloat(declaredFor('.subj__meta')['font-size'])).toBeGreaterThanOrEqual(14)
 })
 
 // The construction group's two selects stand side by side only where each
