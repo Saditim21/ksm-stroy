@@ -62,8 +62,8 @@ it('takes a folded row’s plates out of reach', async () => {
 
 // The shell: Обекти has no inquiry of its own, so the header's „Запитване“
 // goes to the contact page's form (M3/M4 spec §8), and the page is on the
-// dark ground under the grain, rebuilt.
-it('sends the header’s „Запитване“ to the contact form, on the dark ground', async () => {
+// theme's own ground under the grain's layer, rebuilt.
+it('sends the header’s „Запитване“ to the contact form, on the theme’s own ground', async () => {
   renderSiteAt('/blog')
   await screen.findByRole('group', { name: 'Покажи' })
 

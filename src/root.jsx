@@ -214,7 +214,7 @@ function PageFrame({ arrive: arrival }) {
 // screen tall.
 //
 // The site is light, or dark where the visitor chose it (src/utils/theme.js),
-// with a breath of grain over every page (.grain, src/styles/shell.css).
+// with a breath of grain over the dark pages (.grain, src/styles/shell.css).
 //
 // SmoothScroll runs Lenis once the motion engine has loaded, after the page
 // has (src/motion/runtime.js); until then, and without motion, the page

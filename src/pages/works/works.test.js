@@ -130,6 +130,9 @@ describe('the photos', () => {
     for (const { id } of sources.filter(({ group }) => group === 'wall')) {
       expect(sources.some((each) => !copies.includes(each.group) && `wall-${each.id}` === id), id).toBe(true)
     }
+    // The wall's copy of Home's service photograph is that photograph, by day.
+    const of = (wanted) => sources.find(({ id }) => id === wanted)
+    expect(of('wall-svc-residential').src).toBe(of('svc-residential').src)
     for (const { id, src } of sources.filter(({ group }) => group === 'lost')) {
       expect(sources.some((each) => !copies.includes(each.group) && each.src === src), id).toBe(true)
     }

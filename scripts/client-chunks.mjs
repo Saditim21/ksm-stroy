@@ -124,8 +124,10 @@ export const GROUPS = [
 // that names another page. Each importer says why at its import.
 export const COPIES = [
   // Контакти (Task 2): the service stills under the construction subject,
-  // and Многофамилна's dated apartments, which its prefill checks.
+  // Многофамилна's render by day (client feedback 2026-12, Task 18), and its
+  // dated apartments, which the form's prefill checks.
   { by: 'src/pages/contact/ContactInquiry.jsx', module: 'src/data/images/home.json', query: 'contact' },
+  { by: 'src/pages/contact/ContactInquiry.jsx', module: 'src/data/images/mn-day.json', query: 'contact' },
   { by: 'src/pages/contact/ContactInquiry.jsx', module: 'src/data/mnogofamilna/snapshot.js', query: 'contact' },
   // The closing ways of Контакти, Продажби and Обекти (Tasks 2–4), which
   // would otherwise share a chunk with Home's teaser and add 220–260 B to

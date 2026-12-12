@@ -17,7 +17,7 @@ const work = (id) => worksImages[id] ?? homeImages[id]
 // wall zooms into: Хотел Парадайс from the air, the sharpest photograph the
 // company has (2000 px), which then fills the screen.
 //
-// The tiles are darkened and small, so each is a small file of its own (the
+// The tiles are small and veiled, so each is a small file of its own (the
 // group "wall" in scripts/images/sources.json, up to 480 px): the page's first
 // load stays light (M4: an LCP of 2.5 s or less on a phone). The centre, which
 // the zoom fills the screen with, keeps the photograph's own ladder.

@@ -21,6 +21,8 @@ import useReveals from '../../motion/useReveals'
 // headings and seams reveal as everywhere (useReveals). The markup is the
 // final state.
 
+// The second and third photographs are the works' own (WorksSection.jsx): one
+// picture, one set of files.
 const SERVICES = [
   {
     id: 'svc-t1',
@@ -34,7 +36,7 @@ const SERVICES = [
     numeral: '02',
     title: <>Ремонти и&nbsp;реновация</>,
     text: <>Цялостни ремонти и&nbsp;модернизация на съществуващи сгради.</>,
-    image: homeImages['svc-renovation'],
+    image: homeImages['work-chitalishte'],
     photo: 'svc__photo--renovation',
   },
   {
@@ -42,7 +44,7 @@ const SERVICES = [
     numeral: '03',
     title: 'Комерсиално строителство',
     text: <>Офисни сгради, складове и&nbsp;индустриални обекти.</>,
-    image: homeImages['svc-commercial'],
+    image: homeImages['work-hotel-paradise'],
     photo: 'svc__photo--commercial',
   },
 ]

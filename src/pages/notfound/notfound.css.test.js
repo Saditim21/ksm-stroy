@@ -79,15 +79,14 @@ describe('the page arrives in CSS (Diptych §5.5, M3/M4 §4.2, §7.6)', () => {
   })
 
   // Diptych §5.5: the LCP image is never faded. The drawing is the page's
-  // largest picture, so it stands at its .4 from the first paint, under the
-  // drawing outlines.
-  it('never fades the drawing: the dark plan stands at .4 from the first paint', () => {
-    expect(declaredFor('.lost__drawing').opacity).toBe('.4')
+  // largest picture, so it stands whole from the first paint, under the
+  // drawing outlines: the architect's sheet on its paper (client feedback,
+  // 2026-12), as the floor view shows it.
+  it('never fades the drawing: the sheet stands at full strength from the first paint', () => {
     const drawing = rules.filter((rule) => rule.selectors.some((selector) => selector.includes('lost__drawing')))
     for (const rule of drawing) {
       for (const { prop, value } of rule.declarations) {
-        expect(prop, rule.selector).not.toMatch(/^(animation|transition)/)
-        if (prop === 'opacity') expect(value, rule.selector).toBe('.4')
+        expect(`${rule.selector} { ${prop}: ${value} }`).not.toMatch(/\{ (animation|transition|opacity|filter)/)
       }
     }
   })
@@ -100,7 +99,7 @@ describe('the page arrives in CSS (Diptych §5.5, M3/M4 §4.2, §7.6)', () => {
   })
 })
 
-// Spec §7.6: left, on the plan stage's umber, the dark plan at .4 with the
+// Spec §7.6: left, on the plan stage's umber, the architect's sheet with the
 // explorer's brass unit outlines one screen pixel wide (--u, the drawing's
 // units per pixel, which LostPlan.jsx measures), and the cut-out apartment
 // left as a dashed ivory outline. The drawing's picture is laid under the

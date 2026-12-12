@@ -71,10 +71,9 @@
      script runs (src/utils/screenHeight.js), its :root beats this. */
   :where(:root) { --screen-h: 100vh; }
 
-  /* The dark theme, and the dark islands in the light one: what sits on
-     photographs (Многофамилна's opening, the works' panel, the film bands,
-     the explorer's facade) keeps the dark values, so its text and lines stay
-     readable on the picture. The same keys as src/styles/palette.js's PALETTE. */
+  /* The dark theme, and the one dark island in the light one: the film band,
+     whose words lie on the film, keeps the dark values (client feedback
+     2026-12, §5.8). The same keys as src/styles/palette.js's PALETTE. */
   :root[data-theme="dark"],
   .dark {
     --onyx: #0E0D0B;

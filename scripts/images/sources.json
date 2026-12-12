@@ -588,24 +588,6 @@
     ]
   },
   {
-    "id": "svc-renovation",
-    "group": "home",
-    "src": "src/assets/projects/ЧИТАЛИЩЕ АСЕН ЗЛАТАРОВ-1924 ОГНЯНОВО/viber__2025-07-07_12-36-13-125.jpg",
-    "widths": [
-      480,
-      700,
-      1200
-    ]
-  },
-  {
-    "id": "svc-commercial",
-    "group": "home",
-    "src": "src/assets/projects/Хотел Парадайс - с.Огняново/45222690_104656040540927_7174317773579878400_n (1).webp",
-    "widths": [
-      960
-    ]
-  },
-  {
     "id": "cover-green-life",
     "group": "home",
     "src": "src/assets/home/covers/cover-green-life.jpg",
@@ -1992,7 +1974,7 @@
   {
     "id": "wall-svc-residential",
     "group": "wall",
-    "src": "C:/ksm-stroy/design/2026-11-14-concepts/c2-diptych/img/res-photo4-1600.webp",
+    "src": "src/assets/home/photo-4.png",
     "widths": [
       240,
       320,

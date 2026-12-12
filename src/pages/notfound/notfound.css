@@ -53,15 +53,15 @@
   inset: 0;
 }
 /* The explorer's sheet of блок А's 5th floor (1452 × 1366), filling the frame
-   exactly, as the outlines' grid does; at .4, as the concept has it, from the
-   first paint (the page's largest picture is never faded, Diptych §5.5). */
+   exactly, as the outlines' grid does; whole from the first paint (the page's
+   largest picture is never faded, Diptych §5.5), on its own paper in both
+   themes, as the floor view shows it. */
 .lost__drawing {
   position: absolute;
   inset: 0;
   width: 100%;
   max-width: none;
   height: auto;
-  opacity: .4;
 }
 /* The outlines over it, in the drawing's own units: --u is one screen pixel
    in them (LostPlan.jsx measures it), at first a pixel at the drawing's

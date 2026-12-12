@@ -40,6 +40,12 @@ it('lays the grain over the whole screen at 4.5 %, out of the pointer’s way', 
   expect(grain['background-image']).toMatch(/feTurbulence/)
 })
 
+// On paper it only greys the ground (client feedback, 2026-12).
+it('lays the grain in the dark theme alone', () => {
+  expect(declaredFor(':root:not([data-theme="dark"]) .grain')).toEqual({ display: 'none' })
+  expect(declaredFor('.grain').display).toBeUndefined()
+})
+
 // A view transition group of its own, over all the others
 // (src/styles/motion.css), as it lies live over the page, the header and the
 // menu. In the root snapshot, which the browser paints beneath the page's

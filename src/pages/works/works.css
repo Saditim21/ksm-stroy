@@ -116,8 +116,8 @@
   align-self: start;
   padding: 0 var(--pad) 0 var(--gut);
 }
-/* A plate: its photo fills it, cropped, under the archive's grade (the
-   markup's .grade). The plate is a link over media (spec §11): its ring is
+/* A plate: its photo fills it, cropped, in the dark theme under the archive's
+   grade (the markup's .grade). The plate is a link over media (spec §11): its ring is
    the system's, 4 px inside its edges; the picture lies under the plate's
    own painting (a layer below it, in the plate's isolation), so the ring
    shows over the photo. */

@@ -154,12 +154,31 @@ it('leaves the subjects to the theme', () => {
   expect(css).not.toContain('data-theme')
 })
 
-// On a phone the subjects leave the photograph, yet sit in the dark island
-// (.ask__media.dark): they carry the island's ground (--onyx) so their ivory
-// text reads in either theme.
-it('gives the phone subjects the island’s ground', () => {
-  const values = declaredFor('.subj', [PHONE])
-  expect(values.background).toBe('var(--onyx)')
+// Client feedback, 2026-12: the pictures stand undimmed and unveiled, and the
+// subjects stand under them, on the panel's own ground, at every width. No
+// picture's own words lie on it either: each strip's name is under it.
+it('stands the subjects under their picture, never on it, and dims no picture', () => {
+  expect(declaredFor('.ask__frame')).toMatchObject({ display: 'grid', 'grid-template-rows': 'minmax(0, 1fr) auto', background: 'var(--umber)' })
+  expect(rulesFor(rules, '.ask__frame::after')).toEqual([])
+  expect(declaredFor('.ask__plates')).toMatchObject({ position: 'relative', overflow: 'hidden' })
+  expect(declaredFor('.subj').position).not.toBe('absolute')
+  expect(declaredFor('.plate--build')).toMatchObject({ 'grid-template-columns': 'repeat(3, minmax(0, 1fr))', 'grid-template-rows': 'minmax(0, 1fr) auto' })
+  expect(declaredFor('.strip')['grid-template-rows']).toBe('subgrid')
+  expect(declaredFor('.strip figcaption').position).toBeUndefined()
+  // „строителство“ in a third of a 320 px phone, with the reader's own letter
+  // spacing (WCAG 1.4.12): it breaks rather than run under the next still.
+  expect(declaredFor('.strip figcaption')['overflow-wrap']).toBe('anywhere')
+  for (const rule of rules) {
+    for (const { prop, value } of rule.declarations) {
+      expect(`${rule.selector} { ${prop}: ${value} }`).not.toMatch(/brightness|text-shadow|rgba\(14, ?13, ?11/)
+    }
+  }
+})
+
+// A window too short for a picture over the four subjects: the panel keeps
+// room for both, so no subject is cut off at its foot.
+it('keeps room for the picture and every subject on a short screen', () => {
+  expect(declaredFor('.ask__media').height).toMatch(/^max\(var\(--screen-h\), \d+px\)$/)
 })
 
 // The construction group's two selects, Тип проект and Бюджет: under 360 px

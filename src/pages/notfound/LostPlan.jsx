@@ -9,7 +9,7 @@ import a5 from '../../data/maps/golden-residence.a5.json'
 // - The explorer's sheet of блок А's 5th floor, cut as gr-sheet-a5 is but
 //   a picture of its own (lost-plan, from the image pipeline:
 //   src/data/images/lost.json, rungs of 760 and 1452 px: here it is a
-//   decoration, at .4, so it need not be as sharp as the explorer's), its
+//   decoration, so it need not be as sharp as the explorer's), its
 //   AVIF, else its WebP (notfound.css). It is the page's largest picture, so
 //   it is fetched first and never faded (Diptych §5.5). Its manifest is
 //   imported by no module: this one names the files itself, and

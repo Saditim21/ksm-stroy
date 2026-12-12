@@ -6,7 +6,8 @@
    The book lies over the page and its header, as the plan stage does
    (src/explorer/explorer.css), under the grain; the plate that flies into it
    lies over it. Its photos, and the strip's, keep their true colour: only
-   the flying plate carries the archive's grade, which lifts as it lands.
+   the flying plate carries the archive's grade, in the dark theme, and it
+   lifts as the plate lands.
    Hover effects only where a pointer hovers (spec §2.2). */
 
 .bk {
@@ -229,15 +230,18 @@
 }
 
 /* The plate that flies into its place (Book.jsx sets its box and its
-   picture), under the archive's grade until it lands. */
+   picture), in the dark theme under the archive's grade until it lands. In
+   the light one it has true colour all the way, spelled out for GSAP, which
+   reads `none` as 0 in each function: the plate would start black. */
 .bk-fly {
   position: fixed;
   z-index: 51;
   background: var(--umber) center / cover no-repeat;
-  filter: saturate(.5) sepia(.2) brightness(.74) contrast(1.08);
+  filter: saturate(1) sepia(0) brightness(1) contrast(1);
   pointer-events: none;
   will-change: transform, width, height;
 }
+:root[data-theme="dark"] .bk-fly { filter: saturate(.5) sepia(.2) brightness(.74) contrast(1.08); }
 
 @media (hover: hover) and (pointer: fine) {
   .bk__nav:hover {

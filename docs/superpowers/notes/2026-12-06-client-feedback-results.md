@@ -282,3 +282,19 @@ The rest of the plan is done on a MacBook (macOS 26.2, Node 22.23.4, Chrome 159)
 - **The three photographs are the day originals.** The ones in use had their skies darkened for the dark site. The same pictures, undarkened, were already in the repo: `photo-4.png`, the читалище's `viber…12-36-13-125.jpg` and the hotel's `45222690…(1).webp`. Контакти uses the same three. With this, all of Home's picture sources are in the repo.
 - **The works' captions stand under the covers,** in a row with room for two lines, so choosing a work with a longer name moves neither the cover nor, on a phone, the list.
 - **First-load room** (B): `/` 10,150 (4,876 under its cap); the others as after Task 15, within 22 B.
+
+## Task 18: За нас, Контакти, the 404, the grain
+
+- **No section of the light site is dark any more.** Lightness (L*, at 390 and 1440 px, limit 55): За нас's wall 88.9 and 95.6 (8.9 and 4.4 in the same check before), Контакти's inquiry 83.6 and 80.8 (61.4 and 58.4), Обекти's list 76.6 and 82.8 (71.7 and 79.6), За нас's call to action 72.3 and 73.2 (65.0 and 64.0). `lightIslands.test.jsx` now checks that no section of any route keeps the dark palette by day; only a film's own band does.
+- **За нас's wall stands by day:** its photographs in full colour under a veil of the page's own paper, the motto in ink. Contrast of each word against the worst pixel under its letters, at eight sizes from 320 × 568 to 2560 × 1440: by day 6.0 or better; at night 4.9 or better (the small „Превъртете“ was under 4 at some sizes before).
+  - **The words after the zoom stand on a plate** in the photograph's corner. Straight on the hotel's roofs they were hard to read, by day and at night.
+  - **The motto's italic line lost the feet of its letters** („р“, „з“) to the mask it rises from. This was so before too; the mask has room for them now.
+  - The wall's tile of the first service is the day photograph. Its darkened copy had a black sky.
+- **Контакти's subjects stand under the picture,** at every width, not on it: Golden Residence and Многофамилна by day in the light theme and by night in the dark one, the three services side by side with their names under them.
+- **Photographs on Обекти and За нас show in true colour by day.** The muted grade stays in the dark theme, and so does the grain.
+- **The 404's sheet is at full strength** in both themes.
+- **Two pictures fewer:** Home's second and third services used the same source files as two works' covers, so they now share the covers' files (8 files gone from `public/img`).
+- **A CSS trap worth knowing:** Chrome drops a whole `radial-gradient()` when its radius mixes a percentage into `max()` or `calc()`, and with a `var()` inside it does so without a warning. The wall's veil vanished that way in one build; `about.css.test.js` guards it now.
+- **The night renders stay.** The plan had them retire here; after Gate B the dark theme shows them on every page with a building.
+- **First-load room** (B): `/contact` 11,024, `/about` 14,613, `/blog` 16,147, `/404` 26,616; `/` 10,013 (4,739 under its cap); `/projects/golden-residence` 5,630 (4,318 under its cap).
+- **Smoke:** `/about`, `/contact`, `/blog`, `/404` and `/` pass. **Tests:** 216 files, 2,380 tests.

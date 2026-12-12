@@ -198,8 +198,8 @@
   .split-line-mask:not(:last-child) { margin-bottom: 0; }
 
   /* ---------- photos (M3/M4 spec §4.3) ---------- */
-  /* The archive photos' one grade, on Обекти and За нас: muted, warmed and
-     darkened toward the site's ground. The Обекти book shows its photos in
-     true colour. */
-  .grade { filter: saturate(.5) sepia(.2) brightness(.74) contrast(1.08); }
+  /* The archive photos' one grade, on Обекти and За нас, in the dark theme:
+     muted, warmed and darkened toward its ground. On paper they stand in true
+     colour, as the Обекти book always shows them. */
+  :root[data-theme="dark"] .grade { filter: saturate(.5) sepia(.2) brightness(.74) contrast(1.08); }
 }

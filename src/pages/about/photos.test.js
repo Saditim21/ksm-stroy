@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { WALL, WALL_CENTRE } from './photos'
 
-// The wall's tiles (Wall.jsx) are darkened and small, so their files are too:
+// The wall's tiles (Wall.jsx) are small and veiled, so their files are small:
 // none wider than 480 px (the group "wall" in scripts/images/sources.json),
 // and the page's first load stays light (M4: an LCP of 2.5 s or less on a
 // phone). The centre, which the zoom brings up to fill the screen, keeps the

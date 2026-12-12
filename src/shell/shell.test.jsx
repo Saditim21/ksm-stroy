@@ -283,11 +283,12 @@ describe('a page with an inquiry of its own', () => {
   }, 30000)
 })
 
-// The ground the shell gives a page (src/root.jsx): dark, with the grain over
-// it, on every page. The legacy pages' light ground left with them (M3/M4
-// spec §9): a handle that still says `legacy` changes nothing.
+// The ground the shell gives a page (src/root.jsx): the theme's own, on every
+// page, with the grain's layer over it, which only the dark theme shows
+// (shell.css). The legacy pages' ground left with them (M3/M4 spec §9): a
+// handle that still says `legacy` changes nothing.
 describe('the page’s ground', () => {
-  it('is the dark ground under the grain, whatever the handle says', async () => {
+  it('is the theme’s own under the grain’s layer, whatever the handle says', async () => {
     goOffline()
     const router = createMemoryRouter(
       [{ path: '/', Component: App, children: [{ index: true, Component: () => <p>Стара страница</p>, handle: { legacy: true } }] }],
@@ -301,7 +302,7 @@ describe('the page’s ground', () => {
     expect(document.querySelector('.grain')).toHaveAttribute('aria-hidden', 'true')
   })
 
-  it('is the dark ground on За нас, rebuilt, under the grain', async () => {
+  it('is the theme’s own on За нас, rebuilt, under the grain’s layer', async () => {
     renderSiteAt('/about')
     await screen.findByText(/основана през месец септември 2008/)
 
@@ -310,7 +311,7 @@ describe('the page’s ground', () => {
     expect(document.querySelector('.grain')).toHaveAttribute('aria-hidden', 'true')
   })
 
-  it('is the dark ground on a rebuilt page, under the grain', async () => {
+  it('is the theme’s own on a rebuilt page, under the grain’s layer', async () => {
     renderSiteAt('/eu-proekt')
     await screen.findByRole('heading', { level: 1, name: 'Дигитализация на предприятията' })
 

@@ -3,9 +3,10 @@
    --screen-h for vh, and the system's type. The values, the services, the
    mission and the call to action keep the M4 page's look (spec M3/M4 §7.4).
    The shell, the seam, the hinge and the actions are the site's (src/shell,
-   src/styles/diptych.css), and so is the photos' grade (.grade, M3/M4 §4.3).
-   Every colour is a token or a mix of one, so the page follows the theme;
-   what sits on photographs is .dark, or ivory over its own scrim.
+   src/styles/diptych.css), and so is the photos' grade (.grade, M3/M4 §4.3),
+   which only the dark theme has.
+   Every colour is a token or a mix of one, so the page follows the theme,
+   the veils and scrims on its photographs too: paper by day, black at night.
 
    The page's own stylesheet (src/routes/about.jsx), after the site's: plain
    CSS, in no Tailwind layer.
@@ -68,9 +69,10 @@
 .wl__t img {
   max-width: none;
   object-fit: cover;
-  filter: brightness(.5) saturate(.82);
 }
-.wl__t--c img { filter: brightness(.62) saturate(.9); }
+/* By day in the light theme; in the dark one dimmed, the centre less. */
+:root[data-theme="dark"] .wl__t img { filter: brightness(.5) saturate(.82); }
+:root[data-theme="dark"] .wl__t--c img { filter: brightness(.62) saturate(.9); }
 .wl__full {
   position: absolute;
   inset: 0;
@@ -83,13 +85,21 @@
   height: 100%;
 }
 .wl__full img { max-width: none; object-fit: cover; }
+/* The page's own ground over the photographs, thickest under the motto, thin
+   at the sides. By day it is even across the motto's whole width, and at the
+   foot, under the hint, the wall dissolves into the paper below. Its radii
+   are lengths: Chrome drops a gradient whose radius mixes % into max(). */
 .wl__veil {
+  --ry: calc(var(--screen-h) * .42);
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background: radial-gradient(60% 55% at 50% 50%, rgba(14, 13, 11, .78) 0%, rgba(14, 13, 11, .5) 45%, rgba(14, 13, 11, .15) 100%);
+  background:
+    linear-gradient(to top, color-mix(in srgb, var(--onyx) 94%, transparent) 0, color-mix(in srgb, var(--onyx) 62%, transparent) 9%, transparent 24%),
+    radial-gradient(max(62vw, 460px) var(--ry) at 50% 49%, color-mix(in srgb, var(--onyx) 84%, transparent) 0, color-mix(in srgb, var(--onyx) 80%, transparent) 46%, color-mix(in srgb, var(--onyx) 44%, transparent) 76%, color-mix(in srgb, var(--onyx) 12%, transparent) 100%);
 }
+:root[data-theme="dark"] .wl__veil { background: radial-gradient(60% 55% at 50% 50%, color-mix(in srgb, var(--onyx) 78%, transparent) 0%, color-mix(in srgb, var(--onyx) 50%, transparent) 45%, color-mix(in srgb, var(--onyx) 15%, transparent) 100%); }
 .wl__text {
   position: absolute;
   inset: 0;
@@ -104,38 +114,41 @@
   font: 500 clamp(44px, 6.6vw, 118px)/.98 var(--serif);
   letter-spacing: -.015em;
 }
+/* The masks the lines rise from, with room for the letters' feet and for the
+   second line's slant (as .line-mask, src/styles/diptych.css); the margins
+   take it back, so the lines stand as close as they did. */
 .wl__l,
 .wl__r {
   display: block;
   overflow: clip;
-  padding-bottom: .08em;
+  padding: 0 .14em .26em;
+  margin: 0 -.14em -.18em;
 }
 .wl__l > span,
 .wl__r > span { display: inline-block; }
-.wl__r {
-  color: var(--brass-l);
-  font-style: italic;
-}
+/* Both lines in ink by day, over photographs of every shade; the second in
+   brass at night. */
+.wl__r { font-style: italic; }
+:root[data-theme="dark"] .wl__r { color: var(--brass-l); }
 .wl__sub {
   margin-top: clamp(18px, calc(var(--screen-h) * .03), 30px);
-  color: var(--ivory-2);
+  color: var(--ivory);
   font-size: 15px;
 }
+/* The words after the zoom stand on a plate of the page's own ground, flush
+   in the photograph's corner, so they read over its roofs and trees in either
+   theme and the photograph stays bare. */
 .wl__after {
+  --in: clamp(24px, 3vw, 52px);
   position: absolute;
   z-index: 3;
-  left: var(--gut);
-  bottom: clamp(30px, calc(var(--screen-h) * .07), 72px);
-  max-width: 640px;
-}
-/* The words after the zoom lie on the photograph: a scrim of their own. */
-.wl__after::before {
-  content: '';
-  position: absolute;
-  inset: -40vh -60vw -20vh -10vw;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(55% 60% at 22% 82%, rgba(14, 13, 11, .9), rgba(14, 13, 11, .4) 55%, rgba(14, 13, 11, 0) 80%);
+  left: 0;
+  bottom: 0;
+  max-width: calc(var(--gut) + 640px + var(--in));
+  padding: clamp(20px, calc(var(--screen-h) * .034), 36px) var(--in) clamp(24px, calc(var(--screen-h) * .045), 48px) var(--gut);
+  border-top: 1px solid var(--brass);
+  border-right: 1px solid var(--brass);
+  background: var(--onyx);
 }
 .wl__cap {
   margin-bottom: 12px;
@@ -151,7 +164,7 @@
   display: grid;
   justify-items: center;
   gap: 10px;
-  color: var(--ivory-3);
+  color: var(--ivory);
   font-size: 12px;
   letter-spacing: .04em;
   transform: translateX(-50%);
@@ -225,8 +238,8 @@
   left: 16px;
   bottom: 14px;
   padding: 6px 10px;
-  background: rgba(14, 13, 11, .7);
-  color: #EFE9DD;
+  background: color-mix(in srgb, var(--onyx) 70%, transparent);
+  color: var(--ivory);
   font-size: 13px;
 }
 
@@ -537,11 +550,12 @@
   object-fit: cover;
   object-position: 62% 50%;
 }
-.cta__ph::after {
+/* At night its foot sinks into the footer's ground. */
+:root[data-theme="dark"] .cta__ph::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(14, 13, 11, 0) 55%, rgba(14, 13, 11, .7) 100%);
+  background: linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--onyx) 70%, transparent) 100%);
   pointer-events: none;
 }
 
@@ -555,7 +569,11 @@
     height: calc(var(--screen-h) * 1.5);
     min-height: 0;
   }
-  .wl__after { right: var(--gut); }
+  .wl__veil { --ry: max(calc(var(--screen-h) * .31), 190px); }
+  .wl__after {
+    right: 0;
+    border-right: 0;
+  }
 
   .og__hinge { padding: 0 var(--gut); }
   .og__row { grid-template-columns: 1fr 1fr; }
@@ -692,7 +710,8 @@
 }
 @keyframes about-tile { from { opacity: 0; } to { opacity: 1; } }
 @keyframes about-settle { from { transform: scale(1.16); } to { transform: none; } }
-@keyframes about-rise { from { transform: translateY(110%); } to { transform: none; } }
+/* Past the mask's foot, the room under the letters included. */
+@keyframes about-rise { from { transform: translateY(128%); } to { transform: none; } }
 @keyframes about-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes about-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes about-hint { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }

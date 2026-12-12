@@ -35,8 +35,8 @@ import './book.css'
 //   back to the plate.
 // - With motion (useMotionNow), and from a plate: the plate flies into its
 //   photo's place in the book (Flip.fit, 0.9 s expo.inOut; its picture fills
-//   the flight cropped, never stretched), its grade lifting to true colour
-//   on the way, while the book fades in under it, its bar and foot after,
+//   the flight cropped, never stretched), in the dark theme its grade lifting
+//   to true colour on the way, while the book fades in under it, its bar and foot after,
 //   the seam draws down and the facing page opens from the seam; the photo
 //   takes the plate's place as it lands. The flight waits for Flip and for
 //   the photo to be ready to paint (as the concept does, at most 0.26 s for

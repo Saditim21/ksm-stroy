@@ -13,9 +13,9 @@ import { useMatches } from 'react-router'
 //   header's „Запитване“ goes instead (spec §6.2, §6.12); without one, it
 //   goes to the contact page's form (M3/M4 spec §8).
 //
-// Every page is Diptych's, on the dark ground under the grain (src/root.jsx):
-// the legacy pages' `legacy`, and their light ground with it, left with them
-// (M3/M4 spec §9).
+// Every page is Diptych's, on the theme's own ground (src/root.jsx): the
+// legacy pages' `legacy`, and their ground with it, left with them (M3/M4
+// spec §9).
 //
 // The shell reads the deepest route's handle. The header is the same on every
 // page, solid, and every page starts below it.

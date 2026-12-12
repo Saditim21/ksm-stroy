@@ -122,14 +122,14 @@
   },
   "wall-svc-residential": {
     "path": "/img/wall-svc-residential",
-    "w": 1600,
-    "h": 959,
+    "w": 2006,
+    "h": 1202,
     "widths": [
       240,
       320,
       480
     ],
-    "color": "#777161"
+    "color": "#ABACAC"
   },
   "wall-work-aivazovski": {
     "path": "/img/wall-work-aivazovski",

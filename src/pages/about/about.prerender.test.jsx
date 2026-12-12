@@ -62,7 +62,14 @@ it('prerenders the wall: 35 photographs, the eighteenth its centre', () => {
     expect(img.getAttribute('fetchpriority')).toBe('low')
   }
   expect(d.querySelector('.wl__full img')).toBeNull()
-  expect(d.querySelector('#top').classList.contains('dark')).toBe(true)
+})
+
+// Client feedback, 2026-12: the wall stands in the theme's own colours, by
+// day in the light theme (about.css).
+it('keeps no dark island on the wall', () => {
+  const top = parse(prerender()).querySelector('#top')
+  expect(top.classList.contains('dark')).toBe(false)
+  expect(top.querySelector('.dark')).toBeNull()
 })
 
 it('hides nothing in the opening by markup', () => {

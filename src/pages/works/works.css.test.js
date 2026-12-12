@@ -149,13 +149,17 @@ describe('the plates (spec §7.2, §11)', () => {
 describe('the book (spec §7.2, §4.3)', () => {
   // The book shows its photos, and the strip its thumbnails, in true
   // colour: nothing in book.css filters them. Only the plate that flies in
-  // carries the grade, which lifts as it lands (Book.jsx).
+  // carries the dark theme's grade, which lifts as it lands (Book.jsx). In the
+  // light theme it starts in true colour, spelled out function by function:
+  // GSAP reads `none` as 0 in each of them, and the plate would start black.
   it('shows its photos in true colour', () => {
+    const fly = ['.bk-fly', ':root[data-theme="dark"] .bk-fly']
     for (const rule of book) {
-      if (rule.selectors.includes('.bk-fly')) continue
+      if (rule.selectors.some((selector) => fly.includes(selector))) continue
       expect(valueOf(rule, 'filter'), rule.selector).toBeUndefined()
     }
-    expect(declaredFor('.bk-fly', [], book).filter).toBe('saturate(.5) sepia(.2) brightness(.74) contrast(1.08)')
+    expect(declaredFor(fly[0], [], book).filter).toBe('saturate(1) sepia(0) brightness(1) contrast(1)')
+    expect(declaredFor(fly[1], [], book).filter).toBe('saturate(.5) sepia(.2) brightness(.74) contrast(1.08)')
   })
 
   // Each photo at its own size or below (--w and --h are the photo's).

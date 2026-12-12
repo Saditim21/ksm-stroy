@@ -13,8 +13,8 @@ import { lineOf, photoOf, WORKS } from './works'
 // three-way segmented control (Всички проекти 7 / Завършени проекти 6 /
 // Груб строеж 1; the short labels below 1240 px are works.css's, the long
 // ones the buttons' names). Then the seven works (works.js), each a row
-// across the seam: three of its photos as archive plates left of it, under
-// the archive's grade (spec §4.3), the cover and two smaller ones; its
+// across the seam: three of its photos as archive plates left of it, in the
+// dark theme under the archive's grade (spec §4.3), the cover and two smaller ones; its
 // record right of it: the name, the place and type (the year for Green Life
 // alone), the brass „груб строеж“ tag on Панорама, production's description,
 // its features joined by brass dashes, „Разгледайте проекта“ and its count

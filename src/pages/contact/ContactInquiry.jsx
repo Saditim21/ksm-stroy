@@ -14,11 +14,13 @@ import useInquiryForm from '../../components/inquiry/useInquiryForm'
 import ResponsivePicture from '../../components/ui/ResponsivePicture'
 import RollingNumber from '../../components/ui/RollingNumber'
 import Seam from '../../components/ui/Seam'
+import ThemePicture from '../../components/ui/ThemePicture'
 import { MNOGO_DATED } from '../../config/facts'
 import { apartmentUnits, grFree } from '../../data/availability/select'
 import { useAvailability } from '../../data/availability/useAvailability'
 import grImages from '../../data/images/golden-residence.json'
 import homeImages from '../../data/images/home.json?contact'
+import mnDay from '../../data/images/mn-day.json?contact'
 import mnNight from '../../data/images/mn-night.json'
 import { MN_SNAPSHOT_DATA } from '../../data/mnogofamilna/snapshot.js?contact'
 import { GR_PROJECT } from '../../explorer/projects/gr'
@@ -38,11 +40,12 @@ import '../../components/inquiry/inquiry.css'
 // about | who they are. The form is the site's one inquiry form
 // (useInquiryForm.jsx: its fields, rules, errors, send and thank-you), set
 // out here:
-// - left, sticky (with motion, Diptych §5.8), the subject as a radio group
-//   under „Интересувам се от“, set over the chosen subject's picture: Golden
-//   Residence with its live count, Многофамилна with its dated one, the
-//   three service stills for construction, the KSM mark on umber for
-//   anything else. The visitor's choice opens its picture from the seam (CSS,
+// - left, sticky (with motion, Diptych §5.8), the chosen subject's picture
+//   and, under it on the panel's ground, the subject as a radio group,
+//   „Интересувам се от“: Golden Residence with its live count and
+//   Многофамилна with its dated one, each by day in the light theme and at
+//   night in the dark one (ThemePicture), the three service stills for
+//   construction, the KSM mark on umber for anything else. The visitor's choice opens its picture from the seam (CSS,
 //   1 s; contact.css), at once under reduced motion. The pictures load as
 //   the visitor first reaches for the subjects; the chosen one is there from
 //   the start. Under the subjects, the stale-data notice says so when Golden
@@ -71,8 +74,8 @@ import '../../components/inquiry/inquiry.css'
 // The store outlives the page (inquiryStore.js), so the section clears the
 // option it leaves (ruling C5.1), as InquirySection does.
 //
-// Home's photographs (home.json) and Многофамилна's snapshot come in under a
-// query of their own (?contact): the build gives this page its own copy of
+// Home's photographs (home.json), Многофамилна's day picture and its snapshot
+// come in under a query of their own (?contact): the build gives this page its own copy of
 // what it reads from them, so Home's chunk and Многофамилна's stay as they
 // were (ruling M4-PF3).
 //
@@ -113,11 +116,12 @@ const BUDGETS = [
 // Production's message hint, for construction (its Contact.jsx:405).
 const HINT = 'Опишете подробно вашия проект, изисквания и\u00a0очаквания.'
 
-// Home's three service stills, each in its third of the construction plate.
+// The photographs of Home's three services (ServicesSection.jsx), each in its
+// third of the construction plate.
 const STRIPS = [
-  { id: 'svc-residential', caption: 'Жилищно строителство' },
-  { id: 'svc-renovation', caption: 'Ремонти и\u00a0реновация' },
-  { id: 'svc-commercial', caption: 'Комерсиално строителство' },
+  { id: 'residential', photo: 'svc-residential', caption: 'Жилищно строителство' },
+  { id: 'renovation', photo: 'work-chitalishte', caption: 'Ремонти и\u00a0реновация' },
+  { id: 'commercial', photo: 'work-hotel-paradise', caption: 'Комерсиално строителство' },
 ]
 
 // Whether an address lands on the form.
@@ -141,21 +145,25 @@ function jumpToForm() {
   lenis.scrollTo(y, { immediate: true, force: true })
 }
 
+// The two buildings for sale, by day and at night (framed in contact.css).
+const BUILDINGS = {
+  'golden-residence': { light: { image: grImages['gr-cornerView'] }, dark: { image: grImages['gr-dusk'] } },
+  mnogofamilna: { light: { image: mnDay['mn-day'] }, dark: { image: mnNight['mn-dusk'] } },
+}
+
 // The picture of each subject (`full`: the pictures are wanted).
 function PlateContent({ value, full }) {
   if (value === 'other') return <Mark />
   if (!full) return null
   if (value === 'build') {
-    return STRIPS.map(({ id, caption }) => (
+    return STRIPS.map(({ id, photo, caption }) => (
       <figure key={id} className={`strip strip--${id}`}>
-        <ResponsivePicture image={homeImages[id]} alt="" sizes="(max-width: 900px) 100vw, 50vw" />
+        <ResponsivePicture image={homeImages[photo]} alt="" sizes="(max-width: 900px) 100vw, 50vw" />
         <figcaption>{caption}</figcaption>
       </figure>
     ))
   }
-  return value === 'golden-residence'
-    ? <ResponsivePicture image={grImages['gr-dusk']} alt="" sizes="(max-width: 900px) 100vw, 175vh" />
-    : <ResponsivePicture image={mnNight['mn-dusk']} alt="" sizes="(max-width: 900px) 100vw, 165vh" />
+  return <ThemePicture {...BUILDINGS[value]} alt="" sizes="(max-width: 900px) 100vw, 60vw" />
 }
 
 // A group of fields that folds open as it arrives and closed as it leaves,
@@ -317,7 +325,7 @@ export default function ContactInquiry() {
             Изпратете <em>запитване</em>
           </h2>
         </div>
-        <div className="ask__media dark">
+        <div className="ask__media">
           <div className="ask__frame">
             <div className="ask__plates" aria-hidden="true">
               {SUBJECTS.map(({ option: { value } }) => (

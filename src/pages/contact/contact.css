@@ -117,7 +117,7 @@
 
 /* ---------- 2. #zapitvane, what you ask about | who you are ---------- */
 /* One form across both halves: the heading over the fields on the right, the
-   subjects over their picture on the left, sticky where motion is allowed
+   subjects under their picture on the left, sticky where motion is allowed
    (Diptych §5.8: no sticky media without it). */
 .ask {
   position: relative;
@@ -136,40 +136,38 @@
   grid-row: 1;
   padding: calc(var(--header-h) + clamp(24px, calc(var(--screen-h) * .05), 64px)) var(--gut) 0 clamp(28px, 4vw, 80px);
 }
+/* One screen, or the room a picture and the four subjects need. */
 .ask__media {
   position: relative;
   grid-column: 1;
   grid-row: 1 / span 2;
   align-self: start;
-  height: var(--screen-h);
+  height: max(var(--screen-h), 620px);
 }
 /* The picture starts below the bar, below the whole header while a landing
-   holds the EU row (src/shell/landingHold.js), and follows the row up. */
+   holds the EU row (src/shell/landingHold.js), and follows the row up. It
+   takes what the subjects under it leave. */
 .ask__frame {
   position: absolute;
   inset: var(--bar-h) 0 0;
-  overflow: hidden;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   background: var(--umber);
   transition: top .5s var(--e-out);
 }
-/* The scrim under the subjects. */
-.ask__frame::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(180deg, rgba(14, 13, 11, .34) 0%, rgba(14, 13, 11, 0) 18%, rgba(14, 13, 11, 0) 34%, rgba(14, 13, 11, .72) 58%, rgba(14, 13, 11, .95) 100%);
-  pointer-events: none;
-}
+/* The pictures, over a brass rule. */
 .ask__plates {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--brass);
 }
-/* Each subject's picture; the chosen one shows, over the one it opens from. */
+/* Each subject's picture; the chosen one shows, over the one it opens from,
+   which it covers as it opens (its own ground, for the strips' names). */
 .plate {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  background: var(--umber);
   visibility: hidden;
 }
 .plate.is-on,
@@ -181,61 +179,60 @@
   height: 100%;
 }
 .plate img { object-fit: cover; }
-.plate--golden-residence img { object-position: 80% 60%; }
-.plate--mnogofamilna img { object-position: 66% 56%; }
-/* Construction or renovation: Home's three service stills, a strip each. */
+/* The day picture, then the night one. */
+.plate--golden-residence .only-light img { object-position: 50% 22%; }
+.plate--golden-residence .only-dark img { object-position: 80% 60%; }
+.plate--mnogofamilna .only-light img { object-position: 72% 12%; }
+.plate--mnogofamilna .only-dark img { object-position: 66% 56%; }
+/* Construction or renovation: Home's three service stills side by side, each
+   over its name; the names share a row, so the stills end on one line. */
 .plate--build {
   display: grid;
-  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr) auto;
 }
 .strip {
-  position: relative;
+  display: grid;
+  grid-row: 1 / span 2;
+  grid-template-rows: subgrid;
   margin: 0;
-  overflow: hidden;
 }
-.strip + .strip { border-top: 1px solid var(--brass); }
-.strip img { filter: brightness(.74); }
-.strip--svc-renovation img { object-position: 40% 42%; }
-.strip--svc-commercial img { object-position: 50% 38%; }
+.strip + .strip { border-left: 1px solid var(--brass); }
+.strip picture { min-height: 0; }
+.strip--residential img { object-position: 74% 50%; }
+.strip--renovation img { object-position: 40% 42%; }
+.strip--commercial img { object-position: 50% 38%; }
 .strip figcaption {
-  position: absolute;
-  z-index: 2;
-  top: 16px;
-  left: var(--gut);
-  color: var(--ivory);
+  padding: 12px 14px 13px;
+  overflow-wrap: anywhere;
+  color: var(--ivory-2);
   font-size: 13px;
+  line-height: 1.35;
   letter-spacing: .02em;
-  text-shadow: 0 1px 12px rgba(14, 13, 11, .8);
 }
 /* Anything else: the KSM mark on umber, lit from the seam as the doors are. */
 .plate--other {
   display: grid;
-  place-items: start center;
-  padding-top: 16%;
+  place-items: center;
   background: radial-gradient(90% 60% at 100% 40%, rgba(184, 149, 74, .1), transparent 64%), var(--umber);
 }
 .plate--other svg {
   width: clamp(110px, 11vw, 170px);
-  height: auto;
+  max-height: 72%;
   overflow: visible;
   color: var(--brass);
   stroke-width: 2.6;
 }
 
-/* The four subjects, set like the menu's pages over the picture's foot:
-   serif names against the seam, the chosen one ivory with the menu's brass
-   dash, the others stone. One tab stop; the ring on the whole row. */
+/* The four subjects, set like the menu's pages under the picture: serif
+   names against the seam, the chosen one ivory with the menu's brass dash,
+   the others stone. One tab stop; the ring on the whole row. */
 .subj {
-  position: absolute;
-  z-index: 2;
-  right: 0;
-  bottom: 0;
-  left: 0;
   display: grid;
   justify-items: end;
   min-width: 0;
   margin: 0;
-  padding: 0 clamp(28px, 4vw, 80px) clamp(30px, calc(var(--screen-h) * .056), 64px) var(--gut);
+  padding: clamp(18px, calc(var(--screen-h) * .032), 40px) clamp(28px, 4vw, 80px) clamp(18px, calc(var(--screen-h) * .04), 52px) var(--gut);
   border: 0;
   text-align: right;
 }
@@ -464,40 +461,18 @@
   .ask__frame {
     position: relative;
     inset: auto;
-    overflow: visible;
+    display: block;
     background: transparent;
   }
-  .ask__frame::after { display: none; }
-  .ask__plates {
-    position: relative;
-    aspect-ratio: 4 / 3;
-    overflow: hidden;
-    background: var(--umber);
-  }
-  .ask__plates::after {
-    content: '';
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 2;
-    height: 1px;
-    background: var(--brass);
-  }
+  .ask__plates { aspect-ratio: 4 / 3; }
+  /* The longest word, „строителство“, whole in a third of a 320 px phone. */
   .strip figcaption {
-    top: 10px;
+    padding: 10px 5px 11px 8px;
     font-size: 12px;
-  }
-  .plate--other {
-    place-items: center;
-    padding-top: 0;
+    letter-spacing: 0;
   }
   .subj {
-    position: relative;
     justify-items: start;
-    /* The island's own ground (.ask__media.dark): its ivory text reads on it
-       in either theme, until the island goes. */
-    background: var(--onyx);
     padding: 26px var(--gut) 20px;
     text-align: left;
   }

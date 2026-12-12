@@ -127,12 +127,20 @@ describe('#zapitvane, the form', () => {
     expect(group.hasAttribute('disabled')).toBe(false)
   })
 
-  it('shows Golden Residence’s picture under the subjects', () => {
+  // Client feedback, 2026-12: by day in the light theme, at night in the dark
+  // one, as everywhere a building for sale is shown (Gate B).
+  it('shows Golden Residence’s picture over the subjects, by day and at night', () => {
     const plates = [...inquiry().querySelectorAll('.plate')]
     expect(plates.map((plate) => plate.getAttribute('data-plate'))).toEqual(['golden-residence', 'mnogofamilna', 'build', 'other'])
     expect(plates.filter((plate) => plate.classList.contains('is-on')).map((plate) => plate.getAttribute('data-plate'))).toEqual(['golden-residence'])
-    expect(plates[0].querySelector('img').getAttribute('src')).toMatch(/^\/img\/gr-dusk-\d+\.webp$/)
+    const pictures = [...plates[0].querySelectorAll('picture')]
+    const theme = (picture) => ['only-light', 'only-dark'].filter((name) => picture.classList.contains(name)).join()
+    expect(pictures.map((picture) => [theme(picture), picture.querySelector('img').getAttribute('src').replace(/-\d+\.webp$/, '')])).toEqual([
+      ['only-light', '/img/gr-cornerView'],
+      ['only-dark', '/img/gr-dusk'],
+    ])
     expect(plates[0].closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(inquiry().querySelector('.dark')).toBeNull()
   })
 
   it('has the form’s fields, its consent and its action, and no construction group yet', () => {

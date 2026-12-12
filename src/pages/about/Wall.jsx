@@ -5,9 +5,11 @@ import { PHOTOS, WALL, WALL_CENTRE } from './photos'
 
 // За нас's opening, #top, the page's one moment (polish spec §4; the concept
 // design/2026-11-19-polish-concepts/ab-a.html): thirty-five of the company's
-// own photographs as a wall larger than the screen, darkened, the motto over
-// it, „Добрата работа –“ over „реклама за майстора“, and the company in a
-// line. On a photograph, so dark in both themes.
+// own photographs as a wall larger than the screen, the motto over it,
+// „Добрата работа –“ over „реклама за майстора“, and the company in a line.
+// It follows the theme (client feedback 2026-12; about.css): by day the
+// photographs undimmed under a veil of paper, the motto in ink; at night
+// dimmed under a black one, the motto in ivory and brass.
 //
 // The wall comes up from its centre out and the motto rises (about.css, CSS
 // from the first paint, under the motion gate). Then the scroll, pinned and
@@ -89,7 +91,7 @@ export default function Wall() {
   })
 
   return (
-    <section ref={ref} className="wl dark" id="top" aria-labelledby="about-h">
+    <section ref={ref} className="wl" id="top" aria-labelledby="about-h">
       <div className="wl__pin">
         <div className="wl__grid" aria-hidden="true">
           {WALL.map((image, i) => (

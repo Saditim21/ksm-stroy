@@ -165,9 +165,12 @@ describe('the seam and the halves (spec §4)', () => {
 })
 
 // M3/M4 spec §4.3: the archive photos on Обекти and За нас take one grade, in
-// CSS; the Обекти book shows its photos in true colour.
-it('.grade has the spec’s filter', () => {
-  expect(declared(only('.grade'))).toEqual({ filter: 'saturate(.5) sepia(.2) brightness(.74) contrast(1.08)' })
+// CSS; the Обекти book shows its photos in true colour. The grade darkens them
+// toward the dark theme's ground, so it is that theme's alone: in the light
+// one they stand in true colour (client feedback, 2026-12).
+it('.grade has the spec’s filter, in the dark theme alone', () => {
+  expect(declared(only(':root[data-theme="dark"] .grade'))).toEqual({ filter: 'saturate(.5) sepia(.2) brightness(.74) contrast(1.08)' })
+  expect(rules.filter((rule) => rule.selectors.includes('.grade'))).toEqual([])
 })
 
 // Polish spec §5: the hovers that brighten to the brightest the ground
