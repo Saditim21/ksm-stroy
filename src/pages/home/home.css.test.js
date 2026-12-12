@@ -537,12 +537,24 @@ describe('the services (spec §6.9; extract §4.11; client feedback 2026-12, §5
 })
 
 describe('the works (spec §6.10; extract §4.12)', () => {
-  // Spec §5.8: no sticky works media without motion.
-  it('keeps the media beside the list one screen tall, sticky only with motion and the halves side by side', () => {
+  // A phone held upright stacks the section; on its side it has the halves
+  // side by side, as a desktop.
+  const STACKED = '@media (max-width: 900px) and (orientation: portrait)'
+  const ON_ITS_SIDE = '@media (max-width: 900px) and (orientation: landscape)'
+
+  // Spec §5.8: no sticky works media without motion. With it the chosen
+  // work's cover stays on the screen while the list passes: beside the list,
+  // or on a phone above it, under the header (the second review, 2026-12: a
+  // tap on a phone changed a cover that was off the screen).
+  it('keeps the media on the screen as the list passes, only with motion', () => {
     expect(declaredFor('.works__media')).toMatchObject({ position: 'relative', height: 'var(--screen-h)', background: 'var(--umber)' })
     const sticky = rules.filter((rule) => valueOf(rule, 'position') === 'sticky')
-    expect(sticky.map((rule) => [rule.selector, rule.atRules])).toEqual([[':root.js .works__media', [NO_PREFERENCE, '@media (min-width: 901px)']]])
+    expect(sticky.map((rule) => [rule.selector, rule.atRules])).toEqual([[':root.js .works__media', [NO_PREFERENCE]]])
     expect(valueOf(sticky[0], 'top')).toBe('0')
+    // Stacked, the rows pass under it: it stands over them, below the bar,
+    // and a row the keyboard reaches scrolls clear of it.
+    expect(declaredFor(':root.js .works__media', [NO_PREFERENCE, STACKED])).toMatchObject({ top: 'var(--bar-h)', 'z-index': '1' })
+    expect(declaredFor(':root.js .works__items button', [NO_PREFERENCE, STACKED])['scroll-margin-top']).toBe('calc(var(--cover) + 60px)')
   })
 
   // The covers on show stack in the order they were chosen, which the
@@ -567,15 +579,41 @@ describe('the works (spec §6.10; extract §4.12)', () => {
   it('sets the caption under the cover, in a row of its own that two lines fit', () => {
     expect(declaredFor('.works__media')).toMatchObject({ display: 'grid', 'grid-template-rows': 'minmax(0, 1fr) auto' })
     expect(declaredFor('.works__frame').position).toBe('relative')
-    for (const atRules of [[], [PHONE]]) {
+    for (const atRules of [[], [STACKED]]) {
       const caption = declaredFor('.works__cap', atRules)
       for (const prop of ['position', 'background', 'height', 'z-index']) expect(caption, prop).not.toHaveProperty(prop)
       expect(caption['min-height'], 'room for two lines').toBeTruthy()
     }
   })
 
-  it('sets the cover above the list on a phone, .62 of the screen tall, its caption under it', () => {
-    expect(declaredFor('.works__media', [PHONE])).toMatchObject({ height: 'auto', 'grid-template-rows': 'calc(var(--screen-h) * .62) auto' })
+  // The heading and its lead, then the cover over the list it belongs to, as
+  // Контакти stacks its subjects. The cover is 3:2, near the photographs' own
+  // shape, and two fifths of the screen at most, so the list has the larger
+  // part of it. The flex column is what lets the cover stay for the whole list:
+  // in a grid it could not leave its own row.
+  it('stacks the heading, the cover and the list on a phone held upright', () => {
+    expect(declaredFor('.works', [STACKED])).toMatchObject({ display: 'flex', 'flex-direction': 'column', '--cover': 'min(calc(100vw * 2 / 3), calc(var(--screen-h) * .4))' })
+    expect(declaredFor('.works__list', [STACKED]).display).toBe('contents')
+    expect(declaredFor('.works__media', [STACKED])).toMatchObject({ height: 'auto', 'grid-template-rows': 'var(--cover) auto' })
+    const order = (selector) => Number(declaredFor(selector, [STACKED]).order)
+    const places = ['.works__list .h2', '.works__list .lead', '.works__media', '.works__items'].map(order)
+    expect(places).toEqual([...places].sort((a, b) => a - b))
+    expect(new Set(places).size).toBe(4)
+  })
+
+  it('sets a phone on its side as a desktop, the seam between the halves', () => {
+    expect(declaredFor('.works', [ON_ITS_SIDE])['grid-template-columns']).toBe('1fr 1fr')
+    expect(declaredFor('.works > .seam', [ON_ITS_SIDE]).display).toBe('block')
+    for (const selector of ['.works__media', '.works__cap', '.works__list']) {
+      expect(rulesFor(rules, selector).filter((rule) => rule.atRules.includes(PHONE)).map((rule) => rule.selector), selector).toEqual([])
+    }
+  })
+
+  // The places and „груб строеж“: 14 and 13 px at least, for readers who need
+  // them larger.
+  it('sets a work’s place no smaller than 14 px', () => {
+    expect(Number.parseFloat(declaredFor('.works__items .small')['font-size'])).toBeGreaterThanOrEqual(14)
+    expect(Number.parseFloat(declaredFor('.works__items .tag')['font-size'])).toBeGreaterThanOrEqual(13)
   })
 })
 

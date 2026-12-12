@@ -187,8 +187,8 @@ describe('with motion', () => {
     expect(stub.clipOf(layers[1])).toBeUndefined()
   })
 
-  it('wipes in from the top on a phone', async () => {
-    window.matchMedia('(max-width: 900px)').matches = true
+  it('wipes in from the top on a phone held upright, where the cover stands over the list', async () => {
+    window.matchMedia('(max-width: 900px) and (orientation: portrait)').matches = true
     const user = userEvent.setup({ delay: null })
     render(<WorksSection />)
     await user.click(buttons()[2])

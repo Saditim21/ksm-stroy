@@ -10,7 +10,9 @@ import useReveals from '../../motion/useReveals'
 // motion (home.css), with the chosen work's cover and, under it, its caption
 // (client feedback 2026-12, §5.8: a light section, no word on a photograph);
 // on the right, the heading, Blog's description (Blog.jsx:787) and production's six
-// completed works (Blog.jsx:128–197), each a button.
+// completed works (Blog.jsx:128–197), each a button. A phone held upright
+// shows the heading, then the cover over the list, where it stays under the
+// header as the list passes (home.css), so a tap always shows what it chose.
 //
 // Pointing at a work with a mouse, focusing it or clicking it chooses it.
 // With motion its cover wipes in from the seam (from the top on a phone) over
@@ -64,7 +66,8 @@ const WORKS = [
 // at 1440 × 900 the 16:9 one is 92 % of the screen wide. Every cover's
 // largest file is what the panel needs.
 const COVER_SIZES = '(max-width: 900px) 100vw, 92vw'
-const PHONE = '(max-width: 900px)'
+// Where the cover stands over the list, not beside it (home.css).
+const STACKED = '(max-width: 900px) and (orientation: portrait)'
 
 // The covers on show, bottom to top, one show per choice:
 // { work, key, own, wipe }.
@@ -87,10 +90,10 @@ function clearWipes(root, wipes) {
   })
 }
 
-// Wipes `layer` in from the seam, or from the top on a phone, over the layers
-// under it (home.js:248-252).
+// Wipes `layer` in from the seam, or from the top where the cover stands over
+// the list, over the layers under it (home.js:248-252).
 function wipeIn(gsap, layer, onComplete) {
-  const fromSeam = window.matchMedia(PHONE).matches ? 'inset(0% 0% 100% 0%)' : 'inset(0% 0% 0% 100%)'
+  const fromSeam = window.matchMedia(STACKED).matches ? 'inset(0% 0% 100% 0%)' : 'inset(0% 0% 0% 100%)'
   return gsap
     .timeline({ onComplete })
     .fromTo(layer, { clipPath: fromSeam }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1, ease: 'expo.inOut' })

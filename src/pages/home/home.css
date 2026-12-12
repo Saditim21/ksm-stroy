@@ -628,8 +628,8 @@
 /* ---------- the completed works (spec §6.10; extract §4.12) ---------- */
 /* Beside the list, a panel one screen tall: the chosen work's cover, framed
    below the bar, and its caption under it, on the panel's own ground (client
-   feedback 2026-12, §5.8). It stays beside the list as the list scrolls only
-   with motion, and with the halves side by side (spec §5.8). */
+   feedback 2026-12, §5.8). It stays on the screen as the list scrolls only
+   with motion (spec §5.8). */
 .works { align-items: stretch; }
 .works__media {
   position: relative;
@@ -699,13 +699,13 @@
 }
 .works__items .small {
   grid-column: 1 / -1;
-  font-size: 13px;
+  font-size: 14px;
 }
 .works__items .tag {
   padding: 3px 8px;
   border: 1px solid color-mix(in srgb, var(--brass-l) 40%, transparent);
   color: var(--brass-l);
-  font-size: 12px;
+  font-size: 13px;
   white-space: nowrap;
 }
 /* The chosen work, and one a pointer is on: a brass underline draws, and
@@ -734,20 +734,29 @@
     transform: translateX(10px);
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  @media (min-width: 901px) {
-    :root.js .works__media {
-      position: sticky;
-      top: 0;
-    }
+/* A phone held upright: the heading and its lead, then the cover over the
+   list it belongs to, 3:2 and at most two fifths of the screen, its caption
+   under it, again with room for two lines, so the list holds still under the
+   finger that chooses. A column of boxes, not a grid, whose row would not let
+   the cover stay while the list passes (below). */
+@media (max-width: 900px) and (orientation: portrait) {
+  .works {
+    --cover: min(calc(100vw * 2 / 3), calc(var(--screen-h) * .4));
+    display: flex;
+    flex-direction: column;
   }
-}
-/* Phones: the cover above the list, .62 of the screen tall, its caption under
-   it, again with room for two lines, so the list holds still under the finger
-   that chooses. */
-@media (max-width: 900px) {
+  .works__list { display: contents; }
+  .works__list .h2 {
+    order: 1;
+    margin: 0 var(--gut) 20px;
+  }
+  .works__list .lead {
+    order: 2;
+    margin: 0 var(--gut) 32px;
+  }
   .works__media {
-    grid-template-rows: calc(var(--screen-h) * .62) auto;
+    order: 3;
+    grid-template-rows: var(--cover) auto;
     height: auto;
     padding-top: 0;
   }
@@ -755,7 +764,31 @@
     min-height: 60px;
     padding: 11px var(--gut) 8px;
   }
-  .works__list { padding: 36px var(--gut) 80px; }
+  .works__items {
+    order: 4;
+    margin: 0 var(--gut) 80px;
+  }
+}
+/* On its side it is too low for that: the halves stand side by side, as on a
+   desktop, the seam between them. */
+@media (max-width: 900px) and (orientation: landscape) {
+  .works { grid-template-columns: 1fr 1fr; }
+  .works > .seam { display: block; }
+}
+/* With motion the cover stays as the list passes, so a choice always shows:
+   beside it, or over it under the bar, where the rows go under the cover. */
+@media (prefers-reduced-motion: no-preference) {
+  :root.js .works__media {
+    position: sticky;
+    top: 0;
+  }
+  @media (max-width: 900px) and (orientation: portrait) {
+    :root.js .works__media {
+      top: var(--bar-h);
+      z-index: 1;
+    }
+    :root.js .works__items button { scroll-margin-top: calc(var(--cover) + 60px); }
+  }
 }
 
 /* ---------- the floor-by-floor teaser (spec §6.11; extract §4.13) ---------- */
