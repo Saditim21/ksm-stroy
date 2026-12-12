@@ -450,51 +450,58 @@
 
 /* ---------- the services (spec §6.9; extract §4.11) ---------- */
 /* After the hinge, three columns on umber, split by brass seams that travel
-   with them as one widens. Side by side the row runs into the works with no
-   padding below it. A phone keeps the section's 88 px (.sec,
-   src/styles/diptych.css), as in the concept, where the phone rule comes
-   after this one: the site's stylesheet loads before this one, so an
-   unscoped rule here would beat it. */
+   with them as one widens. Light since the client's feedback (2026-12, §5.8):
+   each column is its numeral, its photograph in a frame, its title and its
+   sentence, one under another, and no word lies on a photograph. Side by side
+   the row runs into the works with no padding below it. A phone keeps the
+   section's 88 px (.sec, src/styles/diptych.css), as in the concept, where
+   the phone rule comes after this one: the site's stylesheet loads before
+   this one, so an unscoped rule here would beat it. */
 @media (min-width: 901px) {
   .svc { padding-bottom: 0; }
 }
+/* A container, so a column's sentence can measure itself by the row. */
 .svc__cols {
+  --pad: clamp(28px, 3.4vw, 56px);
+  container-type: inline-size;
   position: relative;
   display: flex;
-  height: clamp(470px, calc(var(--screen-h) * .6), 600px);
   border-top: 1px solid var(--hair-2);
   border-bottom: 1px solid var(--hair-2);
   background: var(--umber);
 }
 .svc__col {
   position: relative;
-  isolation: isolate;
-  display: flex;
   flex: 1 1 0;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 24px;
   min-width: 0;
-  padding: clamp(30px, 3.2vw, 48px) clamp(28px, 3.4vw, 56px) clamp(36px, 3.8vw, 58px);
+  padding: clamp(30px, 3.2vw, 48px) var(--pad) clamp(36px, 3.8vw, 58px);
   overflow: hidden;
   transition: flex-grow .8s var(--e-out);
 }
-/* The site's ring, inside the column: the row runs from edge to edge of the
-   screen, so a ring outside the first or the last column would fall off it. */
-.svc__col:focus-visible { outline-offset: -4px; }
 .svc__col > .seam {
   left: 0;
   margin-left: 0;
   z-index: 2;
 }
-/* The photo, behind the words, hidden until its column opens. */
+/* The numeral, outlined in brass. */
+.svc__n {
+  display: block;
+  color: transparent;
+  font-family: var(--serif);
+  font-size: clamp(72px, 6.4vw, 108px);
+  font-weight: 500;
+  line-height: .84;
+  letter-spacing: -.02em;
+  -webkit-text-stroke: 1px var(--brass);
+  opacity: .7;
+  transition: opacity .6s var(--e-out);
+}
+/* The photograph's frame: as wide as its column, and of a height of its own,
+   so it moves no word as the column widens. */
 .svc__img {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: 0;
-  clip-path: inset(100% 0 0 0);
-  transition: clip-path 1s var(--e-out), opacity .6s var(--e-out);
+  height: clamp(200px, calc(var(--screen-h) * .36), 400px);
+  margin: 24px 0 26px;
+  overflow: hidden;
 }
 .svc__img picture,
 .svc__img img {
@@ -505,30 +512,9 @@
 .svc__img img {
   max-width: none;
   object-fit: cover;
-  filter: brightness(.66);
-  transform: scale(1.14);
-  transition: transform 1.6s var(--e-out);
-}
-.svc__img::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(0deg, rgba(14, 13, 11, .95) 0%, rgba(14, 13, 11, .42) 50%, rgba(14, 13, 11, .62) 100%);
 }
 .svc__photo--renovation { object-position: 40% 50%; }
 .svc__photo--commercial { object-position: 50% 35%; }
-/* The numeral, outlined in brass. */
-.svc__n {
-  color: transparent;
-  font-family: var(--serif);
-  font-size: clamp(110px, 11vw, 184px);
-  font-weight: 500;
-  line-height: .84;
-  letter-spacing: -.02em;
-  -webkit-text-stroke: 1px var(--brass);
-  opacity: .58;
-  transition: opacity .6s var(--e-out);
-}
 .svc__t {
   max-width: 8.5em;
   font-family: var(--serif);
@@ -536,25 +522,25 @@
   font-weight: 500;
   line-height: 1.04;
 }
-/* A fixed measure, so a narrowed column never rewraps its hidden line, and
-   its title holds still. */
+/* A fixed measure, no more than a column has at its narrowest (over 28.6 % of
+   the row, as another widens, below), so no line breaks anew as the columns
+   move. */
 .svc__d {
-  width: 23em;
+  width: calc(28.6cqi - 2 * var(--pad));
+  max-width: 23em;
   margin-top: 14px;
   color: var(--ivory-2);
   font-size: 16px;
   line-height: 1.6;
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity .5s var(--e-out), transform .6s var(--e-out);
+  text-wrap: pretty;
 }
-/* The underline that draws as the column opens. */
+/* The underline that draws under the column pointed at. */
 .svc__col::after {
   content: '';
   position: absolute;
-  right: clamp(28px, 3.4vw, 56px);
+  right: var(--pad);
   bottom: 0;
-  left: clamp(28px, 3.4vw, 56px);
+  left: var(--pad);
   height: 1px;
   background: var(--brass-l);
   transform: scaleX(0);
@@ -563,152 +549,99 @@
 }
 
 /* Where a fine pointer hovers and the columns sit side by side, the column
-   pointed at, or focused, opens: its photo from the bottom, its numeral at
-   full strength, its line after 0.12 s, its underline. */
+   pointed at answers: its numeral at full strength, its underline. */
 @media (hover: hover) and (pointer: fine) and (min-width: 901px) {
-  .svc__col:hover .svc__img,
-  .svc__col:focus-visible .svc__img {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
-  }
-  .svc__col:hover .svc__img img,
-  .svc__col:focus-visible .svc__img img { transform: scale(1); }
-  .svc__col:hover .svc__n,
-  .svc__col:focus-visible .svc__n { opacity: 1; }
-  .svc__col:hover .svc__d,
-  .svc__col:focus-visible .svc__d {
-    opacity: 1;
-    transform: none;
-    transition-delay: .12s;
-  }
-  .svc__col:hover::after,
-  .svc__col:focus-visible::after { transform: scaleX(1); }
-  :root:not(.js) .svc__col:hover::after,
-  :root:not(.js) .svc__col:focus-visible::after { opacity: 1; }
+  .svc__col:hover .svc__n { opacity: 1; }
+  .svc__col:hover::after { transform: scaleX(1); }
+  :root:not(.js) .svc__col:hover::after { opacity: 1; }
 }
 
 /* With motion it widens too, over 0.8 s, and the seams travel with it
-   (Review Focus 3: a tap, a pen and a phone never widen a column). */
+   (Review Focus 3: a tap, a pen and a phone never widen a column): its frame
+   shows more of the photograph, which fills it by its height. */
 @media (prefers-reduced-motion: no-preference) {
   @media (hover: hover) and (pointer: fine) and (min-width: 901px) {
-    :root.js .svc__cols:hover .svc__col,
-    :root.js .svc__cols:has(.svc__col:focus-visible) .svc__col { flex-grow: .78; }
-    :root.js .svc__cols .svc__col:hover,
-    :root.js .svc__cols:has(.svc__col:focus-visible) .svc__col:focus-visible { flex-grow: 1.7; }
-  }
-}
-
-/* A touch screen wider than a phone, or a pen, has nothing to point with:
-   every column shows its photo at half strength and its line. */
-@media (hover: none) and (min-width: 901px), (pointer: coarse) and (min-width: 901px) {
-  .svc__img {
-    opacity: .5;
-    clip-path: none;
-  }
-  .svc__img img { transform: none; }
-  .svc__d {
-    width: auto;
-    max-width: 24em;
-    opacity: 1;
-    transform: none;
+    :root.js .svc__cols:hover .svc__col { flex-grow: .86; }
+    :root.js .svc__cols .svc__col:hover { flex-grow: 1.28; }
   }
 }
 
 /* Without motion (no `js`: reduced motion, Save-Data) the columns stay equal,
-   for the widening needs :root.js, and the reveal only fades, over 0.25 s
+   for the widening needs :root.js, and the answer only fades, over 0.25 s
    (spec §5.8). Each fade's duration is important, and these rules are more
    specific than the reduced-motion clamp (src/index.css: 1 ms, important,
    on every element), which this stylesheet loads after, so the clamp never
    cuts them (ruling F13). */
-:root:not(.js) .svc__img {
-  clip-path: none;
-  transition: opacity .25s var(--e-soft) !important;
-}
-:root:not(.js) .svc__img img {
-  transform: none;
-  transition: none !important;
-}
 :root:not(.js) .svc__n { transition: opacity .25s var(--e-soft) !important; }
-:root:not(.js) .svc__d {
-  transform: none;
-  transition: opacity .25s var(--e-soft) !important;
-}
 :root:not(.js) .svc__col::after {
   opacity: 0;
   transform: none;
   transition: opacity .25s var(--e-soft) !important;
 }
-/* With no widening the fixed measure has nothing to keep still, and an equal
-   column narrower than 23em (901 to about 1100 px) would cut its line at its
-   overflow: the line takes the column's width, at most 23em (spec §5.8: the
-   feedback stays). No `js`, or reduced motion switched on later, where `js`
-   stays but the widening's media query no longer holds. Touch screens and
-   phones keep their own measure. */
-@media (hover: hover) and (pointer: fine) and (min-width: 901px) {
-  :root:not(.js) .svc__d {
-    width: auto;
-    max-width: 23em;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  @media (hover: hover) and (pointer: fine) and (min-width: 901px) {
-    .svc__d {
-      width: auto;
-      max-width: 23em;
-    }
-  }
-}
 
-/* Phones: the columns stack, each with its photo and its line, a brass rule
-   between them. */
+/* Phones: the columns stack, a brass rule between them, each photograph over
+   its numeral and its words side by side; from 600 px, a tablet held upright,
+   beside them. */
 @media (max-width: 900px) {
-  .svc__cols {
-    flex-direction: column;
-    height: auto;
-  }
+  .svc__cols { flex-direction: column; }
   .svc__col {
-    gap: 36px;
-    min-height: 300px;
-    padding: 26px var(--gut) 30px;
+    flex: none;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'img img'
+      'n words';
+    align-items: start;
+    gap: 20px 18px;
+    padding: 28px var(--gut) 32px;
   }
   .svc__col + .svc__col { border-top: 1px solid var(--brass); }
   .svc__col > .seam,
   .svc__col::after { display: none; }
   .svc__img {
-    opacity: .62;
-    clip-path: none;
+    grid-area: img;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    margin: 0;
   }
-  .svc__img img { transform: none; }
   .svc__n {
-    font-size: 92px;
-    opacity: .9;
+    grid-area: n;
+    font-size: 64px;
+    opacity: 1;
   }
+  .svc__body { grid-area: words; }
   .svc__t { font-size: 32px; }
   .svc__d {
     width: auto;
     max-width: 24em;
     margin-top: 10px;
-    font-size: 15px;
-    opacity: 1;
-    transform: none;
+  }
+}
+@media (min-width: 600px) and (max-width: 900px) {
+  .svc__col {
+    grid-template-columns: 46% auto minmax(0, 1fr);
+    grid-template-areas: 'img n words';
+    column-gap: 24px;
   }
 }
 
 /* ---------- the completed works (spec §6.10; extract §4.12) ---------- */
 /* Beside the list, a panel one screen tall: the chosen work's cover, framed
-   below the bar, and its caption. It stays beside the list as the list
-   scrolls only with motion, and with the halves side by side (spec §5.8). */
+   below the bar, and its caption under it, on the panel's own ground (client
+   feedback 2026-12, §5.8). It stays beside the list as the list scrolls only
+   with motion, and with the halves side by side (spec §5.8). */
 .works { align-items: stretch; }
 .works__media {
   position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   height: var(--screen-h);
+  padding-top: calc(var(--bar-h) + var(--screen-h) * .03);
   overflow: hidden;
   background: var(--umber);
 }
 .works__frame {
-  position: absolute;
-  inset: calc(var(--bar-h) + var(--screen-h) * .03) 0 calc(var(--screen-h) * .06) 0;
-  z-index: 1;
+  position: relative;
   overflow: hidden;
 }
 /* Every cover is in the frame, hidden but for those on show: the chosen
@@ -732,15 +665,13 @@
   max-width: none;
   object-fit: cover;
 }
+/* Room for two lines, so a longer name never moves the cover. */
 .works__cap {
-  position: absolute;
-  bottom: calc(var(--screen-h) * .06 + 22px);
-  left: clamp(28px, 4vw, 64px);
-  z-index: 2;
-  padding: 8px 12px;
-  background: rgba(14, 13, 11, .66);
+  min-height: max(62px, calc(var(--screen-h) * .08));
+  padding: 13px clamp(28px, 4vw, 64px) 8px;
   color: var(--ivory-2);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.45;
 }
 .works__list {
   display: grid;
@@ -811,16 +742,20 @@
     }
   }
 }
-/* Phones: the cover above the list, .62 of the screen tall. */
+/* Phones: the cover above the list, .62 of the screen tall, its caption under
+   it, again with room for two lines, so the list holds still under the finger
+   that chooses. */
 @media (max-width: 900px) {
-  .works__media { height: calc(var(--screen-h) * .62); }
-  .works__frame { inset: 0; }
-  .works__cap {
-    bottom: 16px;
-    left: var(--gut);
-    max-width: calc(100% - 2 * var(--gut));
+  .works__media {
+    grid-template-rows: calc(var(--screen-h) * .62) auto;
+    height: auto;
+    padding-top: 0;
   }
-  .works__list { padding: 40px var(--gut) 80px; }
+  .works__cap {
+    min-height: 60px;
+    padding: 11px var(--gut) 8px;
+  }
+  .works__list { padding: 36px var(--gut) 80px; }
 }
 
 /* ---------- the floor-by-floor teaser (spec §6.11; extract §4.13) ---------- */

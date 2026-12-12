@@ -15,6 +15,8 @@ engine.motion = recorder.motion
 // user-approved heading over production's lead (Home.jsx:72), then three
 // columns, each an article named by its title, with production's sentences
 // (Home.jsx:16–27) and an outlined numeral that assistive technology skips.
+// By day since the client's feedback (2026-12, §5.8): each photograph stands
+// in a frame of its own, with no word on it.
 
 const COLUMNS = [
   ['Жилищно строителство', 'Строителство на къщи, апартаменти и жилищни комплекси с висок стандарт.'],
@@ -45,9 +47,15 @@ it('runs three columns, each an article named by its title, with production’s 
     const article = screen.getByRole('article', { name: named(title) })
     expect(within(article).getByRole('heading', { level: 3, name: named(title) })).toBeInTheDocument()
     expect(within(article).getByText(sentence)).toBeInTheDocument()
-    // Focusable, so a keyboard opens the column as a pointer does.
-    expect(article).toHaveAttribute('tabindex', '0')
   }
+})
+
+// A column opens nothing that waits for it: its photograph, its title and its
+// sentence show at rest, and a pointer only widens it (home.css). So it is no
+// stop for the keyboard.
+it('makes no column a stop for the keyboard, for nothing waits behind a pointer', () => {
+  render(<ServicesSection />)
+  expect(document.querySelectorAll('#uslugi [tabindex], #uslugi a, #uslugi button')).toHaveLength(0)
 })
 
 it('numbers the columns 01–03, hidden from assistive technology', () => {
@@ -57,12 +65,16 @@ it('numbers the columns 01–03, hidden from assistive technology', () => {
   for (const numeral of numerals) expect(numeral).toHaveAttribute('aria-hidden', 'true')
 })
 
-// The photos are decoration that opens behind each column: hidden from
-// assistive technology, and loaded only as the section nears.
-it('hides each column’s photo from assistive technology, and loads it lazily', () => {
+// The photographs are decoration, hidden from assistive technology, and loaded
+// only as the section nears. Each stands between its numeral and its words,
+// and holds neither.
+it('frames each column’s photograph between its numeral and its words, hidden from assistive technology, and loads it lazily', () => {
   render(<ServicesSection />)
   for (const article of screen.getAllByRole('article')) {
     const photo = article.querySelector('.svc__img')
+    expect(text(photo)).toBe('')
+    expect(photo.previousElementSibling).toBe(article.querySelector('.svc__n'))
+    expect(photo.nextElementSibling).toContainElement(article.querySelector('.svc__t'))
     expect(photo).toHaveAttribute('aria-hidden', 'true')
     expect(photo.querySelector('img')).toHaveAttribute('alt', '')
     expect(photo.querySelector('img')).toHaveAttribute('loading', 'lazy')

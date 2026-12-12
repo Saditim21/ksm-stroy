@@ -270,6 +270,15 @@ The rest of the plan is done on a MacBook (macOS 26.2, Node 22.23.4, Chrome 159)
 - **First-load room** (`npm run check:dist`, B): Многофамилна's block pages 9,590 (4,665 after Task 14) and its main page 4,916; `/` 10,172 (4,898 under its cap); `/projects/golden-residence` 5,767 (4,455 under its cap) and its block pages 10,897.
 - **Gone:** the old facade with its rails, its hover panel and the phone's sheet (`Facade`, `FacadeRails`, `FacadeSurfaces`, `FloorPanel`, `FloorSheet`, `FloorFacts`, `blockFacade`, `FloorRows`), the mini plans, the floor view's growing out of one, and the pause before an apartment that a mini plan opened. The floor view now fades in, whatever opens it.
 - **The stylesheets are lighter** (gzip): Многофамилна's page by 1.8 KB, Home, Продажби and Golden Residence's pages by 0.9 to 1.0 KB, Многофамилна's block pages by 0.5 KB.
-- **Nothing else changed.** 126 pictures of Home's, Golden Residence's and Многофамилна's pickers, lists and dialogs, light and dark, 320 to 1440 px wide, before and after: the same but for antialiasing. (A hovered floor has to be shot as a plain screenshot: capturing one element makes the page think the pointer has left.)
+- **Nothing else changed.** 126 pictures of Home's, Golden Residence's and Многофамилна's pickers, lists and dialogs, light and dark, 320 to 1440 px wide, before and after: the same but for antialiasing. The hovered floors were shot again as plain screenshots, because capturing one element does not hold a hover reliably; those 12 match too.
 - **Smoke:** both block pages, and `--explorer` with five new steps: the mouse and the phone on each block page, the other block's tab, and block А's page at 320 px with a reader's text spacing. All pass.
 - **Tests:** 216 files, 2,365 tests. There are fewer than after Task 14 (221 and 2,458) because the old facade's went with it.
+
+## Task 17: Home's services and works
+
+- **Both sections are light.** Lightness (L*, at 390 and 1440 px, limit 55): `#uslugi` 83.6 and 87.3 (42.9 and 47.6 in Task 2), `#obekti` 74.8 and 76.4. No box of Home's is under 55 any more.
+- **The services show everything at rest:** each column is its numeral, its photograph in a frame, its title and its sentence. Pointing at a column still widens it, less than before (1.28 to .86; it was 1.7 to .78), so its frame shows more of the photograph. Nothing waits behind the pointer now, so the columns are no longer stops for the keyboard.
+  - **No word moves as a column widens.** Measured at eight widths from 901 to 2560 px, at rest and with each column widened: the same line breaks, the same row height, no text past a column's edge.
+- **The three photographs are the day originals.** The ones in use had their skies darkened for the dark site. The same pictures, undarkened, were already in the repo: `photo-4.png`, the читалище's `viber…12-36-13-125.jpg` and the hotel's `45222690…(1).webp`. Контакти uses the same three. With this, all of Home's picture sources are in the repo.
+- **The works' captions stand under the covers,** in a row with room for two lines, so choosing a work with a longer name moves neither the cover nor, on a phone, the list.
+- **First-load room** (B): `/` 10,150 (4,876 under its cap); the others as after Task 15, within 22 B.

@@ -424,7 +424,10 @@ it('sizes nothing by vh or svh', () => {
   }
 })
 
-describe('the services (spec §6.9; extract §4.11)', () => {
+describe('the services (spec §6.9; extract §4.11; client feedback 2026-12, §5.8)', () => {
+  const widening = () => rules.filter((rule) => valueOf(rule, 'flex-grow'))
+  const servicesRules = (pattern) => rules.filter((rule) => rule.selectors.some((selector) => pattern.test(selector)))
+
   // The section's padding is the site's (.sec, src/styles/diptych.css, which
   // loads before this stylesheet). Side by side the row runs into the works
   // with none below it; a phone keeps the section's 88 px, as in the concept,
@@ -436,102 +439,100 @@ describe('the services (spec §6.9; extract §4.11)', () => {
     expect(padding.map((rule) => rule.atRules)).toEqual([['@media (min-width: 901px)']])
   })
 
-  it('sets the three columns in an umber row, the screen’s .6 tall within 470–600 px', () => {
-    expect(declaredFor('.svc__cols')).toMatchObject({
-      display: 'flex',
-      height: 'clamp(470px, calc(var(--screen-h) * .6), 600px)',
-      background: 'var(--umber)',
-    })
+  it('sets the three columns in a row on the theme’s umber, as tall as what they hold', () => {
+    expect(declaredFor('.svc__cols')).toMatchObject({ display: 'flex', background: 'var(--umber)' })
+    expect(declaredFor('.svc__cols')).not.toHaveProperty('height')
     expect(declaredFor('.svc__col')).toMatchObject({ flex: '1 1 0', transition: 'flex-grow .8s var(--e-out)' })
-    // A fixed measure, so a narrowed column never rewraps its hidden line.
-    expect(declaredFor('.svc__d').width).toBe('23em')
+  })
+
+  // The photographs stand in frames of their own, in their own light, for
+  // every visitor: nothing darkens, dims or hides one, at rest or under a
+  // pointer, and none lies under the words.
+  it('frames the photographs in their own light, at rest too', () => {
+    const photos = servicesRules(/\.svc__(img|photo)/)
+    expect(photos.length).toBeGreaterThan(2)
+    for (const rule of photos) {
+      expect(rule.selector, 'nothing over a photograph').not.toMatch(/::(before|after)/)
+      for (const { prop, value } of rule.declarations) {
+        expect(['filter', 'opacity', 'clip-path', 'visibility', 'z-index'], `${rule.selector} { ${prop} }`).not.toContain(prop)
+        expect(value, `${rule.selector} { ${prop} }`).not.toBe('absolute')
+      }
+    }
+    expect(declaredFor('.svc__img').overflow).toBe('hidden')
+  })
+
+  it('shows every sentence at rest', () => {
+    for (const rule of servicesRules(/\.svc__d\b/)) {
+      for (const { prop } of rule.declarations) expect(['opacity', 'transform', 'visibility'], `${rule.selector} { ${prop} }`).not.toContain(prop)
+    }
   })
 
   // Review Focus 3, spec §2.2: the columns widen only for a pointer that
   // hovers, with the columns side by side, and only with motion; a tap, a
   // pen, a phone, reduced motion and Save-Data keep them equal.
   it('widens a column only on a fine pointer that hovers, side by side, with motion', () => {
-    const widening = rules.filter((rule) => ['.78', '1.7'].includes(valueOf(rule, 'flex-grow')))
-    expect(widening.map((rule) => valueOf(rule, 'flex-grow'))).toEqual(['.78', '1.7'])
-    for (const rule of widening) {
+    expect(widening().map((rule) => rule.selector)).toEqual([':root.js .svc__cols:hover .svc__col', ':root.js .svc__cols .svc__col:hover'])
+    for (const rule of widening()) {
       expect(rule.atRules, rule.selector).toContain(FINE_WIDE)
       expect(rule.atRules, rule.selector).toContain(NO_PREFERENCE)
-      for (const selector of rule.selectors) expect(selector).toMatch(/^:root\.js /)
     }
-    expect(widening[0].selectors).toEqual([':root.js .svc__cols:hover .svc__col', ':root.js .svc__cols:has(.svc__col:focus-visible) .svc__col'])
-    expect(widening[1].selectors).toEqual([':root.js .svc__cols .svc__col:hover', ':root.js .svc__cols:has(.svc__col:focus-visible) .svc__col:focus-visible'])
+    const [narrow, wide] = widening().map((rule) => Number(valueOf(rule, 'flex-grow')))
+    expect(narrow).toBeLessThan(1)
+    expect(wide).toBeGreaterThan(1)
   })
 
-  // The reveal itself is feedback, and stays without motion: the photo opens,
-  // the numeral brightens, the line shows, the underline draws, each only for
-  // a pointer that hovers, or for the keyboard's focus.
-  it('reveals the photo, the numeral, the line and the underline only where a fine pointer hovers', () => {
-    const reveal = rules.filter((rule) => rule.selectors.some((selector) => /\.svc__col:(hover|focus-visible)/.test(selector))
-      && rule.selector !== '.svc__col:focus-visible')
-    expect(reveal.length).toBeGreaterThan(4)
-    for (const rule of reveal) expect(rule.atRules, rule.selector).toContain(FINE_WIDE)
-    expect(declaredFor('.svc__col:hover .svc__d', [FINE_WIDE])).toMatchObject({ opacity: '1', transform: 'none', 'transition-delay': '.12s' })
+  // The sentence keeps the measure of a column at its narrowest, the two
+  // beside the widened one, less its padding. So its lines never break anew
+  // as the columns move, nor run past a narrow one's edge, and the photograph,
+  // of a height of its own, never moves them up or down.
+  it('holds the words still as the columns widen and narrow', () => {
+    const [narrow, wide] = widening().map((rule) => Number(valueOf(rule, 'flex-grow')))
+    const narrowest = (narrow / (2 * narrow + wide)) * 100
+    expect(declaredFor('.svc__cols')['container-type']).toBe('inline-size')
+    const [, share] = /^calc\(([\d.]+)cqi - 2 \* var\(--pad\)\)$/.exec(declaredFor('.svc__d').width)
+    expect(Number(share)).toBeLessThanOrEqual(narrowest)
+    expect(Number(share)).toBeGreaterThan(narrowest - 0.5)
+    expect(declaredFor('.svc__col').padding).toMatch(/\) var\(--pad\) clamp\(/)
+    expect(declaredFor('.svc__img').height).toMatch(/--screen-h/)
   })
 
-  // Touch screens wider than a phone have nothing to point with, nor a pen:
-  // every column shows its photo at half strength and its line.
-  it('shows each column’s photo and line on a touch screen wider than a phone', () => {
-    const TOUCH_WIDE = '@media (hover: none) and (min-width: 901px), (pointer: coarse) and (min-width: 901px)'
-    expect(declaredFor('.svc__img', [TOUCH_WIDE])).toMatchObject({ opacity: '.5', 'clip-path': 'none' })
-    expect(declaredFor('.svc__d', [TOUCH_WIDE])).toMatchObject({ opacity: '1', transform: 'none', width: 'auto', 'max-width': '24em' })
+  // What answers a pointer needs one that hovers, with the columns side by
+  // side: the numeral brightens and the underline draws.
+  it('answers a pointer only where a fine one hovers', () => {
+    const answers = servicesRules(/\.svc__col:(hover|focus)/)
+    expect(answers.length).toBeGreaterThan(2)
+    for (const rule of answers) {
+      expect(rule.atRules, rule.selector).toContain(FINE_WIDE)
+      expect(rule.selector, 'a column is no stop for the keyboard').not.toMatch(/:focus/)
+    }
+    expect(declaredFor('.svc__col:hover .svc__n', [FINE_WIDE])).toEqual({ opacity: '1' })
+    expect(declaredFor('.svc__col:hover::after', [FINE_WIDE])).toEqual({ transform: 'scaleX(1)' })
   })
 
   // Spec §5.8, ruling F13: without motion the columns stay equal and the
-  // photo, the numeral, the line and the underline only fade, over 0.25 s.
-  // Each fade's duration is its own and important, so the reduced-motion
-  // clamp (src/index.css: 1 ms, important, on every element) never cuts it:
-  // these rules are more specific, and Home's stylesheet loads after the
-  // site's.
-  it('only fades the reveal over 0.25 s without motion, past the reduced-motion clamp', () => {
+  // numeral and the underline only fade, over 0.25 s. Each fade's duration is
+  // its own and important, so the reduced-motion clamp (src/index.css: 1 ms,
+  // important, on every element) never cuts it: these rules are more
+  // specific, and Home's stylesheet loads after the site's.
+  it('only fades the numeral and the underline over 0.25 s without motion, past the reduced-motion clamp', () => {
     const fades = rules.filter((rule) => rule.selectors.every((selector) => selector.startsWith(':root:not(.js) .svc'))
       && rule.declarations.some(({ prop, value }) => prop === 'transition' && /\.25s/.test(value)))
-    expect(fades.flatMap((rule) => rule.selectors).sort()).toEqual([
-      ':root:not(.js) .svc__col::after',
-      ':root:not(.js) .svc__d',
-      ':root:not(.js) .svc__img',
-      ':root:not(.js) .svc__n',
-    ])
+    expect(fades.flatMap((rule) => rule.selectors).sort()).toEqual([':root:not(.js) .svc__col::after', ':root:not(.js) .svc__n'])
     for (const rule of fades) {
       const transition = rule.declarations.find(({ prop }) => prop === 'transition')
       expect(transition, rule.selector).toMatchObject({ value: 'opacity .25s var(--e-soft)', important: true })
       expect(rule.atRules, rule.selector).toEqual([])
     }
-    expect(declaredFor(':root:not(.js) .svc__img')['clip-path']).toBe('none')
-    expect(declaredFor(':root:not(.js) .svc__img img').transform).toBe('none')
-    expect(declaredFor(':root:not(.js) .svc__d').transform).toBe('none')
+    expect(declaredFor(':root:not(.js) .svc__col:hover::after', [FINE_WIDE])).toEqual({ opacity: '1' })
   })
 
-  // Spec §5.8: hover and focus feedback stay without motion, and the line is
-  // that feedback. Without the widening the columns stay equal: with no `js`
-  // (reduced motion, Save-Data), or with reduced motion switched on later,
-  // where `js` stays but the widening's media query no longer holds. The
-  // fixed measure then has nothing to keep still, and an equal column
-  // narrower than 23em (from 901 to about 1100 px) would cut the line at its
-  // overflow. So the line takes its column's width, at most 23em, where a
-  // fine pointer hovers; touch screens and phones keep their own measure.
-  it('without motion the line takes its column’s width', () => {
-    const REDUCE = '@media (prefers-reduced-motion: reduce)'
-    expect(declaredFor(':root:not(.js) .svc__d', [FINE_WIDE])).toEqual({ width: 'auto', 'max-width': '23em' })
-    expect(declaredFor('.svc__d', [REDUCE, FINE_WIDE])).toEqual({ width: 'auto', 'max-width': '23em' })
-  })
-
-  it('stacks the columns on a phone, each with its photo and its line', () => {
-    expect(declaredFor('.svc__cols', [PHONE])).toMatchObject({ 'flex-direction': 'column', height: 'auto' })
+  // A phone's columns stack, each its photograph over its numeral and its
+  // words side by side.
+  it('stacks the columns on a phone, each photograph over its words', () => {
+    expect(declaredFor('.svc__cols', [PHONE])['flex-direction']).toBe('column')
     expect(declaredFor('.svc__col + .svc__col', [PHONE])['border-top']).toBe('1px solid var(--brass)')
-    expect(declaredFor('.svc__d', [PHONE])).toMatchObject({ opacity: '1', transform: 'none' })
-    expect(declaredFor('.svc__img', [PHONE])).toMatchObject({ opacity: '.62', 'clip-path': 'none' })
-  })
-
-  // Spec §11: the column's own ring, drawn inside it: the row runs from edge
-  // to edge of the screen, so a ring outside the first and the last column
-  // would fall off it.
-  it('rings a focused column 4 px inside, otherwise the ground’s ring', () => {
-    expect(declaredFor('.svc__col:focus-visible')).toEqual({ 'outline-offset': '-4px' })
+    expect(declaredFor('.svc__col', [PHONE])['grid-template-areas'].replace(/\s+/g, ' ')).toBe("'img img' 'n words'")
+    expect(declaredFor('.svc__d', [PHONE]).width).toBe('auto')
   })
 })
 
@@ -558,8 +559,23 @@ describe('the works (spec §6.10; extract §4.12)', () => {
     expect(declaredFor(".works__items button[aria-current='true'] .serif")).toMatchObject({ color: 'var(--brass-l)', transform: 'translateX(10px)' })
   })
 
-  it('sets the media above the list on a phone, .62 of the screen tall', () => {
-    expect(declaredFor('.works__media', [PHONE]).height).toBe('calc(var(--screen-h) * .62)')
+  // Client feedback, 2026-12 (§5.8): the caption stands under the cover, on
+  // the panel's own ground, never on the photograph. Its row keeps room for two
+  // lines, so a work with a longer name moves neither the cover nor, on a
+  // phone, the list under the finger; a reader's wider text spacing can still
+  // make it taller, for nothing cuts it off.
+  it('sets the caption under the cover, in a row of its own that two lines fit', () => {
+    expect(declaredFor('.works__media')).toMatchObject({ display: 'grid', 'grid-template-rows': 'minmax(0, 1fr) auto' })
+    expect(declaredFor('.works__frame').position).toBe('relative')
+    for (const atRules of [[], [PHONE]]) {
+      const caption = declaredFor('.works__cap', atRules)
+      for (const prop of ['position', 'background', 'height', 'z-index']) expect(caption, prop).not.toHaveProperty(prop)
+      expect(caption['min-height'], 'room for two lines').toBeTruthy()
+    }
+  })
+
+  it('sets the cover above the list on a phone, .62 of the screen tall, its caption under it', () => {
+    expect(declaredFor('.works__media', [PHONE])).toMatchObject({ height: 'auto', 'grid-template-rows': 'calc(var(--screen-h) * .62) auto' })
   })
 })
 

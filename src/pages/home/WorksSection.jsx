@@ -7,8 +7,9 @@ import useReveals from '../../motion/useReveals'
 
 // „Нашите обекти“ (spec §6.10; extract §4.12), a split on the seam: on the
 // left, a panel one screen tall, sticky beside the list where there is
-// motion (home.css), with the chosen work's cover and its caption; on the
-// right, the heading, Blog's description (Blog.jsx:787) and production's six
+// motion (home.css), with the chosen work's cover and, under it, its caption
+// (client feedback 2026-12, §5.8: a light section, no word on a photograph);
+// on the right, the heading, Blog's description (Blog.jsx:787) and production's six
 // completed works (Blog.jsx:128–197), each a button.
 //
 // Pointing at a work with a mouse, focusing it or clicking it chooses it.
@@ -27,31 +28,33 @@ import useReveals from '../../motion/useReveals'
 // decoration, hidden from assistive technology: the list carries the names,
 // and aria-current the choice.
 
+// `place` follows the name in the caption, where a line may break: never
+// between „гр.“ and its town.
 const WORKS = [
   {
     name: 'Green Life – Paradise Gardens and Town House',
-    place: 'гр. Созопол',
+    place: 'гр.\u00a0Созопол',
     line: 'гр. Созопол · жилищен комплекс · 2018',
     image: homeImages['cover-green-life'],
   },
-  { name: 'Айвазовски Парк', place: 'гр. Поморие', line: 'гр. Поморие · жилищен комплекс', image: homeImages['cover-aivazovski'] },
+  { name: 'Айвазовски Парк', place: 'гр.\u00a0Поморие', line: 'гр. Поморие · жилищен комплекс', image: homeImages['cover-aivazovski'] },
   {
     name: 'Панорама Резидънс',
-    place: 'гр. Созопол',
+    place: 'гр.\u00a0Созопол',
     tag: 'груб строеж',
     line: 'гр. Созопол · жилищен комплекс',
     image: homeImages['cover-panorama'],
   },
   {
     name: 'Сънни Хил блок 9',
-    place: 'кв. Меден Рудник, гр. Бургас',
+    place: 'кв.\u00a0Меден Рудник, гр.\u00a0Бургас',
     line: 'кв. Меден Рудник, гр. Бургас · жилищна сграда',
     image: homeImages['cover-sunny-hill'],
   },
-  { name: 'Хотел Парадайс', place: 'с. Огняново', line: 'с. Огняново · хотелски комплекс', image: homeImages['cover-hotel-paradise'] },
+  { name: 'Хотел Парадайс', place: 'с.\u00a0Огняново', line: 'с. Огняново · хотелски комплекс', image: homeImages['cover-hotel-paradise'] },
   {
     name: 'Читалище „Асен Златаров-1924“',
-    place: 'с. Огняново, община Гърмен',
+    place: 'с.\u00a0Огняново, община Гърмен',
     line: 'с. Огняново, община Гърмен · обществена сграда',
     image: homeImages['cover-chitalishte'],
   },
@@ -192,7 +195,7 @@ export default function WorksSection() {
   return (
     <section ref={ref} className="works split" id="obekti" aria-labelledby="works-h">
       <Seam />
-      <div className="works__media dark" aria-hidden="true">
+      <div className="works__media" aria-hidden="true">
         <div className="works__frame">
           {WORKS.map(({ image }, work) => {
             const depth = shown.findIndex((show) => show.own && show.work === work)

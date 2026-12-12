@@ -78,29 +78,29 @@
     "widths": [
       960
     ],
-    "color": "#8D876A"
+    "color": "#ADB5A3"
   },
   "svc-renovation": {
     "path": "/img/svc-renovation",
-    "w": 1200,
-    "h": 675,
+    "w": 1600,
+    "h": 900,
     "widths": [
       480,
       700,
       1200
     ],
-    "color": "#837863"
+    "color": "#9A9CA2"
   },
   "svc-residential": {
     "path": "/img/svc-residential",
-    "w": 1600,
-    "h": 959,
+    "w": 2006,
+    "h": 1202,
     "widths": [
       480,
       900,
       1600
     ],
-    "color": "#777161"
+    "color": "#ABACAC"
   },
   "work-aivazovski": {
     "path": "/img/work-aivazovski",

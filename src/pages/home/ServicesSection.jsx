@@ -8,16 +8,18 @@ import useReveals from '../../motion/useReveals'
 // „Нашите услуги“ as Diptych shows it (spec §6.9; extract §4.11): the
 // user-approved heading „Строим, ремонтираме, завършваме.“ against the seam,
 // production's lead after it (Home.jsx:72), then three columns on umber,
-// each an article: a photo, an outlined numeral, the title and production's
-// sentence (Home.jsx:16–27, sentence case).
+// each an article: an outlined numeral, a photograph in its frame, the title
+// and production's sentence (Home.jsx:16–27, sentence case).
 //
-// Where a fine pointer hovers, from 901 px, the column pointed at, or the one
-// the keyboard focuses, widens, its photo opens from the bottom, its numeral
-// brightens, its sentence shows and a brass-l underline draws; a touch screen
-// shows every photo and sentence, and a phone stacks the columns. All CSS
-// (home.css). The numerals and titles rise in once, when the row comes into
-// view (home.js:211-217); the headings and seams reveal as everywhere
-// (useReveals). The markup is the final state.
+// The section is light (client feedback 2026-12, §5.8): the photographs stand
+// by day, in full and at all times, and no word lies on one. Where a fine
+// pointer hovers, from 901 px, the column pointed at widens, so its frame
+// shows more of the photograph, its numeral brightens and a brass-l underline
+// draws; a phone stacks the columns. All CSS (home.css). Nothing waits behind
+// the pointer, so a column is no stop for the keyboard. The numerals and
+// titles rise in once, when the row comes into view (home.js:211-217); the
+// headings and seams reveal as everywhere (useReveals). The markup is the
+// final state.
 
 const SERVICES = [
   {
@@ -45,8 +47,10 @@ const SERVICES = [
   },
 ]
 
-// Each photo spans its column, which widens to about half the screen.
-const PHOTO_SIZES = '(max-width: 900px) 100vw, 56vw'
+// A frame is as wide as its column less the padding, and .36 of the screen
+// tall, which a landscape photograph fills by its height: up to .4 of the
+// screen wide in all. On a tablet held upright the frame is beside the words.
+const PHOTO_SIZES = '(max-width: 599px) calc(100vw - 40px), (max-width: 900px) 46vw, 40vw'
 
 export default function ServicesSection() {
   const ref = useRef(null)
@@ -77,17 +81,16 @@ export default function ServicesSection() {
         </p>
         <Seam draw />
       </div>
-      {/* Each column is focusable, so the keyboard opens it as the pointer does. */}
-      <div className="svc__cols dark">
+      <div className="svc__cols">
         {SERVICES.map(({ id, numeral, title, text, image, photo }, i) => (
-          <article key={id} className="svc__col" tabIndex={0} aria-labelledby={id}>
+          <article key={id} className="svc__col" aria-labelledby={id}>
             {i > 0 ? <Seam draw /> : null}
-            <div className="svc__img" aria-hidden="true">
-              <ResponsivePicture image={image} alt="" sizes={PHOTO_SIZES} imgClassName={photo} />
-            </div>
             <span className="svc__n" aria-hidden="true">
               {numeral}
             </span>
+            <div className="svc__img" aria-hidden="true">
+              <ResponsivePicture image={image} alt="" sizes={PHOTO_SIZES} imgClassName={photo} />
+            </div>
             <div className="svc__body">
               <h3 className="svc__t" id={id}>
                 {title}
