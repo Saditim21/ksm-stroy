@@ -2,11 +2,10 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { presetInquiry } from '../components/inquiry/inquiryStore'
 import { MN_SNAPSHOT_DATA } from '../data/mnogofamilna/snapshot'
-import { FloorMeta } from './FloorFacts'
 import { parseFloorParam } from './floorParam'
 import { loadSurfaces } from './loadSurfaces'
 import { buildModel } from './model'
-import { loadPlans, plansOf } from './plans'
+import { loadPlans } from './plans'
 import PlanSvg from './PlanSvg'
 import { GR_PROJECT } from './projects/gr'
 import { MN_PROJECT } from './projects/mn'
@@ -123,19 +122,6 @@ it('plan badges show the apartment number', async () => {
 
   expect(numbers).toEqual(['101', '102', '103', '104', '105', '106', '107', '108'])
   expect(numbers).not.toContain('201')
-})
-
-// Spec M3 §2, §6.4: floor 10 is „тавански етаж“; a floor has eight
-// apartments.
-it('floor meta', () => {
-  const { unmount } = render(<FloorMeta project={MN_PROJECT} plan={plansOf(MN_PROJECT)['Б-10']} floor={MODEL.floors.get('Б-10')} />)
-  const attic = text(document.querySelector('p'))
-  expect(attic).toContain('8 апартамента')
-  expect(attic).toContain('тавански етаж')
-  unmount()
-
-  render(<FloorMeta project={MN_PROJECT} plan={plansOf(MN_PROJECT)['Б-9']} floor={MODEL.floors.get('Б-9')} />)
-  expect(text(document.querySelector('p'))).toBe('8 апартамента')
 })
 
 describe('unit panel', () => {

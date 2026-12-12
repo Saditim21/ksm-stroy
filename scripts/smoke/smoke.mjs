@@ -146,9 +146,10 @@
 // Residence's; and, at 320×568 and ROOM_WIDTHS wide, its list landing in the
 // room the page keeps for it (src/pages/mnogofamilna/mn.css): the section
 // under the list stays where it was as the list comes in, and the list is no
-// taller than its room. Then text spacing at 320×568 on its block page
-// (/projects/mnogofamilna-sgrada/block-a), whose #explorer holds the block's
-// facade and its rows of floors (spec §4.5, WCAG 1.4.12).
+// taller than its room. Then, on both its blocks' pages (MN_BLOCKS), the mouse
+// and a tap, on the half of the building each shows; from block А's, the other
+// block's tab, whose page comes with block Б's floors; and text spacing at
+// 320×568 on block А's (spec §4.5, WCAG 1.4.12).
 // Then Продажби's floors (client feedback 2026-12; LEDGER) at 1440×900: a
 // real mouse follows Golden Residence's row of floor А-5 to its block's page,
 // /projects/golden-residence/block-a?floor=5, where the floor view opens by
@@ -407,18 +408,24 @@ const NUMBERS_APART_PX = 13.5
 const DOUBLE_CLICK_MS = 200
 // Многофамилна's explorer (client feedback 2026-12, §5.3), as Golden
 // Residence's: the attic's row and the floor under it; the laptops' widths
-// either side of where its building shows whole (mn-facade.css); a deep link
-// to А-9, landing with its dialog open, as every deep link does; and block
-// А's page (`blockPath`), for text spacing.
+// either side of where its building shows whole (mn-facade.css); and a deep
+// link to А-9, landing with its dialog open, as every deep link does.
 const MN_EXPLORER = {
   path: '/projects/mnogofamilna-sgrada',
-  blockPath: '/projects/mnogofamilna-sgrada/block-a',
   mouseRow: 'А-10',
   mouseFloor: 'А-9',
   tapFloor: 'А-9',
   laptops: [1100, 1280, 1359, 1360],
   deepLink: { path: '/projects/mnogofamilna-sgrada?floor=%D0%90-9', floor: 'А-9' },
 }
+// And on its blocks' own pages, whose building is its block's half alone
+// (MnBlockPage.jsx), each half with a crop of its own.
+const MN_BLOCKS = ['А', 'Б'].map((letter, i) => ({
+  path: `/projects/mnogofamilna-sgrada/${['block-a', 'block-b'][i]}`,
+  mouseRow: `${letter}-10`,
+  mouseFloor: `${letter}-9`,
+  tapFloor: `${letter}-9`,
+}))
 // The header's widths: phones; and each side of where the phone number, the
 // links and the theme's words come in (src/styles/shell.css).
 const HEADER_WIDTHS = [320, 390, 900, 901, 1149, 1150, 1279, 1280, 1440]
@@ -1645,6 +1652,28 @@ async function pickerPhone(page, problems, { tapFloor }) {
   }
 }
 
+// The floor picker on a block's page: the other block's tab is a link to its
+// own page, which comes with that block's floors, in the list and on the
+// building.
+async function pickerOtherPage(page, problems, [from, to]) {
+  await page.evaluate(() => document.getElementById('explorer').scrollIntoView({ block: 'start' }))
+  await settled(page)
+  await page.click('#explorer a.fp__tab')
+  const floors = (building) => [...new Set([...document.querySelectorAll(building ? '.fx--picker [data-k]' : '#explorer .flr')].map((element) => element.dataset.k.split('-')[0]))].join('')
+  const letter = to.mouseFloor.split('-')[0]
+  try {
+    await page.waitForFunction((pathname) => window.location.pathname === pathname, { timeout: 10000 }, to.path)
+    await settled(page)
+  } catch {
+    problems.push(`the other block's tab on ${from.path} does not lead to ${to.path} (on ${await page.evaluate(() => window.location.pathname)})`)
+    return
+  }
+  for (const [what, building] of [['the list', false], ['the building', true]]) {
+    const shown = await page.evaluate(floors, building)
+    if (shown !== letter) problems.push(`${what} on ${to.path}, reached by its tab, shows the floors of „${shown}“, not „${letter}“`)
+  }
+}
+
 // Deep link: the floor's plan stage, once the page has hydrated (spec §7.10;
 // ruling T7a).
 async function explorerDeepLink(page, problems, explorer) {
@@ -2187,7 +2216,12 @@ const EXPLORER_STEPS = [
   { name: 'deep link on a phone, with and without text spacing', size: VIEWPORTS[1], explorer: MN_EXPLORER, path: MN_EXPLORER.deepLink.path, run: explorerStageNarrow },
   { name: 'list, with and without text spacing', size: NARROW, explorer: MN_EXPLORER, path: `${MN_EXPLORER.path}?view=list`, run: listFits },
   { name: 'list landing in its room', size: NARROW, explorer: MN_EXPLORER, path: MN_EXPLORER.path, run: listLands },
-  { name: 'text spacing', size: NARROW, explorer: MN_EXPLORER, path: MN_EXPLORER.blockPath, run: explorerSpaced },
+  ...MN_BLOCKS.flatMap((explorer) => [
+    { name: 'desktop mouse', size: VIEWPORTS[0], explorer, path: explorer.path, run: pickerMouse },
+    { name: 'phone', size: VIEWPORTS[1], explorer, path: explorer.path, run: pickerPhone },
+  ]),
+  { name: 'the other block, its tab', size: VIEWPORTS[0], explorer: MN_BLOCKS, path: MN_BLOCKS[0].path, run: pickerOtherPage },
+  { name: 'text spacing', size: NARROW, explorer: MN_BLOCKS[0], path: MN_BLOCKS[0].path, run: explorerSpaced },
   { name: 'floors of Продажби, mouse', size: VIEWPORTS[0], explorer: LEDGER, path: LEDGER.path, run: ledgerMouse },
   { name: 'Home’s floors of Golden Residence, mouse', size: VIEWPORTS[0], explorer: HOME_FLOORS, path: HOME_FLOORS.path, run: ledgerMouse },
   { name: 'works book, keyboard', size: VIEWPORTS[0], explorer: null, path: BOOK.path, run: bookKeyboard },

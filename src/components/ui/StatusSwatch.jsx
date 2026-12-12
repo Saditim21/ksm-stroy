@@ -24,12 +24,12 @@ const GLYPHS = {
   blocked: <path d="M2 5h6" stroke="currentColor" strokeWidth="1.6" />,
 }
 
-/** The bare 10 × 10 glyph of `status`, in the current colour: the facade's
- * rails mark each floor's colour with it (spec §7.2). */
-export function StatusGlyph({ status, className }) {
+/** The bare 10 × 10 glyph of `status`, in the current colour: the swatch's,
+ * and the chip's (StatusChip.jsx). */
+export function StatusGlyph({ status }) {
   const key = statusKeyOf(status)
   return (
-    <svg className={className} viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
+    <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
       {GLYPHS[key === 'unknown' ? 'blocked' : key]}
     </svg>
   )

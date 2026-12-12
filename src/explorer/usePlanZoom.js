@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { TAP_TOLERANCE } from '../components/explorer/useZoomPan'
-import { usePlanSize } from './planModes'
+import usePlanSize from './usePlanSize'
 
 // The zoom of a plan (client feedback §5.4, §5.5): the floor view's, which
 // opens on the whole sheet, and the apartment view's, on one apartment.

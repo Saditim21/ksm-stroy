@@ -260,3 +260,16 @@ The rest of the plan is done on a MacBook (macOS 26.2, Node 22.23.4, Chrome 159)
   - **The list beside it is at least 680 px wide, Golden Residence's 660.** „няма свободни · 1 резервиран · 7 продадени“ is 345 px, and a row of 660 px leaves 338. Smoke's „laptops“ step now reads both blocks, and fails where a row's statuses break.
 - **Gone with the opening:** the squares of the blocks (`BlockGrid`), the lights in the windows (`FacadeLights`) with their lights-off twin `mn-dusk-off` and its script, the captions, and `cellTitle.js`, which only the squares used. The night render itself stays, for the dark theme.
 - **The rail facade stays until Task 15,** which takes it from the block pages with everything it needs.
+
+## Task 15: Многофамилна's block pages
+
+- **The block pages show the floor picker,** as Golden Residence's do: the block tabs, the room types with their date, the rows of floors, and the building by day. The other block's tab is a link to its own page.
+  - **The building shows its block's half at every width** (`fx--block` in `mn-facade.css`). Block Б's half now stands left of the list, like every other picker; before, its page was mirrored. This is a choice of mine, for the user to see at Gate C.
+  - **The date stands twice on the page,** in the head with the counts and over the rows with the room types. The head had it before, and the picker brings its own; it is one to raise at Gate C.
+- **LCP of block А's page** (`npm run perf`, as above): median 2.12 s (2.13, 2.12, 2.12), 2.42 in this Mac's baseline (limit 2.52); CLS 0; 327.5 KiB before it. The element is the building's picture, `mn-front-1352.avif`. Before any touch the page loads no other picture, and neither the dialogs nor the plans. Многофамилна's own page: 2.42 s (2.44 before).
+- **First-load room** (`npm run check:dist`, B): Многофамилна's block pages 9,590 (4,665 after Task 14) and its main page 4,916; `/` 10,172 (4,898 under its cap); `/projects/golden-residence` 5,767 (4,455 under its cap) and its block pages 10,897.
+- **Gone:** the old facade with its rails, its hover panel and the phone's sheet (`Facade`, `FacadeRails`, `FacadeSurfaces`, `FloorPanel`, `FloorSheet`, `FloorFacts`, `blockFacade`, `FloorRows`), the mini plans, the floor view's growing out of one, and the pause before an apartment that a mini plan opened. The floor view now fades in, whatever opens it.
+- **The stylesheets are lighter** (gzip): Многофамилна's page by 1.8 KB, Home, Продажби and Golden Residence's pages by 0.9 to 1.0 KB, Многофамилна's block pages by 0.5 KB.
+- **Nothing else changed.** 126 pictures of Home's, Golden Residence's and Многофамилна's pickers, lists and dialogs, light and dark, 320 to 1440 px wide, before and after: the same but for antialiasing. (A hovered floor has to be shot as a plain screenshot: capturing one element makes the page think the pointer has left.)
+- **Smoke:** both block pages, and `--explorer` with five new steps: the mouse and the phone on each block page, the other block's tab, and block А's page at 320 px with a reader's text spacing. All pass.
+- **Tests:** 216 files, 2,365 tests. There are fewer than after Task 14 (221 and 2,458) because the old facade's went with it.

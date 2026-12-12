@@ -1,10 +1,10 @@
 // The facade's geometry (spec §7.2; M3 §6.3; the concept's explorer.js:15-79,
 // :232-233), on a building map's own grid (src/data/maps/*.building.json, a
-// project's facade.map): polygons in image pixels, the facade 1200 wide. A
-// project's crops and rails are its stylesheet's (explorer.css holds Golden
-// Residence's), its seam its facade's (projects/*.js). The plans' geometry,
-// which only an opened floor's surfaces draw, is planGeometry.js's, so it
-// stays out of the first load.
+// project's facade.map): polygons in image pixels, the facade 1200 wide. The
+// crops are the stylesheets' (floorPicker.css, and mn-facade.css for
+// Многофамилна), the line between the blocks their project's
+// (projects/*.js). The plans' geometry, which only an opened floor's surfaces
+// draw, is planGeometry.js's, so it stays out of the first load.
 
 /** The box of a list of [x, y] points: { x, y, w, h }. */
 export function bbox(points) {
@@ -27,27 +27,16 @@ export function floorShapes(buildingMap) {
 
 const facades = new WeakMap()
 
-/**
- * A building map's facade, worked out once a map, so what the facade keys its
- * state by keeps its identity from render to render (useHotFloor.js):
- * { shapes: floorShapes(), shape: Map<key, shape>, rails: { 'А': shapes,
- *   'Б': shapes } (each block's top floor first), placeholders: Map<key,
- *   floor> }. A placeholder is a floor the data has not reached: its plan
- * without statuses, `—` counts (model.js's shape).
- */
+/** A building map's facade, worked out once a map: { shape: Map<key, shape>,
+ * floors: { 'А': shapes, 'Б': shapes } }, each block's floors from its top one
+ * down. */
 export function facadeOf(buildingMap) {
   if (!facades.has(buildingMap)) {
-    const shapes = floorShapes(buildingMap)
-    const rails = { 'А': [], 'Б': [] }
-    for (const shape of [...shapes].sort((a, b) => b.floor - a.floor)) rails[shape.block].push(shape)
+    const shapes = floorShapes(buildingMap).sort((a, b) => b.floor - a.floor)
+    const floorsOf = (letter) => shapes.filter(({ block }) => block === letter)
     facades.set(buildingMap, {
-      shapes,
       shape: new Map(shapes.map((shape) => [shape.key, shape])),
-      rails,
-      placeholders: new Map(shapes.map(({ key, block, floor }) => [
-        key,
-        Object.freeze({ block, floor, units: [], counts: null, colour: 'unknown' }),
-      ])),
+      floors: { 'А': floorsOf('А'), 'Б': floorsOf('Б') },
     })
   }
   return facades.get(buildingMap)

@@ -12,11 +12,11 @@ import { DISPLAY_FONT_PRELOADS } from '../../utils/fontLinks'
 // The build prerenders each Многофамилна block page in Node, where there is
 // no window, and that HTML is the final visual state until the JS runs (plan,
 // global rules; spec M3 §5.1, §6.5): one H1, the dated snapshot's real
-// numbers (never `—`, never a zero), the block's floors as rows, each with
-// its plan in its statuses' colours, beside the block's own facade by day,
-// then the inquiry. Rendered as the build does, with the block's path as its
-// route's id (src/routes.js); the HTML is then only read.
-// Its hydration is mn-block.hydration.test.jsx's.
+// numbers (never `—`, never a zero), the block's floors in the floor picker,
+// rows in words beside the block's own half of the building by day (client
+// feedback 2026-12, §5.3), then the inquiry. Rendered as the build does, with
+// the block's path as its route's id (src/routes.js); the HTML is then only
+// read. Its hydration is mn-block.hydration.test.jsx's.
 
 const pathOf = (id) => `/projects/mnogofamilna-sgrada/${id}`
 const page = (id) => {
@@ -28,6 +28,7 @@ const page = (id) => {
 const prerender = (id) => renderToString(page(id)).replaceAll('<!-- -->', '')
 const parse = (html) => new JSDOM(html).window.document
 const textOf = (element) => element.textContent.replace(/\s+/g, ' ').trim()
+const FLOORS = [10, 9, 8, 7, 6, 5, 4, 3, 2]
 
 beforeEach(() => {
   goOffline()
@@ -49,13 +50,15 @@ describe.each([
     id: 'block-a',
     letter: 'А',
     counts: ['4 свободни', '4 резервирани', '64 продадени', '0 блокирани'],
+    tabs: [['Блок А 4 свободни', 'true', null], ['Блок Б 12 свободни', null, pathOf('block-b')]],
   },
   {
     id: 'block-b',
     letter: 'Б',
     counts: ['12 свободни', '2 резервирани', '58 продадени', '0 блокирани'],
+    tabs: [['Блок А 4 свободни', null, pathOf('block-a')], ['Блок Б 12 свободни', 'true', null]],
   },
-])('/projects/mnogofamilna-sgrada/$id', ({ id, letter, counts }) => {
+])('/projects/mnogofamilna-sgrada/$id', ({ id, letter, counts, tabs }) => {
   const doc = () => parse(prerender(id))
 
   // Spec M3 §6.5: „Многофамилна сграда, блок *А*“, the block bound to its
@@ -106,67 +109,58 @@ describe.each([
     expect(head.textContent).not.toMatch(/—/)
   })
 
-  // Spec M3 §6.5: the floors from 10 down to 2, each its number, its
-  // counts, its plan in its statuses' colours, its range line or
-  // „Разпродаден етаж“, and „Отворете плана“; floor 10 the attic.
-  it('runs nine floors from 10 down to 2, each its counts, its plan and its range', () => {
-    const rows = [...doc().querySelectorAll('#explorer .mbr')]
+  // Client feedback 2026-12, §5.3: the rows of the building's own page, for
+  // this block: links to its floors here, so they work without script.
+  it('runs floors 10 to 2 as rows, the attic named', () => {
+    const rows = [...doc().querySelectorAll('#explorer a.flr')]
 
-    expect(rows.map((row) => row.getAttribute('data-k'))).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 2].map((floor) => `${letter}-${floor}`))
-    for (const [i, row] of rows.entries()) {
-      const floor = 10 - i
-      expect(textOf(row.querySelector('.mbr__no b')), `${floor}`).toBe(String(floor))
-      expect(textOf(row.querySelector('h3')), `${floor}`).toBe(`Етаж ${floor}`)
-      expect(textOf(row.querySelector('.mbr__meta')), `${floor}`).toBe(floor === 10 ? 'тавански етаж · 8 апартамента' : '8 апартамента')
-      expect(row.querySelectorAll('.mbr__counts .st'), `${floor}`).toHaveLength(4)
-      // A mini plan of the floor's 8 apartments, each in its status; the
-      // attic has no outlines, so no plan (client feedback §5.6.2).
-      const plan = row.querySelector('.mbr__plan svg.plan.plan--mini')
-      if (floor === 10) {
-        expect(plan, `${floor}`).toBeNull()
-        expect(row.querySelector('.mbr__plan'), `${floor}`).toBeNull()
-      } else {
-        const statuses = [...plan.querySelectorAll('.u')].map((unit) => unit.getAttribute('data-status'))
-        expect(statuses, `${floor}`).toHaveLength(8)
-        for (const status of statuses) expect(['available', 'reserved', 'sold'], `${floor}`).toContain(status)
-      }
-      expect(row.querySelector('.mbr__foot').textContent, `${floor}`).toMatch(/^(свобод|Няма свободни|Разпродаден етаж)/)
-      expect(textOf(row.querySelector('.mbr__go')), `${floor}`).toBe('Отворете плана')
+    expect(rows).toHaveLength(9)
+    expect(rows.map((row) => textOf(row.querySelector('.flr__n')))).toEqual(['Етаж 10 тавански', ...FLOORS.slice(1).map((floor) => `Етаж ${floor}`)])
+    expect(rows.map((row) => row.getAttribute('href'))).toEqual(FLOORS.map((floor) => `${pathOf(id)}?floor=${floor}`))
+    for (const row of rows) {
+      expect(textOf(row.querySelector('.flr__units')), row.dataset.k).toBe('8 апартамента')
+      expect(textOf(row.querySelector('.flr__words')), row.dataset.k).not.toMatch(/—/)
     }
-    expect(rows.map((row) => textOf(row.querySelector('.mbr__counts'))).join(' ')).not.toMatch(/—/)
+  })
+
+  // No squares (client feedback 2026-12, §5.11 #3): the rows' mini plans went
+  // with the old rows.
+  it('draws no plan in its rows', () => {
+    expect(doc().querySelectorAll('#explorer svg.plan, .mbr')).toHaveLength(0)
+  })
+
+  it('offers its own block in place and links the other to its page, over its room types, dated', () => {
+    const section = doc().querySelector('#explorer')
+
+    expect([...section.querySelectorAll('.fp__tab')].map((tab) => [textOf(tab), tab.getAttribute('aria-pressed'), tab.getAttribute('href')])).toEqual(tabs)
+    expect(textOf(section.querySelector('.fp__types'))).toBe('36 двустайни · 36 тристайни · по данни към 01.12.2025')
+  })
+
+  it('names its floors for a reader of its headings', () => {
+    const section = doc().querySelector('#explorer')
+
+    expect(section.getAttribute('aria-labelledby')).toBe('mbl-h')
+    expect(textOf(section.querySelector('h2#mbl-h'))).toBe('Етажи и апартаменти')
   })
 
   it('prerenders no dialog', () => {
     expect(doc().querySelector('[role="dialog"]')).toBeNull()
   })
 
-  // Spec M3 §6.5, ruling PF9: the block's own facade, by day (client
-  // feedback 2026-12), cropped to the block; the rest of the building never
-  // shows, and no floor is lit.
-  it('shows the block’s own facade, its crop, by day', () => {
-    const html = doc()
-    const facade = html.querySelector('#explorer .fx')
+  // Spec M3 §6.5, ruling PF9, in the picker's look (client feedback 2026-12,
+  // §5.3): the block's own half of the building at every width (fx--block,
+  // mn-facade.css), by day, its nine floors numbered, and no caption, which
+  // would name a half the page does not show.
+  it('draws the block’s own half of the building, by day, its floors numbered', () => {
+    const facade = doc().querySelector('#explorer .fx')
 
-    expect(facade.classList.contains('fx--mn')).toBe(true)
-    expect(facade.classList.contains('fx--block')).toBe(true)
+    expect([...facade.classList]).toEqual(expect.arrayContaining(['fx--picker', 'fx--mn', 'fx--block']))
     expect(facade.getAttribute('data-block')).toBe(letter)
     expect(facade.querySelector('picture.fx__pic img').getAttribute('src')).toMatch(/^\/img\/mn-front-\d+\.webp$/)
-    expect(facade.querySelectorAll('[data-lit], .fx__lights')).toHaveLength(0)
-    expect(html.querySelector('#explorer').textContent).not.toMatch(/Светят/)
-    // Its rail: the block's nine floors, each its free count.
-    const rails = [...facade.querySelectorAll(`.fx__rail--${letter === 'А' ? 'a' : 'b'} .fx__cnt`)]
-    expect(rails.map((rail) => rail.getAttribute('data-k'))).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 2].map((floor) => `${letter}-${floor}`))
-    expect(rails.map((rail) => textOf(rail.querySelector('.n'))).join(' ')).not.toMatch(/—/)
-    // No edge panel and no sheet: a block page's rows are its floors' panels.
-    expect(html.querySelectorAll('.fxp, .sheet')).toHaveLength(0)
-  })
-
-  // Spec M3 §6.5: block Б mirrored by a class on the page's root, the same
-  // markup otherwise.
-  it(letter === 'Б' ? 'mirrors the page by its root’s class' : 'keeps the page unmirrored', () => {
-    const root = doc().querySelector('.mbp')
-
-    expect(root.classList.contains('mbp--b')).toBe(letter === 'Б')
+    expect([...facade.querySelectorAll('.fx__no')].map(textOf)).toEqual(FLOORS.map(String))
+    expect([...facade.querySelectorAll('[data-k]')].map((band) => band.getAttribute('data-k'))).toEqual(FLOORS.map((floor) => `${letter}-${floor}`))
+    expect(facade.querySelector('.fx__cap')).toBeNull()
+    expect(facade.querySelectorAll('button, .fx__cnt, [data-lit]')).toHaveLength(0)
   })
 
   // Spec M3 §6.5: the foot, Многофамилна's inquiry, its subject first and
@@ -204,20 +198,19 @@ describe.each([
   })
 })
 
-// The snapshot's floors as each block's rows say them (spec §7.3's range
-// line): a floor with free apartments gives their areas, one with reserved
-// ones alone says so, and a sold-out floor says „Разпродаден етаж“.
+// The snapshot's floors as the rows say them (src/explorer/FloorList.jsx):
+// sold out, with reserved ones alone, and with free ones.
 it.each([
-  ['block-a', 'А-10', 'Разпродаден етаж'],
-  ['block-a', 'А-9', 'свободни от 63,87 до 69,15 м²'],
-  ['block-a', 'А-8', 'Няма свободни, има резервирани.'],
-  ['block-a', 'А-3', 'Разпродаден етаж'],
-  ['block-a', 'А-2', 'свободни от 69,15 до 100,75 м²'],
-  ['block-b', 'Б-10', 'Разпродаден етаж'],
-  ['block-b', 'Б-9', 'свободни от 63,84 до 100,71 м²'],
-  ['block-b', 'Б-6', 'Разпродаден етаж'],
-])('%s: the row of %s reads „%s“', (id, key, line) => {
-  const row = parse(prerender(id)).querySelector(`#explorer .mbr[data-k="${key}"]`)
+  ['block-a', 'А-10', 'няма свободни · 8 продадени'],
+  ['block-a', 'А-9', '2 свободни · 2 резервирани · 4 продадени'],
+  ['block-a', 'А-8', 'няма свободни · 1 резервиран · 7 продадени'],
+  ['block-a', 'А-2', '2 свободни · 6 продадени'],
+  ['block-b', 'Б-9', '3 свободни · 5 продадени'],
+  ['block-b', 'Б-7', '1 свободен · 7 продадени'],
+  ['block-b', 'Б-6', 'няма свободни · 8 продадени'],
+  ['block-b', 'Б-5', '1 свободен · 1 резервиран · 6 продадени'],
+])('%s: the row of %s reads „%s“', (id, key, words) => {
+  const row = parse(prerender(id)).querySelector(`#explorer .flr[data-k="${key}"]`)
 
-  expect(textOf(row.querySelector('.mbr__range'))).toBe(line)
+  expect(textOf(row.querySelector('.flr__words'))).toBe(words)
 })

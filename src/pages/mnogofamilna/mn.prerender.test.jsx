@@ -177,8 +177,8 @@ describe('#explorer', () => {
   })
 
   // The day front, below the hero: lazy, so it never takes the hero's
-  // place in the queue. No lit floor, no squares, no rails.
-  it('draws the building by day beside them, its floors numbered, with no lights, squares or rails', () => {
+  // place in the queue. No lit floor, no squares.
+  it('draws the building by day beside them, its floors numbered, with no lights or squares', () => {
     const section = explorer()
     const facade = section.querySelector('.fx')
 

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { rulesFor, rulesOf, valueOf } from '../test/css'
 import { PANEL_PLAN_1440 } from './planGeometry'
 
-// src/explorer/explorer.css: the explorer's section, the facade, its rails,
-// the edge panel, the plans and the phone sheet (spec §7.2–7.5, §7.9; extract
-// §4.19–4.22, §4.25). jsdom applies no CSS, so these read the rules
-// (src/test/css.js).
+// src/explorer/explorer.css: the explorer's section and the base of the floor
+// picker's building, the plans, the floor view, the list and the apartment
+// view (spec §7.2, §7.4, §7.6–7.8; extract §4.19–4.22, §4.25; client feedback
+// 2026-12). jsdom applies no CSS, so these read the rules (src/test/css.js).
 
 const CSS = 'src/explorer/explorer.css'
 const rules = rulesOf(CSS)
@@ -21,131 +21,26 @@ function declaredFor(selector, atRules = []) {
   return Object.assign({}, ...found.map((rule) => Object.fromEntries(rule.declarations.map(({ prop, value }) => [prop, value]))))
 }
 
-const declaring = (prop) => rules.filter((rule) => rule.declarations.some((declaration) => declaration.prop === prop))
-
-// Whether a rule for `selector` inside exactly these at-rules declares
-// `prop: value !important`.
-const important = (selector, atRules, prop, value) => rulesFor(rules, selector)
-  .filter((rule) => rule.atRules.join(' / ') === atRules.join(' / '))
-  .some((rule) => rule.declarations.some((declaration) => declaration.prop === prop && declaration.value === value && declaration.important))
-
-describe('the facade’s layout (spec §7.2)', () => {
-  // The 860 px floor: from 901 px the floors stay at least 24 px apart. Home's
-  // compact mode, with a formula of its own, gave way to the floor picker
-  // (client feedback 2026-12, B4).
-  it('never sets the stage narrower than 860 px', () => {
-    const formulas = declaring('--sw').filter((rule) => rule.atRules.length === 0)
-    expect(formulas.map((rule) => rule.selector)).toEqual(['.fx'])
-    for (const rule of formulas) expect(valueOf(rule, '--sw')).toMatch(/^max\(860px,/)
-    expect(declaredFor('.fx')['--sw']).toBe('max(860px, min(calc((50cqw - var(--pw) - 18px) * 2.6087), calc((var(--screen-h) - 300px) * 2.6432), 1500px))')
-    expect(rules.filter((rule) => rule.selector.includes('fx--compact'))).toEqual([])
-    expect(declaredFor('.fx')).toMatchObject({
-      '--pw': 'clamp(284px, 20cqw, 380px)',
-      '--sh': 'calc(var(--sw) * 454 / 1200)',
-      '--pitch': 'calc(var(--sw) * 33.5 / 1200)',
-    })
+// Spec §7.2: the picture and its drawing lie on the building map's whole
+// grid, 1200 × 599, under a box that shows a part of it (--vbx, --vby, --vbw,
+// --vbh: floorPicker.css). This stylesheet loads on pages with no building
+// too, so it holds no more of it.
+it('lays the building’s picture and its drawing on the 1200 × 599 grid, and holds no more of it', () => {
+  expect(declaredFor('.fx__frame')).toEqual({
+    position: 'absolute',
+    left: 'calc(var(--vbx) / var(--vbw) * -100%)',
+    top: 'calc(var(--vby) / var(--vbh) * -100%)',
+    width: 'calc(1200 / var(--vbw) * 100%)',
+    height: 'calc(599 / var(--vbh) * 100%)',
   })
-
-  // Container units never resolve against the element that declares the
-  // container, so the root's sizes need a wrapper's.
-  it('measures the root on a wrapper: the container is not the rule that sets the sizes', () => {
-    const containers = declaring('container-type')
-    // The floor view's side is one too, for its table (below).
-    expect(containers.map((rule) => [rule.selector, valueOf(rule, 'container-type')])).toEqual([['.fx-wrap', 'inline-size'], ['.ps__side', 'inline-size']])
-    for (const rule of containers) expect(valueOf(rule, '--sw')).toBeUndefined()
-  })
-
-  it('places the stage so x 605 is the page’s centre, the root its height plus 100 px', () => {
-    expect(declaredFor('.fx').height).toBe('calc(var(--sh) + 100px)')
-    expect(declaredFor('.fx__stage')).toMatchObject({ width: 'var(--sw)', height: 'var(--sh)', left: 'calc(50% - var(--sw) * .504167)', top: '52px' })
-  })
-
-  // Phones crop one block with CSS (spec §7.2): the stage keeps the crop's
-  // aspect, and the root's data-block moves the grid under it.
-  it('crops one block on a phone, by the root’s data-block', () => {
-    expect(declaredFor('.fx__stage', [PHONE])['aspect-ratio']).toBe('628 / 388')
-    expect(declaredFor('.fx', [PHONE])).toMatchObject({ '--vby': '132', '--vbw': '628', '--vbh': '388' })
-    expect(declaredFor('.fx[data-block="Б"]', [PHONE])['--vbx']).toBe('572')
-    expect(declaredFor('.fx[data-block="А"] .fx__rail--b', [PHONE]).display).toBe('none')
-    expect(declaredFor('.fx[data-block="Б"] .fx__rail--a', [PHONE]).display).toBe('none')
-    expect(declaredFor('.fx')).toMatchObject({ '--vbx': '0', '--vby': '112', '--vbw': '1200', '--vbh': '454' })
-    expect(declaredFor('.fx', [PHONE])['--pitch']).toBe('calc((100cqw - 2 * var(--gut)) * 33.5 / 628)')
-  })
-})
-
-describe('the rails (spec §7.2)', () => {
-  // Golden Residence's, the stylesheet's defaults: just outside each block's
-  // outer edge, at grid x 71 and 1129, over the picture and its drawing on
-  // the building map's whole grid, 1200 × 599.
-  it('stands each block’s rail at grid x 71 and 1129, on the 1200 × 599 grid', () => {
-    expect(declaredFor('.fx__rail--a').left).toBe('calc((71 - var(--vbx)) / var(--vbw) * 100%)')
-    expect(declaredFor('.fx__rail--b').left).toBe('calc((1129 - var(--vbx)) / var(--vbw) * 100%)')
-    expect(declaredFor('.fx__frame')).toMatchObject({ width: 'calc(1200 / var(--vbw) * 100%)', height: 'calc(599 / var(--vbh) * 100%)' })
-  })
-
-  it('sets each row min(30px, var(--pitch)) tall, centred on its floor, so no two overlap', () => {
-    expect(declaredFor('.fx__cnt')).toMatchObject({ height: 'min(30px, var(--pitch))', 'margin-top': 'calc(min(30px, var(--pitch)) / -2)' })
-  })
-
-  it('sets the count by the pitch on a desktop, 24 to 28 px, and 24 px on a phone', () => {
-    expect(declaredFor('.fx__cnt .n')['font-size']).toBe('clamp(24px, calc(var(--pitch) * .93), 28px)')
-    expect(declaredFor('.fx__cnt .n', [PHONE])['font-size']).toBe('24px')
-  })
-
-  // A zero count dims to 3.36:1 on onyx (src/styles/tokens.test.js), a hot
-  // one turns brass-l and the others fade back.
-  it('dims a zero, lights the hot count and fades the others', () => {
-    expect(declaredFor('.fx__cnt.is-zero .n').color).toBe('color-mix(in srgb, var(--stone) 65%, transparent)')
-    expect(declaredFor('.fx__cnt.is-hot .n').color).toBe('var(--brass-l)')
-    expect(declaredFor('.fx.is-hot .fx__cnt:not(.is-hot) > span').opacity).toBe('.32')
-  })
-
-  // Below 1000 px the floor numbers hide, so the counts stay on screen.
-  it('hides the floor numbers below 1000 px', () => {
-    expect(declaredFor('.fx__cnt .f', ['@media (max-width: 999px)']).display).toBe('none')
-  })
-
-  it('marks each floor with its colour’s 10 × 10 glyph', () => {
-    expect(declaredFor('.fx__cnt .g')).toMatchObject({ width: '10px', height: '10px' })
-  })
-})
-
-describe('the edge panel and the sheet (spec §7.3, §7.5)', () => {
-  it('sets the panel var(--pw) wide, 470 px tall at least, over the block’s edge', () => {
-    expect(declaredFor('.fxp')).toMatchObject({ width: 'var(--pw)', 'min-height': '470px', background: 'color-mix(in srgb, var(--umber) 97%, transparent)', visibility: 'hidden' })
-    expect(declaredFor('.fxp[data-open]').visibility).toBe('visible')
-    expect(declaredFor('.fxp--a')['border-right']).toBe('1px solid var(--brass)')
-    expect(declaredFor('.fxp--b')['border-left']).toBe('1px solid var(--brass)')
-    expect(important('.fxp', [PHONE], 'display', 'none')).toBe(true)
-  })
-
-  it('sets the sheet at z 45, never from 901 px', () => {
-    expect(declaredFor('.sheet', [PHONE])).toMatchObject({ position: 'fixed', 'z-index': '45', background: 'var(--umber)', 'border-top': '1px solid var(--brass)', 'box-shadow': '0 -24px 60px rgba(0, 0, 0, .55)' })
-    expect(important('.sheet', [WIDE], 'display', 'none')).toBe(true)
-    expect(declaredFor('.sheet__plan', [PHONE]).height).toBe('150px')
-  })
-
-  it('says „Разпродаден етаж“ in the sold colour, in the 28 px italic', () => {
-    expect(declaredFor('.fxp__soldout')).toMatchObject({ 'font-style': 'italic', 'font-size': '28px', color: 'var(--status-sold-ink)' })
-  })
-})
-
-// Ruling C7.3, spec §3.3: figures are tabular in the rails and the stepper.
-// The `font` shorthand on the stepper's floor resets them, so they come after.
-it('sets the rails’ counts and the stepper’s floor in tabular figures', () => {
-  expect(declaredFor('.fx__cnt .n')['font-variant-numeric']).toMatch(/tabular-nums/)
-  const [floor] = rulesFor(rules, '.step output b')
-  const props = floor.declarations.map(({ prop }) => prop)
-  expect(props.lastIndexOf('font-variant-numeric')).toBeGreaterThan(props.lastIndexOf('font'))
-  expect(valueOf(floor, 'font-variant-numeric')).toMatch(/tabular-nums/)
+  const building = rules.flatMap((rule) => rule.selectors).filter((selector) => /\.fx/.test(selector))
+  expect([...new Set(building)]).toEqual(['.fx__clip', '.fx__frame', '.fx__pic', '.fx__pic img', '.fx__svg', '.fx__floor'])
 })
 
 describe('the plan stage and the unit panel (spec §2.2, §7.4, §7.6, §7.7)', () => {
-  // Spec §2.2's layers, over the header (40) and the sheet (45), under the
-  // menu (60).
-  it('stacks the stage at 50, the morph’s plan at 51 and the unit panel at 52, fixed over the screen', () => {
+  // Spec §2.2's layers, over the header (40), under the menu (60).
+  it('stacks the stage at 50 and the unit panel at 52, fixed over the screen', () => {
     expect(declaredFor('.ps')).toMatchObject({ position: 'fixed', inset: '0', 'z-index': '50', background: 'var(--onyx)' })
-    expect(declaredFor('.ps__ghost')).toMatchObject({ position: 'fixed', 'z-index': '51', 'pointer-events': 'none', 'transform-origin': '0 0' })
     expect(declaredFor('.up')).toMatchObject({ position: 'fixed', inset: '0', 'z-index': '52', background: 'rgba(40, 34, 26, .38)' })
   })
 
@@ -189,8 +84,7 @@ describe('the plan stage and the unit panel (spec §2.2, §7.4, §7.6, §7.7)', 
   })
 
   // The line art is Многофамилна's block Б's, in black by its plan's filter
-  // (PlanSvg.jsx): one here would replace that. The stage's opening reads
-  // --drawing (PlanStage.jsx).
+  // (PlanSvg.jsx): one here would replace that.
   it('draws the sheet at full opacity, and line art at .55', () => {
     expect(declaredFor('.plan .drawing').opacity).toBe('0')
     expect(declaredFor('.plan .drawing[data-loaded]').opacity).toBe('var(--drawing, 1)')
@@ -200,23 +94,13 @@ describe('the plan stage and the unit panel (spec §2.2, §7.4, §7.6, §7.7)', 
   })
 
   // Spec §11, WCAG 1.4.10 and 1.4.12: down to 320 px, and with a reader's
-  // text spacing, the stage and the sheet stay within the screen, their
-  // controls whole. An `auto` column takes its content's widest line: the
-  // table's nowrap cells, the sheet's action row. Columns of minmax(0, 1fr)
-  // take the screen's width instead; the stage's bar and its switches wrap
-  // rather than run past it, and the ×'s 44 px never shrink.
-  it('keeps the stage and the sheet within the screen, their columns no wider than it', () => {
+  // text spacing, the stage stays within the screen, its controls whole. An
+  // `auto` column takes its content's widest line, the table's nowrap cells;
+  // one of minmax(0, 1fr) takes the screen's width instead, and the stage's
+  // bar and its switches wrap rather than run past it.
+  it('keeps the stage within the screen, its column no wider than it', () => {
     expect(declaredFor('.ps')['grid-template-columns']).toBe('minmax(0, 1fr)')
     for (const selector of ['.ps__bar', '.ps__ctl']) expect(declaredFor(selector), selector).toMatchObject({ display: 'flex', 'flex-wrap': 'wrap' })
-    expect(declaredFor('.sheet', [PHONE])['grid-template-columns']).toBe('minmax(0, 1fr)')
-    expect(declaredFor('.sheet__act', [PHONE])['grid-template-columns']).toBe('minmax(0, 1fr) auto')
-    expect(declaredFor('.sheet__x', [PHONE]).flex).toBe('none')
-  })
-
-  // Under 360 px the sheet's „Отворете плана“ takes its label on two lines
-  // beside the stepper.
-  it('sets the sheet’s button closer on a small phone', () => {
-    expect(declaredFor('.sheet__open', ['@media (max-width: 359px)'])).toEqual({ 'padding-inline': '12px' })
   })
 })
 
@@ -470,6 +354,14 @@ it('leaves the key to the statuses out on a phone, and starts the section higher
   expect(Number.parseFloat(declaredFor('.explorer', SMALL)['padding-top'])).toBeLessThan(36)
 })
 
+// A block page's head ends with its title's last line (line-height .9), so the
+// tails of „сграда,“ hang below it, over the section's padding, where the
+// section's own ground would cut them flat.
+it('lays no ground over the title of a block page', () => {
+  expect(declaredFor('.explorer').background).toBe('var(--onyx)')
+  expect(declaredFor('.bp + .explorer').background).toBe('none')
+})
+
 describe('„По етажи“ and „Всички апартаменти“ (spec §7.8; extract §4.19)', () => {
   it('sets the tabs in the serif, stone, the selected one ivory, 34 px apart', () => {
     expect(declaredFor('.toggle')).toMatchObject({ display: 'grid', 'grid-template-columns': 'auto auto', 'column-gap': '34px' })
@@ -699,22 +591,9 @@ describe('the list (spec §7.8; extract §4.26)', () => {
   })
 })
 
-// WCAG 2.4.7: the facade's intro holds the picture and the rails at opacity
-// 0, the rails 10 px low, until the facade reaches 70 % of the screen, and the
-// focus can arrive before that with no scroll (a click on a tab, then Tab).
-// While it is inside the facade they show, a rail's ring with it: important,
-// over the intro's inline values.
-it('shows the facade’s picture and rails while the focus is inside it, over the intro', () => {
-  for (const selector of ['.fx:focus-within .fx__cnt', '.fx:focus-within .fx__pic']) {
-    expect(important(selector, [], 'opacity', '1'), selector).toBe(true)
-    expect(important(selector, [], 'transform', 'none'), selector).toBe(true)
-  }
-})
-
 // Spec §2.1: a control's border is hair-ctl.
-it('borders the segmented control and the stepper in hair-ctl', () => {
+it('borders the segmented control in hair-ctl', () => {
   expect(declaredFor('.seg').border).toBe('1px solid var(--hair-ctl)')
-  expect(declaredFor('.step').border).toBe('1px solid var(--hair-ctl)')
 })
 
 // Ruling F9, spec §11: nothing takes the site's focus ring away.
@@ -734,13 +613,4 @@ it('keeps every :hover rule where a fine pointer hovers', () => {
   const hovers = rules.filter((rule) => rule.selector.includes(':hover'))
   expect(hovers.length).toBeGreaterThan(0)
   for (const rule of hovers) expect(rule.atRules, rule.selector).toContain(FINE)
-})
-
-// Ruling C9.14: the facade's data-block, the block a phone shows, changes on
-// a desktop too (a rail given the focus back turns it). Only a phone reads
-// it: from 901 px both blocks show and answer whatever it says.
-it('reads the facade’s data-block only on a phone', () => {
-  const reading = rules.filter((rule) => rule.selectors.some((selector) => /\.fx\[data-block/.test(selector)))
-  expect(reading.length).toBeGreaterThan(0)
-  for (const rule of reading) expect(rule.atRules, rule.selector).toEqual([PHONE])
 })

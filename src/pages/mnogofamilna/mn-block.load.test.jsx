@@ -6,17 +6,19 @@ import { resetInquiry } from '../../components/inquiry/inquiryStore'
 import { MN_PROJECT } from '../../explorer/projects/mn'
 import MnBlockPage from './MnBlockPage'
 
-// A block page's dialogs, the plan stage and the unit panel, are a chunk of
+// A block page's dialogs, the floor view and the unit panel, are a chunk of
 // their own (surfaces.js) with Многофамилна's plans, preloaded on the first
-// hover or focus (spec M3 §10, Diptych §12), so the first „Отворете плана“
-// opens at once. The block's facade never loads them (block mode has no
-// panels, Facade.jsx), and the provider only once the address asks for a
-// dialog (ExplorerContext.jsx): the page warms them itself, as a pointer
-// comes over its floors' section (#explorer), presses in it, or the focus
-// comes into it. loadSurfaces shares one load in flight, so warming again
-// costs nothing.
+// hover or focus (spec M3 §10, Diptych §12), so the first floor opens at
+// once. A floor picker further down its page loads them as it nears the
+// screen (src/explorer/FloorPicker.load.test.jsx); this page's floors are in
+// the first screen, where that would load them beside the page's first
+// picture. So only a pointer coming over the floors, a press in them or the
+// focus coming into them loads them here, or a deep link
+// (ExplorerContext.jsx). loadSurfaces shares one load in flight, so warming
+// again costs nothing.
 //
-// Here loadSurfaces is a stand-in whose load never ends.
+// Here loadSurfaces is a stand-in whose load never ends, and whatever the
+// page observes is on the screen at once, as its floors are.
 
 const load = vi.hoisted(() => vi.fn())
 vi.mock('../../explorer/loadSurfaces', () => ({ loadSurfaces: load, loadedSurfaces: () => null }))
@@ -25,6 +27,16 @@ beforeEach(() => {
   goOffline()
   load.mockReset()
   load.mockReturnValue(new Promise(() => {}))
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(report) {
+      this.report = report
+    }
+    observe(target) {
+      this.report([{ target, isIntersecting: true, intersectionRatio: 1 }], this)
+    }
+    unobserve() {}
+    disconnect() {}
+  })
 })
 afterEach(() => {
   resetInquiry()
@@ -38,7 +50,7 @@ function renderPage() {
       <MnBlockPage block="А" />
     </MemoryRouter>,
   )
-  return document.querySelector('#explorer')
+  return document.querySelector('#explorer .fp')
 }
 
 it('loads nothing before the visitor comes to the floors', () => {
@@ -49,8 +61,8 @@ it('loads nothing before the visitor comes to the floors', () => {
 
 it.each([
   ['a pointer coming over the floors', (floors) => fireEvent.pointerEnter(floors, { pointerType: 'mouse' })],
-  ['a press on a row', (floors) => fireEvent.pointerDown(floors.querySelector('.mbr[data-k="А-7"] .mbr__go'), { pointerType: 'touch' })],
-  ['the focus coming into a row', (floors) => act(() => floors.querySelector('.mbr[data-k="А-7"] .mbr__go').focus())],
+  ['a press on a row', (floors) => fireEvent.pointerDown(floors.querySelector('.flr[data-k="А-7"]'), { pointerType: 'touch' })],
+  ['the focus coming into a row', (floors) => act(() => floors.querySelector('.flr[data-k="А-7"]').focus())],
 ])('warms the dialogs and Многофамилна’s plans on %s', (_, come) => {
   const floors = renderPage()
 

@@ -7,13 +7,12 @@ import useHotFloor from './useHotFloor'
 
 // The floor picker's building (PickerFacade.jsx; FloorPicker.test.jsx and
 // Home's teaser.test.jsx have the rest): one block's floors for the pointer,
-// its hot floor the picker's, with no rails, no panels and nothing to load.
-// Moved from Facade.test.jsx with the component (client feedback 2026-12,
-// B4).
+// its hot floor the picker's, with nothing for the keyboard and nothing to
+// load.
 
 describe('the picker’s building', () => {
   function Picker({ seen, ...props }) {
-    const hotState = useHotFloor({ compact: true, isFloor: (key) => /^[АБ]-\d$/.test(key) })
+    const hotState = useHotFloor()
     seen.current = hotState
     return <PickerFacade project={GR_PROJECT} hotState={hotState} {...props} />
   }
@@ -24,7 +23,7 @@ describe('the picker’s building', () => {
     const onOpenFloor = vi.fn()
     render(<Picker seen={seen} block="Б" onOpenFloor={onOpenFloor} />)
     expect([...document.querySelectorAll('.fx [data-k]')].map((each) => each.dataset.k)).toEqual(['Б-8', 'Б-7', 'Б-6', 'Б-5', 'Б-4', 'Б-3', 'Б-2', 'Б-1'])
-    expect(document.querySelectorAll('.fx button, .fx__rail, .fxp, .sheet')).toHaveLength(0)
+    expect(document.querySelectorAll('.fx :is(a, button, [tabindex])')).toHaveLength(0)
 
     fireEvent.pointerOver(band('Б-3').firstElementChild, { pointerType: 'mouse' })
     expect(seen.current.hot).toMatchObject({ key: 'Б-3', source: 'mouse' })
@@ -59,11 +58,11 @@ describe('the picker’s building', () => {
     }
   })
 
-  // Многофамилна's block pages hand over their block alone (blockFacade.js).
-  it('draws a facade narrowed to one block', () => {
-    const map = { ...GR_PROJECT.facade.map, shapes: GR_PROJECT.facade.map.shapes.filter(({ block }) => block === 'Б') }
-    render(<Picker seen={{ current: null }} block="Б" project={{ ...GR_PROJECT, facade: { ...GR_PROJECT.facade, map, className: 'fx--block' } }} />)
-    expect(document.querySelector('.fx')).toHaveClass('fx--picker', 'fx--block')
-    expect(document.querySelectorAll('.fx [data-k]')).toHaveLength(8)
+  // Where a stylesheet changes the building's crop: Многофамилна's
+  // (mn-facade.css), and its block pages' one half (fx--block).
+  it('puts its project’s class on its box', () => {
+    const facade = { ...GR_PROJECT.facade, className: 'fx--mn fx--block' }
+    render(<Picker seen={{ current: null }} block="Б" project={{ ...GR_PROJECT, facade }} />)
+    expect(document.querySelector('.fx')).toHaveClass('fx--picker', 'fx--mn', 'fx--block')
   })
 })

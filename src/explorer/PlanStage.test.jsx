@@ -4,7 +4,6 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { MN_SNAPSHOT_DATA, MN_SNAPSHOT_DATE } from '../data/mnogofamilna/snapshot'
 import { recordingMotion } from '../test/gsap'
 import { floorHref } from './floorParam'
-import { planBox } from './planGeometry'
 import { buildModel } from './model'
 import { loadPlans } from './plans'
 import PlanStage from './PlanStage'
@@ -39,7 +38,7 @@ const rows = (dialog = stage()) => within(dialog.querySelector('tbody')).getAllB
 
 function renderStage(props = {}) {
   const handlers = { onClose: vi.fn(), onFloor: vi.fn(), onBlock: vi.fn(), onUnit: vi.fn() }
-  const view = (next) => <PlanStage project={GR_PROJECT} plans={PLANS} model={MODEL} block="А" floor={5} fromRect={null} {...handlers} {...props} {...next} />
+  const view = (next) => <PlanStage project={GR_PROJECT} plans={PLANS} model={MODEL} block="А" floor={5} {...handlers} {...props} {...next} />
   const { rerender, ...rest } = render(view(), { wrapper: MemoryRouter })
   return { ...handlers, ...rest, update: (next) => rerender(view(next)) }
 }
@@ -421,58 +420,11 @@ describe('as a dialog', () => {
   })
 })
 
-// Spec §5.7 → extract §4.23: with motion, the mini plan grows into the
-// stage's (the morph). Its clone, the ghost, is laid out where the stage's
-// units are and starts scaled down to the mini plan, so its lines are the
-// stage's as it lands, thinner while it is small.
-describe('the morph', () => {
-  // The stage's plan fills 1000 × 700 px at (24, 120); the mini plan it grows
-  // from was 300 × 200 px at (1100, 400).
-  const STAGE = { left: 24, top: 120, width: 1000, height: 700 }
-  const FROM = { left: 1100, top: 400, width: 300, height: 200 }
-  const rect = ({ left, top, width, height }) => ({ left, top, width, height, x: left, y: top, right: left + width, bottom: top + height })
-
-  it('lays the ghost out where it lands, and starts it at the mini plan’s size', () => {
-    const timeline = { fromTo: () => timeline, to: () => timeline, set: () => timeline, kill() {} }
-    motion = {
-      gsap: {
-        set: vi.fn(),
-        timeline: () => timeline,
-        fromTo: () => ({ kill() {} }),
-        // The close's afterimage fades at once, and goes.
-        to: (target, vars) => {
-          vars.onComplete?.()
-          return { kill() {} }
-        },
-      },
-    }
-    // Inside the ghost, its own scaled box: the mini plan's size and place.
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function measure() {
-      return rect(this.closest('.ps__ghost') ? FROM : STAGE)
-    })
-
-    renderStage({ fromRect: rect(FROM) })
-    const ghost = document.querySelector('.ps__ghost svg')
-    const full = planBox(PLANS['А-5'], 14)
-    const scale = Math.min(STAGE.width / full.w, STAGE.height / full.h)
-
-    expect(ghost).toHaveClass('plan--mini')
-    const mini = planBox(PLANS['А-5'], 4)
-    expect(Number.parseFloat(ghost.parentElement.style.width)).toBeCloseTo(mini.w * scale)
-    const startWidth = mini.w * Math.min(FROM.width / mini.w, FROM.height / mini.h)
-    expect(motion.gsap.set).toHaveBeenCalledWith(ghost.parentElement, expect.objectContaining({ scale: startWidth / (mini.w * scale) }))
-  })
-})
-
 // The way in and the way out with motion (extract §4.23; ruling C9.13), with
-// a recording stand-in for the engine (src/test/gsap.js): the morph's
-// timeline, the 0.35 s fade where no mini plan grows, a new block's or a new
-// floor's change, the focus once the stage is in, and the afterimage of its
-// close.
+// a recording stand-in for the engine (src/test/gsap.js): the 0.35 s fade in,
+// a new block's or a new floor's change, the focus once the view is in, and
+// the afterimage of its close.
 describe('the motion', () => {
-  const STAGE = { left: 24, top: 120, width: 1000, height: 700 }
-  const FROM = { left: 1100, top: 400, width: 300, height: 200 }
-  const rect = ({ left, top, width, height }) => ({ left, top, width, height, x: left, y: top, right: left + width, bottom: top + height })
   const FADE = { method: 'fromTo', from: { opacity: 0 }, vars: { opacity: 1, duration: 0.35, ease: 'power2.out', clearProps: 'opacity' }, position: undefined }
   const recorder = recordingMotion()
   const shape = ({ method, from, vars, position }) => (from ? { method, from, vars, position } : { method, vars, position })
@@ -481,73 +433,15 @@ describe('the motion', () => {
     motion = recorder.motion
   })
 
-  it('morphs: the view’s own ground comes up over 0.45 s while the mini plan travels 0.8 s expo.inOut, then the stage comes in over it from 0.55 s', () => {
-    const paper = document.head.appendChild(document.createElement('style'))
-    paper.textContent = '.ps { background-color: #F6F2EA }'
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function measure() {
-      return rect(this.closest('.ps__ghost') ? FROM : STAGE)
-    })
-    renderStage({ fromRect: rect(FROM) })
-    paper.remove()
-    const root = stage()
-    const svg = root.querySelector('svg.plan')
-    const ghost = document.querySelector('.ps__ghost')
-    const drawing = svg.querySelector('.drawing')
-    const rest = [root.querySelector('.ps__bar'), root.querySelector('.ps__side')]
-    expect(drawing).not.toBeNull()
-
-    // Before the first paint the stage's plan, bar, side and drawing wait unseen.
-    const sets = recorder.tweens.filter(({ method }) => method === 'set')
-    expect(sets.find(({ targets }) => targets === svg).vars).toEqual({ opacity: 0, pointerEvents: 'none' })
-    expect(sets.find(({ targets }) => Array.isArray(targets)).targets).toEqual(rest)
-    expect(sets.find(({ targets }) => Array.isArray(targets)).vars).toEqual({ opacity: 0 })
-    expect(sets.find(({ targets }) => targets === drawing).vars).toEqual({ opacity: 0 })
-
-    expect(recorder.timelines).toHaveLength(1)
-    const [morph] = recorder.timelines
-    expect(morph.steps.map(({ targets }) => targets)).toEqual([root, ghost, svg, ghost, rest, svg, drawing])
-    expect(morph.steps.map(shape)).toEqual([
-      { method: 'fromTo', from: { backgroundColor: 'rgba(246, 242, 234, 0)' }, vars: { backgroundColor: 'rgb(246, 242, 234)', duration: 0.45, ease: 'power2.out' }, position: 0 },
-      { method: 'to', vars: { x: 0, y: 0, scale: 1, duration: 0.8, ease: 'expo.inOut' }, position: 0 },
-      { method: 'to', vars: { opacity: 1, duration: 0.25, ease: 'power1.inOut' }, position: 0.55 },
-      { method: 'to', vars: { opacity: 0, duration: 0.25, ease: 'power1.inOut' }, position: 0.55 },
-      { method: 'to', vars: { opacity: 1, duration: 0.5, ease: 'power2.out', stagger: 0.06 }, position: 0.55 },
-      { method: 'set', vars: { pointerEvents: 'auto' }, position: 0.8 },
-      { method: 'to', vars: { opacity: 1, duration: 0.4, ease: 'power2.out' }, position: 0.6 },
-    ])
-    expect(recorder.tweens.some(({ method, vars }) => method === 'fromTo' && vars.duration === 0.35)).toBe(false)
-
-    // Once it has landed, it takes off what it set, and the ghost goes.
-    recorder.tweens.length = 0
-    act(() => morph.vars.onComplete())
-    expect(recorder.tweens).toHaveLength(1)
-    expect(recorder.tweens[0].targets).toEqual([root, svg, ...rest, drawing])
-    expect(recorder.tweens[0].vars).toEqual({ clearProps: 'opacity,backgroundColor,pointerEvents' })
-    expect(document.querySelector('.ps__ghost')).toBeNull()
-  })
-
-  // On a phone the bar has no box of its own to fade (display: contents): its
-  // text would lie over the page's until the ground is up.
-  it('morphs on a phone with the bar’s parts unseen, each on its own', () => {
-    const phone = document.head.appendChild(document.createElement('style'))
-    phone.textContent = '.ps__bar { display: contents }'
-    renderStage({ fromRect: rect(FROM) })
-    phone.remove()
-    const parts = ['.ps__close', '.ps__id', '.ps__ctl', '.ps__side'].map((part) => stage().querySelector(part))
-    expect(recorder.tweens.find(({ method, targets }) => method === 'set' && Array.isArray(targets)).targets).toEqual(parts)
-    expect(recorder.timelines[0].steps[4].targets).toEqual(parts)
-  })
-
   it.each([
-    ['no mini plan grows into it, as a deep link or a rail opens it', () => ({})],
-    ['the floor has no plan to grow', () => ({ ...MN, floor: 10, fromRect: rect(FROM) })],
-  ])('fades in over 0.35 s power2.out where %s', (_, props) => {
+    ['a floor', () => ({})],
+    ['an attic, which has no plan', () => ({ ...MN, floor: 10 })],
+  ])('fades in over 0.35 s power2.out on %s', (_, props) => {
     renderStage(props())
     expect(recorder.timelines).toHaveLength(0)
     expect(recorder.tweens).toHaveLength(1)
     expect(recorder.tweens[0].targets).toBe(screen.getByRole('dialog'))
     expect(shape(recorder.tweens[0])).toEqual(FADE)
-    expect(document.querySelector('.ps__ghost')).toBeNull()
   })
 
   it('fades a new block’s plan in over 0.35 s, and crossfades a new floor’s fills', () => {
@@ -562,7 +456,6 @@ describe('the motion', () => {
     recorder.reset()
     update({ block: 'Б', floor: 6 })
     expect(recorder.tweens.map(shape)).toEqual([
-      { method: 'set', vars: { clearProps: 'strokeDasharray,strokeDashoffset' }, position: undefined },
       { method: 'fromTo', from: { opacity: 0 }, vars: { opacity: 1, duration: 0.15, ease: 'none', clearProps: 'opacity' }, position: undefined },
     ])
   })

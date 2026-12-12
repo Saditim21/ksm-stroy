@@ -113,8 +113,9 @@ describe('a dialogs chunk that failed to load', () => {
   })
 
   // FR9 for a unit: a unit opened from a list's row (openUnit, Многофамилна's
-  // #spisak) whose dialogs failed to load. The address already says ?unit=Б 204, so opening Б 204 again
-  // changes nothing in it, and only a new ask can load the chunk.
+  // #spisak) whose dialogs failed to load. The address already says ?unit=Б
+  // 204, so opening Б 204 again changes nothing in it, and only a new ask can
+  // load the chunk.
   it('re-opening the same unit retries a failed surfaces load', async () => {
     renderAt('/projects/golden-residence')
     await settle()
@@ -134,16 +135,16 @@ describe('a dialogs chunk that failed to load', () => {
 
   // What the retries rest on (M3 engine minor, ExplorerContext.jsx): while
   // the chunk is not in, only openFloor changes the floor and only openUnit
-  // the unit, each a new opening, which asks once. The provider's setFloor
+  // the unit, each a new opening, which asks once. The address's setFloor
   // and setBlock, which change the floor without one, reach the dialogs
   // alone, which come with the chunk: no other module names them.
   it('leaves setFloor and setBlock to the dialogs, which come with the chunk', () => {
     const sources = import.meta.glob(['../**/*.{js,jsx}', '!../**/*.test.{js,jsx}', '!../test/**'], { query: '?raw', import: 'default', eager: true })
     expect(Object.keys(sources)).toEqual(expect.arrayContaining(['./ExplorerDialogs.jsx', '../root.jsx']))
     const naming = Object.keys(sources).filter((path) => /\bset(Floor|Block)\b/.test(sources[path])).sort()
-    // The state that makes them, the provider that hands them on, the hook's
-    // contract that names them, and the dialogs that use them.
-    expect(naming).toEqual(['./ExplorerContext.jsx', './ExplorerDialogs.jsx', './useExplorer.js', './useExplorerState.js'])
+    // The state that makes them, the hook's contract that names them, and the
+    // dialogs that use them.
+    expect(naming).toEqual(['./ExplorerDialogs.jsx', './useExplorer.js', './useExplorerState.js'])
     expect(sources['./useExplorer.js'].split('\n').filter((line) => /\bset(Floor|Block)\b/.test(line)).every((line) => line.trim().startsWith('//'))).toBe(true)
   })
 })

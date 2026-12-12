@@ -40,11 +40,10 @@ it('draws unknown, and a value outside the five, as blocked', () => {
   expect(swatchOf('constructor')).toHaveAttribute('data-status', 'unknown')
 })
 
-// The facade's rails mark a floor with the bare glyph (spec §7.2).
-it('gives the bare glyph for a rail', () => {
-  const { container } = render(<StatusGlyph status="sold" className="g" />)
+// The chip wears the bare glyph (StatusChip.jsx).
+it('gives the bare glyph for a chip', () => {
+  const { container } = render(<StatusGlyph status="sold" />)
   const svg = container.firstElementChild
-  expect(svg).toHaveClass('g')
   expect(svg).toHaveAttribute('aria-hidden', 'true')
   expect(svg.querySelector('path')).toHaveAttribute('d', 'M2.6 2.6l4.8 4.8M7.4 2.6L2.6 7.4')
 })

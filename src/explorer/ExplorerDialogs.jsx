@@ -20,27 +20,22 @@ import UnitPanel from './UnitPanel'
 // - The focus once a dialog has gone (focusFloor, below):
 //   - The stage's goes to the row of the floor it showed last, in the floor
 //     picker (FloorPicker.jsx), which has turned to that block behind the
-//     stage, whatever opened it. Where the page has no picker (Многофамилна's,
-//     until it takes one), to the stage's opener, else (a deep link, or an
-//     opener gone inert, such as the sheet's button) to its floor's rail. A
-//     rail off screen, of the block a phone's facade does not show, takes no
-//     focus: the facade shows that block first, then focuses it (focusRail,
-//     the provider's; Facade.jsx).
+//     stage, whatever opened it.
 //   - The unit panel's goes to the element that opened it, else into the
-//     stage under it, else (a panel the address or a block's square opened
-//     alone, ruling C8.1) to its unit's floor, as the stage's.
+//     stage under it, else (a panel the address opened alone, ruling C8.1) to
+//     its unit's floor, as the stage's.
 //   - While the list is on show, the picker's panel is hidden
 //     (ExplorerSection.jsx): the unit's row in the list takes the focus
 //     then, else (a stage's floor, or a row the filters leave out) the
 //     selected tab.
 //   - A page whose list is a section of its own (#spisak, Многофамилна's, M3
-//     §6.2 #3) shows its rails and its list at once. There, while the address
+//     §6.2 #3) shows its picker and its list at once. There, while the address
 //     shows the list (?view=list, which lands the page on it), a unit's row
-//     takes the focus before its rail, far up the page (ruling PF11, M3
+//     takes the focus before its floor's, far up the page (ruling PF11, M3
 //     §6.4), and a stage's floor, or a row the filters leave out, gives it to
 //     the list's first control, on the screen the page shows; a stage opened
-//     in place, from the facade's panel, has had an opener, and goes back to
-//     its rail (ruling FW5), its opener having gone with the panel.
+//     in place, from the picker, has an opener, and goes back to its floor's
+//     row (ruling FW5).
 //   - A row that takes it is brought onto the screen (showRow).
 //   - An inquiry's close gives it to nothing: the inquiry focuses the form's
 //     first field once its glide ends (spec §7.7).
@@ -53,13 +48,10 @@ import UnitPanel from './UnitPanel'
 //   other block is a link to that block's own page, the same floor open; the
 //   page's own block opens in place, as both do on a project's page.
 //
-// `state` is useExplorerState()'s; `opening` the stage's { fromRect, opener }
-// (ruling F5), which setOpening(null) spends; `unitOpener` the element that
-// opened the unit panel; openUnit, closeStage, setFloor, setBlock, callOff and
-// focusRail the provider's (its setFloor and setBlock call off a unit still
-// to open, ruling C8.2, and callOff does only that); `project` and `dated`
-// the provider's too, the project's plans having loaded with this chunk
-// (loadSurfaces.js).
+// `state` is useExplorerState()'s; `opening` the stage's { opener } (ruling
+// F5), which setOpening(null) spends; `unitOpener` the element that opened the
+// unit panel; openUnit the provider's, and `project` and `dated` too, the
+// project's plans having loaded with this chunk (loadSurfaces.js).
 
 // Gives `element` the focus if it can take it: in the page, neither inert nor
 // hidden, and focusable. Whether it did. (No browser focuses an element under
@@ -70,9 +62,8 @@ function focusInto(element) {
   return document.activeElement === element
 }
 
-// A floor's row in the floor picker (FloorList.jsx), and its rail.
+// A floor's row in the floor picker (FloorList.jsx).
 const floorRowOf = ({ block, floor }) => document.querySelector(`#explorer .flr[data-k="${floorKey(block, floor)}"]`)
-const railOf = ({ block, floor }) => document.querySelector(`#explorer .fx__cnt[data-k="${floorKey(block, floor)}"]`)
 // A unit's row in the list (UnitList.jsx), in the explorer's own panel or in
 // a section of its own (#spisak): the row whose first cell reads its label.
 const rowOf = (label) => [...document.querySelectorAll('#explorer .lv tr.row, #spisak .lv tr.row')].find((row) => row.querySelector('.uid')?.textContent === label)
@@ -115,34 +106,26 @@ function showRow(row) {
 
 // Gives the focus to the floor a dialog showed (`at`, with a unit panel's
 // `label`), in the order above: with `list`, the address showing the list, a
-// list of its own section; the floor's row; `opener`; its rail, or the facade
-// showing it first. While the list is on show in their place, the picker's
-// rows (then of any block) or the rails under [hidden]: the unit's row, else
-// the selected tab.
-function focusFloor(at, { list, opener, focusRail }) {
-  const listed = list && at.label ? rowOf(at.label) : null
-  if (listed?.closest('#spisak') && focusInto(listed)) {
+// list of its own section; the floor's row; and where the list is on show in
+// the picker's place, its rows under [hidden], the unit's row in it, else the
+// selected tab.
+function focusFloor(at, { list }) {
+  const listed = at.label ? rowOf(at.label) : null
+  if (list && listed?.closest('#spisak') && focusInto(listed)) {
     showRow(listed)
     return
   }
   if (list && focusInto(document.querySelector('#spisak .lv button'))) return
-  const floorRow = floorRowOf(at)
-  if (focusInto(floorRow)) {
-    showRow(floorRow)
-    return
+  for (const row of [floorRowOf(at), listed]) {
+    if (focusInto(row)) {
+      showRow(row)
+      return
+    }
   }
-  const rail = railOf(at)
-  if (focusInto(opener) || focusInto(rail)) return
-  if (!(rail ?? document.querySelector('#explorer .flr'))?.closest('[hidden]')) {
-    focusRail(at)
-    return
-  }
-  const row = at.label ? rowOf(at.label) : null
-  if (focusInto(row)) showRow(row)
-  else focusInto(selectedTab())
+  focusInto(selectedTab())
 }
 
-export default function ExplorerDialogs({ project, routeBlock = null, dated, model, state, opening, setOpening, unitOpener, openUnit, closeStage, setFloor, setBlock, callOff, focusRail }) {
+export default function ExplorerDialogs({ project, routeBlock = null, dated, model, state, opening, setOpening, unitOpener, openUnit }) {
   const plans = plansOf(project)
   const { stage, unitId } = state
   const list = state.view === 'list'
@@ -174,19 +157,18 @@ export default function ExplorerDialogs({ project, routeBlock = null, dated, mod
     }
     if (was.unit && !showUnit && !focusInto(unitOpener.current)) {
       if (showStage) focusInto(document.querySelector('.ps__close'))
-      else if (was.unitAt) focusFloor(was.unitAt, { list, focusRail })
+      else if (was.unitAt) focusFloor(was.unitAt, { list })
     }
     if (was.unit && !showUnit) unitOpener.current = null
     if (was.stage && !showStage) {
-      const opener = opening?.opener
-      focusFloor(was.at, { list: list && !opener, opener, focusRail })
+      focusFloor(was.at, { list: list && !opening?.opener })
       setOpening(null)
     }
-  }, [showStage, showUnit, stage, unit, opening, setOpening, unitOpener, focusRail, list])
+  }, [showStage, showUnit, stage, unit, opening, setOpening, unitOpener, list])
 
   const inquire = (target) => {
     quiet.current = true
-    closeStage()
+    state.closeStage()
     presetInquiry({ option: project.option, pick: { project: project.id, label: target.label } })
   }
 
@@ -202,13 +184,11 @@ export default function ExplorerDialogs({ project, routeBlock = null, dated, mod
           model={model}
           block={stage.block}
           floor={stage.floor}
-          fromRect={opening?.fromRect ?? null}
           covered={showUnit}
           blockHref={routeBlock ? blockHref : null}
-          onClose={closeStage}
-          onFloor={setFloor}
-          onBlock={setBlock}
-          onLeave={callOff}
+          onClose={state.closeStage}
+          onFloor={state.setFloor}
+          onBlock={state.setBlock}
           onUnit={openUnit}
         />
       ) : null}

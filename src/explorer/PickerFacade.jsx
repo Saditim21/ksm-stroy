@@ -15,14 +15,10 @@ import './explorer.css'
 // first, the lowest band, with the ground under it. Each floor lights in its
 // own colour, the model's (client feedback 2026-12, Gate B).
 //
-// A module of its own, apart from the facade with the rails (Facade.jsx), so
-// a page with the picker alone (Home, Golden Residence's) never loads the
-// rails, the lens and the panels' wiring. The box's base, its picture and its
-// drawing, is explorer.css's, which it brings itself; its crops and what a
-// narrow screen leaves out are floorPicker.css's.
-
-// A floor of the model, or its placeholder until the data reaches it.
-const floorOf = (model, facade, key) => model?.floors.get(key) ?? facade.placeholders.get(key)
+// The box's base, its picture and its drawing, is explorer.css's, which it
+// brings itself; its crops and what a narrow screen leaves out are
+// floorPicker.css's, and Многофамилна's its own (mn-facade.css, under its
+// facade's class).
 
 // The floor a pointer is on: the nearest element that names one.
 const keyOf = (event) => event.target.closest?.('[data-k]')?.dataset.k
@@ -34,12 +30,12 @@ export default function PickerFacade({ project, model, block, caption, hotState,
   const { map, picture, sizes, className, seam } = project.facade
   const { imageWidth: width, imageHeight: height } = map
   const facade = facadeOf(map)
-  const floors = facade.rails[block]
+  const floors = facade.floors[block]
   const { hot, setHot, scheduleClose } = hotState
   const hotClass = (key, base) => [base, hot?.key === key && 'is-hot'].filter(Boolean).join(' ') || undefined
   // A floor lights in its own colour: the model's, „unknown“ before the data
   // (floorPicker.css).
-  const colourOf = (key) => floorOf(model, facade, key)?.colour ?? 'unknown'
+  const colourOf = (key) => model?.floors.get(key)?.colour ?? 'unknown'
 
   const stageRef = useRef(null)
   const motionNow = useMotionNow()
@@ -68,7 +64,7 @@ export default function PickerFacade({ project, model, block, caption, hotState,
   }
 
   return (
-    <div className={['fx fx--picker', className].filter(Boolean).join(' ')} data-block={block} style={{ '--seam': seam.x }} aria-hidden="true">
+    <div className={['fx fx--picker', className].filter(Boolean).join(' ')} data-block={block} style={{ '--seam': seam }} aria-hidden="true">
       <div ref={stageRef} className="fx__stage" onPointerOver={onPointerOver} onPointerLeave={onPointerLeave} onClick={onClick}>
         <div className="fx__clip">
           <div className="fx__frame">
@@ -79,7 +75,7 @@ export default function PickerFacade({ project, model, block, caption, hotState,
                 const foot = i < floors.length - 1 ? bbox.y + bbox.h : height
                 return (
                   <g key={key} data-k={key} data-colour={colourOf(key)} className={hotClass(key)}>
-                    <rect className="fx__hit" x={block === 'А' ? -width : seam.x} y={top} width={block === 'А' ? width + seam.x : width} height={foot - top} />
+                    <rect className="fx__hit" x={block === 'А' ? -width : seam} y={top} width={block === 'А' ? width + seam : width} height={foot - top} />
                     <path className="fx__floor" d={d} />
                   </g>
                 )

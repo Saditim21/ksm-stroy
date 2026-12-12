@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { statusWord } from '../components/ui/status'
 import { PROJECT_BLOCKS } from '../config/blocks'
 import FloorList from './FloorList'
-import { facadeOf } from './geometry'
 import { floorKey } from './model'
 import PickerFacade from './PickerFacade'
 import TypeCounts from './TypeCounts'
@@ -30,14 +29,14 @@ import './floorPicker.css'
 //   under the pointer, and the page switches at once, without the doors
 //   ('cut', src/root.jsx).
 // - `facadeProject` is the project the building is drawn from where that is
-//   not `project`: one narrowed to a block (blockFacade.js), whose picture
-//   has sizes of its own, and no other half for the caption to name.
+//   not `project`: one that shows a single block (MnBlockPage.jsx), whose
+//   picture has sizes of its own, and no other half for the caption to name.
 // - `dated` is the date of numbers that are not live („01.12.2025“), which
 //   follows the room types, under the tabs.
 // - `onWarm`, where given, loads what opening a floor needs: as the picker
-//   nears the screen, or as a pointer or the focus first comes into it. Home
-//   gives none: its floors open on Golden Residence's page, which loads them
-//   from the click.
+//   nears the screen (not with `warmNear` false), or as a pointer or the
+//   focus first comes into it. Home gives none: its floors open on Golden
+//   Residence's page, which loads them from the click.
 
 // How far below the screen the picker starts to warm.
 const NEAR = '0px 0px 600px 0px'
@@ -48,20 +47,18 @@ const caption = () => (
   </>
 )
 
-export default function FloorPickerView({ project, model, block, onBlock, routeBlock = null, facadeProject = null, dated = null, onOpenFloor, onWarm = null }) {
-  const { shape } = facadeOf((facadeProject ?? project).facade.map)
-  const isFloor = useCallback((key) => shape.has(key), [shape])
-  const hotState = useHotFloor({ compact: true, isFloor })
+export default function FloorPickerView({ project, model, block, onBlock, routeBlock = null, facadeProject = null, dated = null, onOpenFloor, onWarm = null, warmNear = true }) {
+  const hotState = useHotFloor()
 
   const ref = useRef(null)
   useEffect(() => {
-    if (!onWarm) return undefined
+    if (!onWarm || !warmNear) return undefined
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) onWarm()
     }, { rootMargin: NEAR })
     observer.observe(ref.current)
     return () => observer.disconnect()
-  }, [onWarm])
+  }, [onWarm, warmNear])
 
   const openFromBuilding = (letter, floor) =>
     onOpenFloor(letter, floor, null, { opener: ref.current.querySelector(`.flr[data-k="${floorKey(letter, floor)}"]`) })

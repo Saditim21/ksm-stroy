@@ -10,9 +10,9 @@ import { MN_PROJECT } from './projects/mn'
 // plan for every floor, by its key („А-5“), with the number an apartment
 // shows on it and the project's word on a floor. A project hands them over as
 // data, there at once, as a chunk of its own, there once loaded, or both.
-// Многофамилна's are both: its floors, numbers, outlines and attic are data
-// (its block pages prerender mini plans), its drawings and its apartments' own
-// plans a chunk. Golden Residence's are a chunk alone, and none of it is on its
+// Многофамилна's are both: its floors, numbers, outlines and attic are data,
+// its drawings and its apartments' own plans a chunk. Golden Residence's are a
+// chunk alone, and none of it is on its
 // project object, which is in its routes' first-load JS: not its sheets'
 // outlines (golden-residence.sheets.json), nor their pictures.
 //
@@ -33,8 +33,8 @@ describe('Многофамилна’s plans, data and a chunk', () => {
     const early = plans.plansOf(MN_PROJECT)
     expect(Object.keys(early)).toEqual(['А', 'Б'].flatMap((block) => FLOORS(2, 10).map((floor) => `${block}-${floor}`)))
     expect(early['А-2'].unitNumber({ floor: 2, suffix: '01' })).toBe('101')
-    expect(early['Б-10'].floorMeta({ block: 'Б', floor: 10 })).toBe('тавански етаж')
-    expect(early['Б-9'].floorMeta({ block: 'Б', floor: 9 })).toBeNull()
+    expect(early['Б-10'].floorWord({ block: 'Б', floor: 10 })).toBe('тавански')
+    expect(early['Б-9'].floorWord({ block: 'Б', floor: 9 })).toBeNull()
     expect(early['А-2'].drawing).toBeNull()
     expect(early['А-2'].shapes).toHaveLength(8)
     expect(early['А-2'].own).toBeUndefined()
@@ -103,24 +103,6 @@ describe('Многофамилна’s plans, data and a chunk', () => {
         expect(plan.note).toBe('Планът на таванския етаж с площите на стаите предстои.')
         expect(plan.floorWord({ floor: 10 })).toBe('тавански')
       }
-    }
-  })
-
-  // A block page's rows draw each floor's mini plan from the data alone
-  // (MnBlockPage.jsx), with planGeometry.js's planOf, the one composition
-  // plans.js gives the dialogs too, less the drawing: a field PlanSvg comes
-  // to read is in both (M3's deferred minor; M4 Task 7).
-  it('compose a floor’s plan as a block page’s rows do, but for the drawing and the chunk’s look', async () => {
-    const { planOf } = await import('./planGeometry')
-    for (const key of ['А-2', 'Б-9', 'А-10']) {
-      const [block, floor] = key.split('-')
-      expect(planOf(MN_PROJECT.plans, block, Number(floor))).toEqual(plans.plansOf(MN_PROJECT)[key])
-    }
-    const data = { ...MN_PROJECT.plans, ...(await MN_PROJECT.loadPlans()) }
-    const loaded = await plans.loadPlans(MN_PROJECT)
-    for (const key of ['А-2', 'Б-9', 'А-10']) {
-      const [block, floor] = key.split('-')
-      expect(planOf(data, block, Number(floor))).toEqual(loaded[key])
     }
   })
 })

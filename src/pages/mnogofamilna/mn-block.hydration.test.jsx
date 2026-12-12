@@ -79,7 +79,7 @@ it.each([
   expect(errors).toEqual([])
   expect(logged.mock.calls).toEqual([])
   expect(textOf(container.querySelector('h1'))).toBe(`Многофамилна сграда, блок ${letter}`)
-  expect(container.querySelectorAll('#explorer .mbr')).toHaveLength(9)
+  expect(container.querySelectorAll('#explorer a.flr')).toHaveLength(9)
   expect(container.querySelector('#f-name')).not.toBeNull()
 })
 

@@ -20,10 +20,10 @@ import './floorList.css'
 // row to give the focus back to; a click with a modifier is the browser's.
 // With `hotState` (useHotFloor) a row is the hot floor while a hovering
 // mouse is on it or the keyboard's focus is (a focus a tap or a click gives
-// lights nothing, as Facade.jsx's rails), and takes the hot class while the
-// facade's band is hot. Each row carries its floor's colour (`data-colour`,
-// the model's: „unknown“ before the data), which floorList.css gives a lit
-// row's mark (client feedback 2026-12, Gate B).
+// lights nothing), and takes the hot class while the building's band is hot.
+// Each row carries its floor's colour (`data-colour`, the model's: „unknown“
+// before the data), which floorList.css gives a lit row's mark (client
+// feedback 2026-12, Gate B).
 
 const plainClick = (event) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 

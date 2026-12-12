@@ -1,5 +1,5 @@
 // A project's plans, by floor (spec §7.4; M3 §6.4; client feedback §5.6.2):
-// what the edge panels, the sheet, the plan stage and the unit panel draw.
+// what the plan stage and the unit panel draw.
 // Each floor has its own, composed from the project's data (planOf,
 // planGeometry.js): Golden Residence's floors each their own architect's sheet,
 // Многофамилна's block А's floors 2–9 the typical floor's drawing, block Б's
@@ -16,7 +16,7 @@
 // - `unitNumber(unit)`, the number an apartment shows on it (Golden
 //   Residence's „501“, Многофамилна's „101“, PlanSvg.jsx);
 // - `floorMeta(floor)`, the project's word on a floor, or null (the кота its
-//   drawings give, the attic; FloorMeta, FloorFacts.jsx);
+//   drawings give; PlanStage.jsx), or undefined where the project has none;
 // - `floorWord(floor)`, the word after the floor's number in the floor view
 //   and where one apartment is named, or null, or undefined where the project
 //   has none (Многофамилна's attic, „етаж 10, тавански“; PlanStage.jsx,
@@ -33,12 +33,11 @@
 // once its chunk is in. So a project's plans load only on its pages, and
 // Golden Residence's, its sheets' outlines and pictures with them, in none of
 // its routes' first-load JS (ruling PF3, M3 §10): Многофамилна's floors,
-// numbers, outlines and attic are data (its block pages prerender mini plans,
-// which draw no drawing), its drawings and its apartments' own plans a chunk
-// of their own, as lazy as the dialogs that show them. Only modules of the
-// surfaces' chunk import this one (surfaces.js), and loadSurfaces.js loads a
-// project's plans before it hands the surfaces over (hasPlans), so plansOf()
-// has them whole by the time a dialog draws.
+// numbers, outlines and attic are data, its drawings and its apartments' own
+// plans a chunk of their own, as lazy as the dialogs that show them. Only
+// modules of the surfaces' chunk import this one (surfaces.js), and
+// loadSurfaces.js loads a project's plans before it hands the surfaces over
+// (hasPlans), so plansOf() has them whole by the time a dialog draws.
 import { floorKey } from './model'
 import { planOf } from './planGeometry'
 
@@ -50,7 +49,7 @@ const pending = new WeakMap()
 
 const BLOCKS = ['А', 'Б']
 
-// Every floor's plan, composed as a block page's rows compose theirs (planOf).
+// Every floor's plan.
 const plansFrom = (data, { floors: { min, max } }) => Object.freeze(Object.fromEntries(BLOCKS.flatMap((block) => (
   Array.from({ length: max - min + 1 }, (_, i) => min + i).map((floor) => [floorKey(block, floor), Object.freeze(planOf(data, block, floor))])
 ))))

@@ -1,15 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { recordingMotion } from '../test/gsap'
-import { afterimage, crossfadePlan, drawPlan } from './planMotion'
+import { afterimage, crossfadePlan } from './planMotion'
 
 // A dialog's close (extract §4.23: 0.3 s; §4.24: 0.25 s): the dialog went in
 // the commit its parameter left the address, and a clone of its last frame
 // fades over the page in its place, for the GSAP useMotionNow() hands over.
 //
-// And a plan's own motion (extract §4.21, §4.25; ruling C9.10), with a
-// recording stand-in for that GSAP (src/test/gsap.js): a mini plan's draw as
-// its panel or sheet shows it, and the crossfade of a new floor, the stage's
-// too.
+// And the crossfade of the floor view's plan as its floor changes (extract
+// §4.21; ruling C9.10), with a recording stand-in for that GSAP
+// (src/test/gsap.js).
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -67,7 +66,7 @@ describe('afterimage', () => {
   })
 })
 
-// A plan's parts: two outlines, a fill and the stage's badge.
+// A plan's parts: two outlines, a fill and a badge.
 function planScope() {
   const scope = document.createElement('div')
   scope.innerHTML = '<svg><path class="u-shape"/><path class="u-shape"/><path class="u-fill"/><g class="u-badge"><text>501</text></g></svg>'
@@ -75,73 +74,45 @@ function planScope() {
 }
 const changing = (scope) => [...scope.querySelectorAll('.u-fill, .u-badge')]
 
-describe('drawPlan', () => {
-  it('draws the outlines over 0.5 s expo.out, 12 ms apart, then fades the fills in over 0.3 s power2.out, 20 ms apart, from 0.12 s', () => {
-    const { motion: { gsap }, tweens } = recordingMotion()
-    const scope = planScope()
-    drawPlan(gsap, scope)
-
-    expect(tweens.map(({ method, from, vars }) => ({ method, from, vars }))).toEqual([
-      {
-        method: 'fromTo',
-        from: { strokeDasharray: 1, strokeDashoffset: 1 },
-        vars: { strokeDashoffset: 0, duration: 0.5, ease: 'expo.out', stagger: 0.012, clearProps: 'strokeDasharray,strokeDashoffset' },
-      },
-      { method: 'fromTo', from: { opacity: 0 }, vars: { opacity: 1, duration: 0.3, ease: 'power2.out', stagger: 0.02, delay: 0.12, clearProps: 'opacity' } },
-    ])
-    expect([...tweens[0].targets]).toEqual([...scope.querySelectorAll('.u-shape')])
-    expect([...tweens[1].targets]).toEqual(changing(scope))
-  })
-})
-
 describe('crossfadePlan', () => {
-  it('fades a new floor’s fills and badges in over 0.15 s, the outlines drawn at once', () => {
+  it('fades a new floor’s fills and badges in over 0.15 s, the outlines staying', () => {
     const { motion: { gsap }, tweens } = recordingMotion()
     const scope = planScope()
     crossfadePlan(gsap, scope)
 
-    expect(tweens.map(({ method, from, vars }) => ({ method, from, vars }))).toEqual([
-      { method: 'set', from: undefined, vars: { clearProps: 'strokeDasharray,strokeDashoffset' } },
-      { method: 'fromTo', from: { opacity: 0 }, vars: { opacity: 1, duration: 0.15, ease: 'none', clearProps: 'opacity' } },
-    ])
-    expect([...tweens[0].targets]).toEqual([...scope.querySelectorAll('.u-shape')])
-    expect([...tweens[1].targets]).toEqual(changing(scope))
+    expect(tweens).toHaveLength(1)
+    const [{ method, from, vars, targets }] = tweens
+    expect({ method, from, vars }).toEqual({ method: 'fromTo', from: { opacity: 0 }, vars: { opacity: 1, duration: 0.15, ease: 'none', clearProps: 'opacity' } })
+    expect([...targets]).toEqual(changing(scope))
   })
 
-  // Task 6's bug: a draw still waiting on its stagger hid each fill again as
-  // its turn came, after a new floor's crossfade had shown them
-  // (gsap.killTweensOf misses a staggered tween that has not started). The
-  // plan's own tweens are killed first; another plan's carry on.
-  it('kills the plan’s draw still under way first, so no fill vanishes again, and leaves another plan’s alone', () => {
+  // Task 6's bug: a fade still under way took its opacity off again as it
+  // ended, in the middle of the next floor's. The plan's own fade is killed
+  // first; another plan's carries on.
+  it('kills the plan’s fade still under way first, and leaves another plan’s alone', () => {
     const { motion: { gsap }, tweens } = recordingMotion()
     const scope = planScope()
-    const other = planScope()
-    drawPlan(gsap, scope)
-    const draw = tweens.slice(0, 2)
-    drawPlan(gsap, other)
-    const otherDraw = tweens.slice(2, 4)
+    crossfadePlan(gsap, scope)
+    crossfadePlan(gsap, planScope())
+    const [first, other] = tweens
 
     crossfadePlan(gsap, scope)
-    for (const tween of draw) expect(tween.kill).toHaveBeenCalledTimes(1)
-    for (const tween of otherDraw) expect(tween.kill).not.toHaveBeenCalled()
-
-    // And a crossfade's own, by the next floor's.
-    const crossfade = tweens.slice(4, 6)
-    crossfadePlan(gsap, scope)
-    for (const tween of crossfade) expect(tween.kill).toHaveBeenCalledTimes(1)
+    expect(first.kill).toHaveBeenCalledTimes(1)
+    expect(other.kill).not.toHaveBeenCalled()
+    expect(tweens[2].kill).not.toHaveBeenCalled()
   })
-})
 
-// An attic's plan has no outlines, and GSAP warns of a list with nothing in
-// it. What was under way on the floor before stops all the same.
-it('starts nothing on a plan with no apartments', () => {
-  const { motion: { gsap }, tweens } = recordingMotion()
-  const scope = planScope()
-  drawPlan(gsap, scope)
-  scope.querySelector('svg').replaceChildren()
+  // An attic's plan has no outlines, and GSAP warns of a list with nothing in
+  // it. What was under way on the floor before stops all the same.
+  it('starts nothing on a plan with no apartments', () => {
+    const { motion: { gsap }, tweens } = recordingMotion()
+    const scope = planScope()
+    crossfadePlan(gsap, scope)
+    scope.querySelector('svg').replaceChildren()
 
-  crossfadePlan(gsap, scope)
-  drawPlan(gsap, scope)
-  expect(tweens).toHaveLength(2)
-  for (const tween of tweens) expect(tween.kill).toHaveBeenCalledTimes(1)
+    crossfadePlan(gsap, scope)
+    crossfadePlan(gsap, scope)
+    expect(tweens).toHaveLength(1)
+    expect(tweens[0].kill).toHaveBeenCalledTimes(1)
+  })
 })

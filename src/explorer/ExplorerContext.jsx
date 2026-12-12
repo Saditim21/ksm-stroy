@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAvailability } from '../data/availability/useAvailability'
 import useHydrated from '../hooks/useHydrated'
-import useMotionNow from '../motion/useMotionNow'
 import { holdEuRow, releaseOnFirstMove, useFreshArrival } from '../shell/landingHold'
 import { jumpToId } from '../utils/scroll'
 import { loadedSurfaces, loadSurfaces } from './loadSurfaces'
@@ -21,16 +20,10 @@ import useExplorerState from './useExplorerState'
 // also gives the focus back as each goes). Sections read it through
 // useExplorer() (useExplorer.js).
 //
-// - The opening's { fromRect, opener } (ruling F5) stays here, never in the
-//   address: the stage grows from fromRect, and closing gives the focus back
-//   to the opener, or, in a floor picker, to the row of the floor it showed
-//   last (ExplorerDialogs.jsx). A floor opened from a mini plan's unit opens
-//   the unit panel once the plan has grown (820 ms, at once without motion;
-//   extract §4.23). Any other change of the floor, the block, the unit or the
-//   stage calls that unit off (ruling C8.2), so the stage's floor buttons,
-//   PageUp and PageDown and its block switch get the provider's setFloor and
-//   setBlock, and its link to the other block's page callOff: while that page
-//   loads, the unit's own navigation would cancel the link's.
+// - The opening's { opener } (ruling F5), the row a floor was opened from,
+//   stays here, never in the address: it says the floor was opened in place,
+//   so closing the stage gives the focus back to the floor's row
+//   (ExplorerDialogs.jsx).
 // - openUnit keeps the element that opened the unit panel, for its close:
 //   the one it is given (a list's row: Safari and Firefox on a Mac do not
 //   focus a button they click), else the focused element.
@@ -64,11 +57,9 @@ import useExplorerState from './useExplorerState'
 //   restored: the page stays there and holds nothing, and the dialogs the
 //   address asks for open over it, as a floor opened in place does.
 // - The dialogs are the surfaces' chunk (surfaces.js), loaded with the
-//   project's plans when the address asks for one; the floor picker, or the
-//   full facade, has usually loaded both before, as it neared the screen.
-//   Until they are in, nothing shows.
-
-const UNIT_AFTER_MS = 820
+//   project's plans when the address asks for one; the floor picker has
+//   usually loaded both before (FloorPicker.jsx). Until they are in, nothing
+//   shows.
 
 export function ExplorerProvider({ project, routeBlock = null, children }) {
   const snapshot = useAvailability()
@@ -76,15 +67,9 @@ export function ExplorerProvider({ project, routeBlock = null, children }) {
   const model = useMemo(() => buildModel(data, project), [data, project])
   const dated = project.dated(snapshot)
   const state = useExplorerState({ routeBlock, floors: project.floors })
-  const { stage, unitId, view } = state
+  const { stage, unitId, view, openFloor: showFloor, openUnit: showUnit } = state
   const hydrated = useHydrated()
   const fresh = useFreshArrival()
-  const motionNow = useMotionNow()
-  // The address's state at its latest, for what runs after a delay.
-  const latest = useRef(state)
-  useLayoutEffect(() => {
-    latest.current = state
-  })
 
   // The page's arrival: a deep link's jump comes first, then the dialogs. The
   // EU row is held before the jump's scroll can reach the header. The
@@ -122,13 +107,11 @@ export function ExplorerProvider({ project, routeBlock = null, children }) {
     return releaseOnFirstMove(() => setLanding(false))
   }, [landing])
 
-  // The opening: where the stage grows from and what opened it, a new object
-  // at every floor opened, with or without either, and at every unit opened,
-  // as it was; and what opened the unit panel.
+  // The opening: what opened the stage, a new object at every floor opened,
+  // with or without one, and at every unit opened, as it was; and what opened
+  // the unit panel.
   const [opening, setOpening] = useState(null)
   const unitOpener = useRef(null)
-  const unitTimer = useRef(0)
-  useEffect(() => () => clearTimeout(unitTimer.current), [])
 
   // The dialogs' chunk, once the address asks for a dialog, and again at each
   // floor or unit opened while it is not in: a failed load may be tried again
@@ -159,45 +142,22 @@ export function ExplorerProvider({ project, routeBlock = null, children }) {
   }, [wanted, surfaces, project, opening])
 
   const openFloor = useCallback((block, floor, unitLabel, meta) => {
-    clearTimeout(unitTimer.current)
     setOpening({ ...meta })
     unitOpener.current = null
-    if (unitLabel && motionNow()) {
-      latest.current.openFloor(block, floor)
-      unitTimer.current = setTimeout(() => latest.current.openUnit(unitLabel), UNIT_AFTER_MS)
-    } else {
-      latest.current.openFloor(block, floor, unitLabel)
-    }
-  }, [motionNow])
+    showFloor(block, floor, unitLabel)
+  }, [showFloor])
 
   const openUnit = useCallback((label, opener) => {
-    clearTimeout(unitTimer.current)
     // A new opening, the stage's own kept, for the chunk's load to follow.
     setOpening((current) => ({ ...current }))
     const focused = document.activeElement === document.body ? null : document.activeElement
     unitOpener.current = opener ?? focused
-    latest.current.openUnit(label)
-  }, [])
-
-  // Calls off a unit still to open; the address's closeStage, setFloor and
-  // setBlock, each doing so first.
-  const callOff = useCallback(() => clearTimeout(unitTimer.current), [])
-  const [closeStage, setFloor, setBlock] = useMemo(() => ['closeStage', 'setFloor', 'setBlock'].map((name) => (value) => {
-    clearTimeout(unitTimer.current)
-    latest.current[name](value)
-  }), [])
-
-  // The floor whose rail is to take the focus back, when a stage has closed
-  // with no opener to give it to and its rail is off screen (a phone's facade
-  // shows one block; ExplorerDialogs.jsx): the facade shows that block, then
-  // focuses the rail, and says so (railFocused).
-  const [railFocus, setRailFocus] = useState(null)
-  const focusRail = useCallback(({ block, floor }) => setRailFocus({ block, floor }), [])
-  const railFocused = useCallback(() => setRailFocus(null), [])
+    showUnit(label)
+  }, [showUnit])
 
   const value = useMemo(
-    () => ({ ...state, model, snapshot, project, dated, openFloor, openUnit, closeStage, setFloor, setBlock, railFocus, railFocused }),
-    [state, model, snapshot, project, dated, openFloor, openUnit, closeStage, setFloor, setBlock, railFocus, railFocused],
+    () => ({ ...state, model, snapshot, project, dated, openFloor, openUnit }),
+    [state, model, snapshot, project, dated, openFloor, openUnit],
   )
 
   return (
@@ -214,11 +174,6 @@ export function ExplorerProvider({ project, routeBlock = null, children }) {
           setOpening={setOpening}
           unitOpener={unitOpener}
           openUnit={openUnit}
-          closeStage={closeStage}
-          setFloor={setFloor}
-          setBlock={setBlock}
-          callOff={callOff}
-          focusRail={focusRail}
         />
       ) : null}
     </ExplorerContext.Provider>

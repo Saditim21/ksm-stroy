@@ -17,12 +17,13 @@ import useExplorer from './useExplorer'
 //   its own page (FloorPickerView.jsx). `initialBlock` is where any other
 //   page starts.
 // - `facadeProject` is the project the building is drawn from where that is
-//   not the page's: one narrowed to a block (blockFacade.js).
+//   not the page's: one that shows a single block (MnBlockPage.jsx).
 // - The dialogs' chunk loads as the picker nears the screen, or as a pointer
 //   or the focus first comes into it. A load that fails is asked for again,
-//   and said, as a floor opens (ExplorerContext.jsx).
+//   and said, as a floor opens (ExplorerContext.jsx). `warmNear` false leaves
+//   out the first, for a picker the page's first screen shows.
 
-export default function FloorPicker({ initialBlock = 'А', routeBlock = null, facadeProject = null }) {
+export default function FloorPicker({ initialBlock = 'А', routeBlock = null, facadeProject = null, warmNear = true }) {
   const { project, model, dated, stage, unitId, view, openFloor } = useExplorer()
   const [block, showBlock] = useState(routeBlock ?? initialBlock)
   const opened = (stage ?? (view === 'visual' ? findUnit(model, unitId) : null))?.block ?? null
@@ -47,6 +48,7 @@ export default function FloorPicker({ initialBlock = 'А', routeBlock = null, fa
       dated={dated}
       onOpenFloor={openFloor}
       onWarm={warm}
+      warmNear={warmNear}
     />
   )
 }

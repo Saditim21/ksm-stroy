@@ -9,9 +9,8 @@ import { GR_PROJECT } from './projects/gr'
 
 // The explorer's geometry (spec §7.2, §7.4, §7.7; extract §4.20, §4.22, §5.3):
 // the facade's grid, the floors on it, the plan of a block, where a unit's
-// number sits (client feedback §5.4), and what frames one unit. A project's
-// crops and rails are its stylesheet's (explorer.css holds Golden
-// Residence's, pinned by explorer.css.test.js).
+// number sits (client feedback §5.4), and what frames one unit. The crops are
+// the stylesheets' (floorPicker.css, and mn-facade.css for Многофамилна).
 
 // Whether [x, y] lies inside the polygon (even-odd ray casting).
 function inside([x, y], polygon) {
@@ -25,38 +24,35 @@ function inside([x, y], polygon) {
 }
 
 // Spec §7.2: Golden Residence's facade is drawn on its building map's grid,
-// 1200 × 599, the seam at x 605 from y 120 to 520.
-it('keeps Golden Residence’s facade on its building map’s grid, its seam at x 605 (spec §7.2)', () => {
+// 1200 × 599, its blocks parted at x 605.
+it('keeps Golden Residence’s facade on its building map’s grid, its blocks parted at x 605 (spec §7.2)', () => {
   expect(GR_PROJECT.facade.map).toBe(building)
   expect([building.imageWidth, building.imageHeight]).toEqual([1200, 599])
-  expect(GR_PROJECT.facade.seam).toEqual({ x: 605, top: 120, bottom: 520 })
+  expect(GR_PROJECT.facade.seam).toBe(605)
 })
 
-// The facade's floors are worked out once a building map, so the facade's
-// state keeps the identities it is keyed by (useHotFloor.js): each floor by
-// its key, each block's rail from its top floor down, and a stand-in for
-// each floor until the data reaches it (`—`, never a zero).
+// The facade's floors are worked out once a building map: each floor by its
+// key, and each block's floors from its top one down.
 describe('facadeOf', () => {
   it('works a map’s facade out once, and each map’s its own', () => {
     expect(facadeOf(building)).toBe(facadeOf(building))
     expect(facadeOf(mnBuilding)).not.toBe(facadeOf(building))
-    expect(facadeOf(building).shapes).toEqual(floorShapes(building))
   })
 
-  it('keys the floors, runs each rail from the top floor down, and stands in for each floor', () => {
+  it('keys the floors, and runs each block’s from the top one down', () => {
     const facade = facadeOf(building)
-    expect(facade.shape.get('А-5')).toBe(facade.shapes.find(({ key }) => key === 'А-5'))
-    expect(facade.rails['А'].map(({ floor }) => floor)).toEqual([8, 7, 6, 5, 4, 3, 2, 1])
-    expect(facade.rails['Б'].map(({ key }) => key)).toEqual(['Б-8', 'Б-7', 'Б-6', 'Б-5', 'Б-4', 'Б-3', 'Б-2', 'Б-1'])
-    expect(facade.placeholders.get('Б-3')).toEqual({ block: 'Б', floor: 3, units: [], counts: null, colour: 'unknown' })
-    expect(Object.isFrozen(facade.placeholders.get('Б-3'))).toBe(true)
+    expect(facade.shape.size).toBe(16)
+    expect(facade.shape.get('А-5')).toEqual(floorShapes(building).find(({ key }) => key === 'А-5'))
+    expect(facade.floors['А'].map(({ floor }) => floor)).toEqual([8, 7, 6, 5, 4, 3, 2, 1])
+    expect(facade.floors['Б'].map(({ key }) => key)).toEqual(['Б-8', 'Б-7', 'Б-6', 'Б-5', 'Б-4', 'Б-3', 'Б-2', 'Б-1'])
+    expect(facade.floors['Б'][0]).toBe(facade.shape.get('Б-8'))
   })
 
   // Многофамилна's map: floors 2–10 in each block.
   it('takes any project’s map', () => {
     const facade = facadeOf(mnBuilding)
-    expect(facade.shapes).toHaveLength(18)
-    expect(facade.rails['А'].map(({ floor }) => floor)).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 2])
+    expect(facade.shape.size).toBe(18)
+    expect(facade.floors['А'].map(({ floor }) => floor)).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 2])
   })
 })
 
@@ -77,7 +73,6 @@ describe('floorShapes', () => {
     expect(first.d).toBe('M145 430L605 430L605 457L145 457Z')
   })
 
-  // --pitch (spec §7.2) is the smallest gap between two floors: 1 and 2.
   it('sets floors 1 and 2 33.5 units apart, the closest pair', () => {
     const centre = (key) => {
       const { bbox: box } = shapes.find((shape) => shape.key === key)

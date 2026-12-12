@@ -6,9 +6,9 @@ import mnImages from '../../data/images/mnogofamilna.json'
 import { firstViewportMotionProblems, NO_PREFERENCE, rulesFor, rulesOf, valueOf } from '../../test/css'
 
 // src/pages/mnogofamilna/mn.css, the Многофамилна page's own (its hero, the
-// list's section, the building), src/explorer/mn-facade.css, Многофамилна's
-// facade (spec M3 §6.3; client feedback 2026-12): its geometry on the building
-// map's grid, its crops and the cut of its sky, and
+// list's section, the building), src/explorer/mn-facade.css, its building in
+// the floor picker (client feedback 2026-12): its place on the building map's
+// grid, its crops and the cut of its sky, and
 // src/explorer/projects/mn.plans.css, what its dialogs add: its apartments'
 // own plans. jsdom applies no CSS, so these read the rules (src/test/css.js).
 
@@ -34,14 +34,15 @@ const keyframes = (rules, name) => rules.filter((rule) => rule.atRules.at(-1) ==
 describe('the first viewport’s motion (Diptych §5.5, M3 §4.2)', () => {
   // Every rule that declares an animation starts with :root.js and sits
   // inside @media (prefers-reduced-motion: no-preference); outside @keyframes
-  // and that media query, nothing in the hero or the facade declares
-  // opacity: 0, visibility: hidden, a translateY(…) or a scale…(…).
+  // and that media query, nothing in the hero declares opacity: 0,
+  // visibility: hidden, a translateY(…) or a scale…(…).
   it('plays the hero only under the gate, its starting states in the keyframes', () => {
     expect(firstViewportMotionProblems(PAGE, '.mnhero')).toEqual([])
   })
 
-  it('plays the facade only under the gate, its starting states in the keyframes', () => {
-    expect(firstViewportMotionProblems(FACADE, '.fx')).toEqual([])
+  // The building is there from the first paint: a block page opens on it.
+  it('leaves the building still', () => {
+    for (const rule of facade) for (const prop of ['animation', 'transition', 'opacity', 'transform']) expect(valueOf(rule, prop), rule.selector).toBeUndefined()
   })
 
   // As Golden Residence's hero: the picture settles from 1.12, then the
@@ -137,42 +138,6 @@ it('sizes nothing in vh or svh', () => {
   }
 })
 
-// Spec M3 §6.3 (the concept's mnogofamilna.js:257-266, :403-409), on the
-// building map's grid of 1200 × 848: the facade with its rails, which the
-// block pages show.
-describe('the facade’s geometry', () => {
-  it('shows the desktop crop 0 / 150 / 1200 × 480, the courtyard at the page’s centre', () => {
-    expect(declaredFor(facade, '.fx.fx--mn')).toMatchObject({ '--vbx': '0', '--vby': '150', '--vbw': '1200', '--vbh': '480' })
-    expect(declaredFor(facade, '.fx--mn .fx__stage')).toMatchObject({ left: 'calc(50% - var(--sw) * .507917)' })
-  })
-
-  it('crops a phone to one block: А −36 / 208 / 652 × 412, Б from 600', () => {
-    expect(declaredFor(facade, '.fx.fx--mn', [PHONE])).toMatchObject({ '--vbx': '-36', '--vby': '208', '--vbw': '652', '--vbh': '412' })
-    expect(declaredFor(facade, '.fx.fx--mn[data-block="Б"]', [PHONE])).toMatchObject({ '--vbx': '600' })
-    expect(declaredFor(facade, '.fx--mn .fx__stage', [PHONE])).toMatchObject({ 'aspect-ratio': '652 / 412' })
-  })
-
-  it('stands the rails at x 72 and 1142', () => {
-    expect(declaredFor(facade, '.fx--mn .fx__rail--a').left).toBe('calc((72 - var(--vbx)) / var(--vbw) * 100%)')
-    expect(declaredFor(facade, '.fx--mn .fx__rail--b').left).toBe('calc((1142 - var(--vbx)) / var(--vbw) * 100%)')
-  })
-
-  // The front without its margins lies at y 56.2, 1200 × 732.5, in the
-  // grid's frame, 848 tall.
-  it('places the picture at y 56.2, 1200 × 732.5 on the grid', () => {
-    expect(declaredFor(facade, '.fx--mn .fx__frame').height).toBe('calc(848 / var(--vbh) * 100%)')
-    expect(declaredFor(facade, '.fx--mn .fx__pic')).toMatchObject({ top: 'calc(56.2 / 848 * 100%)', height: 'calc(732.5 / 848 * 100%)' })
-  })
-
-  // The edge fades (the concept's :438-452): the picture fades into the
-  // page's ground at the crop's edges.
-  it('fades the picture at the crop’s edges', () => {
-    const declared = declaredFor(facade, '.fx--mn .fx__pic')
-    expect(declared['mask-image']).toMatch(/linear-gradient\(to bottom[\s\S]*linear-gradient\(to right/)
-    expect(declared['mask-composite']).toBe('intersect')
-  })
-})
-
 // Client feedback 2026-12, §5.3: the floor picker's building, by day, in
 // floorPicker.css's box, on this building's grid.
 describe('the floor picker’s building', () => {
@@ -185,6 +150,14 @@ describe('the floor picker’s building', () => {
     const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)]
     return { block, floor, left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), foot: Math.max(...ys) }
   })
+  // The front without its margins lies at y 56.2, 1200 × 732.5, in the grid's
+  // frame, 848 tall (M3 §6.3), over floorPicker.css's own.
+  it('places the picture at y 56.2, 1200 × 732.5 on the grid', () => {
+    expect([building.imageWidth, building.imageHeight]).toEqual([1200, 848])
+    expect(declaredFor(facade, '.fx--picker.fx--mn .fx__frame')).toEqual({ height: 'calc(848 / var(--vbh) * 100%)' })
+    expect(declaredFor(facade, '.fx--picker.fx--mn .fx__pic')).toMatchObject({ top: 'calc(56.2 / 848 * 100%)', height: 'calc(732.5 / 848 * 100%)' })
+  })
+
   // What the box shows at a width: the rules up to it, the last over the rest.
   const boxOf = (block, ...atRules) => {
     const box = declaredFor(facade, PICKER)
@@ -216,6 +189,15 @@ describe('the floor picker’s building', () => {
     }
   })
 
+  // A block's own page shows its half at every width, each block's where it
+  // shows below 1360 px on the building's own page.
+  it('shows a block’s half at every width on its own page', () => {
+    const [own, ownOther] = [`${PICKER}.fx--block`, `${PICKER}.fx--block[data-block="Б"]`]
+    expect(declaredFor(facade, own)).toEqual(declaredFor(facade, PICKER, [HALF]))
+    expect(declaredFor(facade, ownOther)).toEqual(declaredFor(facade, OTHER, [HALF]))
+    expect(facade.filter((rule) => rule.selector.includes('fx--block')).flatMap((rule) => rule.atRules)).toEqual([])
+  })
+
   // The caption says „Блок А е лявата половина, Блок Б дясната“, which is so
   // only where both blocks show.
   it('leaves out, with the other half, the caption that names the halves', () => {
@@ -243,18 +225,15 @@ describe('the floor picker’s building', () => {
     expect(declaredFor(facade, '.fx--picker.fx--mn .fx__pic img')['object-fit']).toBe('fill')
   })
 
-  // floorPicker.css and the rails' rules above meet these on the same
-  // elements, and which stylesheet a page loads last is the build's: each
-  // rule here has more classes than any of theirs for the same element.
-  it('outweighs floorPicker.css and the facade with the rails, whichever loads last', () => {
+  // floorPicker.css and explorer.css meet these on the same elements, and
+  // which stylesheet a page loads last is the build's: each rule here has more
+  // classes than any of theirs for the same element.
+  it('outweighs floorPicker.css and explorer.css, whichever loads last', () => {
     const weight = (selector) => (selector.match(/\.[\w-]+|\[[^\]]+\]|:(?!:)[\w-]+/g) ?? []).length
-    const lightest = (rules, element, own) => rules.flatMap((rule) => rule.selectors.map((selector) => ({ rule, selector })))
-      .filter(({ rule, selector }) => element.test(selector) && own(selector) && !rule.atRules.some((at) => at.startsWith('@keyframes')) && !/^:root/.test(selector))
-      .map(({ selector }) => weight(selector))
-    const mine = (selector) => /\.fx--picker\.fx--mn/.test(selector)
-    for (const element of [/(^|\s)\S*\.fx--(picker|mn)\S*$/, /\.fx__stage$/, /\.fx__pic$/, /\.fx__cap$/]) {
-      const ours = lightest(facade, element, mine)
-      const theirs = [...lightest(rulesOf('src/explorer/floorPicker.css'), element, () => true), ...lightest(facade, element, (selector) => !mine(selector))]
+    const weights = (rules, element) => rules.flatMap((rule) => rule.selectors).filter((selector) => element.test(selector) && !/^:root/.test(selector)).map(weight)
+    const base = [...rulesOf('src/explorer/floorPicker.css'), ...rulesOf('src/explorer/explorer.css')]
+    for (const element of [/(^|\s)\S*\.fx--(picker|mn)\S*$/, /\.fx__frame$/, /\.fx__pic$/, /\.fx__pic img$/, /\.fx__cap$/]) {
+      const [ours, theirs] = [weights(facade, element), weights(base, element)]
       expect(ours.length, String(element)).toBeGreaterThan(0)
       expect(theirs.length, String(element)).toBeGreaterThan(0)
       // Block Б's crop, with its [data-block], is level with the base rule

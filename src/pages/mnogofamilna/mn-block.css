@@ -1,23 +1,20 @@
 /* A Многофамилна block page (spec docs/superpowers/specs/2026-11-16-ksmstroy-m3m4-design.md
-   §6.3, §6.5; Diptych §5.5): the head's other side and its entrance, the
-   floors beside the block's pinned facade, Б mirrored, and the facade's
-   crop of one block. Ported from the concept's css/mnogofamilna-block-a.css
-   and js/mnogofamilna.js:391-452 (its 'block' mode) with the tokens of
-   src/index.css, --screen-h for vh, and the system's type and focus ring.
+   §6.5; Diptych §5.5): the head's other side and its entrance. Ported from
+   the concept's css/mnogofamilna-block-a.css with the tokens of
+   src/index.css and the system's type and focus ring.
 
    The page's own stylesheet (MnBlockPage.jsx), after the site's: plain CSS,
    in no Tailwind layer. The head is Golden Residence's block page head (.bp,
-   src/explorer/explorer.css; M3 §4.1); the seam, the split and the hinge are
-   the site's (src/styles/diptych.css); the facade is the
-   explorer's (explorer.css) and Многофамилна's (src/explorer/mn-facade.css),
-   whose rules this one outweighs by a class where it changes them; the
-   status counts are their component's (src/components/ui/status.css).
+   src/explorer/explorer.css; M3 §4.1); the seam and the hinge are the site's
+   (src/styles/diptych.css); the status counts are their component's
+   (src/components/ui/status.css); the floors are the explorer's floor picker
+   (src/explorer/floorPicker.css), the block's half of the building
+   src/explorer/mn-facade.css's (fx--block).
 
    The head moves by CSS from first paint (Diptych §5.5), only under the
    motion gate (`:root.js`) inside @media (prefers-reduced-motion:
    no-preference), each starting state in its keyframes, held by a `both`
-   fill; every entrance waits --arrive (src/styles/motion.css). The facade's
-   own entrance is mn-facade.css's. */
+   fill; every entrance waits --arrive (src/styles/motion.css). */
 
 /* ---------- the head (spec M3 §6.5) ---------- */
 /* The way back and the H1 against the seam (.bp); after it, the block's
@@ -51,222 +48,10 @@
   gap: 14px;
 }
 
-/* ---------- the floors beside the facade (spec M3 §6.5) ---------- */
-/* A split on the seam: the block's facade in one half, pinned while the
-   floors scroll in the other (А's facade on the left, Б's on the right). */
-.mbl {
-  align-items: start;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  margin-top: clamp(44px, calc(var(--screen-h) * .07), 84px);
-  padding-bottom: clamp(72px, calc(var(--screen-h) * .12), 140px);
-  background: var(--onyx);
-}
-.mbl__pin {
-  display: grid;
-  align-content: start;
-  justify-items: center;
-  padding: clamp(24px, calc(var(--screen-h) * .06), 64px) clamp(28px, 4vw, 72px) 18px var(--gut);
-}
-.mbl__pin > .fx-wrap { width: 100%; }
-.mbl__rows {
-  padding: 0 var(--gut) 0 clamp(28px, 4vw, 72px);
-  border-bottom: 1px solid var(--hair-2);
-}
-@media (min-width: 901px) {
-  /* Block Б, mirrored: its facade on the right, its floors on the left,
-     each half's gutter on its outer edge; its facade 18 px under the
-     floors' top, as the concept stands it (css/mnogofamilna-block-a.css:24). */
-  .mbp--b .mbl__pin {
-    order: 2;
-    padding: 18px var(--gut) 18px clamp(28px, 4vw, 72px);
-  }
-  .mbp--b .mbl__rows {
-    order: 1;
-    padding: 0 clamp(28px, 4vw, 72px) 0 var(--gut);
-  }
-}
-/* With motion, the facade's half pinned under the bar while the floors
-   scroll. Without it (reduced motion or data saver, the motion gate's
-   `:root.js`) it is not pinned, as Diptych §5.8 drops the site's other
-   sticky media and the concept unpins it (css/mnogofamilna-block-a.css:74-76):
-   it stands at the top of its half, as tall as it is. */
-@media (prefers-reduced-motion: no-preference) {
-  @media (min-width: 901px) {
-    :root.js .mbl__pin {
-      position: sticky;
-      top: var(--bar-h);
-      height: calc(var(--screen-h) - var(--bar-h));
-    }
-  }
-}
-
-/* ---------- a floor (spec M3 §6.5) ---------- */
-/* Its number in the serif, then its meta, its counts, its plan in its
-   statuses' colours, and its range line and „Отворете плана“ under a rule.
-   A hot floor's row (MnBlockPage.jsx: pointed at, focused, or, on a
-   desktop, across the screen's middle) warms, its number turns brass-l, and
-   a brass-l rule draws down its seam side, over the seam: on the seam's own
-   pixel, centred as the seam is on the halves' edge (the rows' padding and
-   half a pixel back), and above it (the split's seam is at z-index 4,
-   src/styles/diptych.css; the row, the rows and the split make no stacking
-   context of their own). So both blocks draw it alike at every width. */
-.mbr {
-  position: relative;
-  display: grid;
-  grid-template-columns: clamp(64px, 6vw, 92px) minmax(0, 1fr);
-  gap: 0 clamp(16px, 2vw, 28px);
-  padding: 30px 0 32px;
-  border-top: 1px solid var(--hair-2);
-  transition: background-color .3s var(--e-soft);
-}
-.mbr::before {
-  content: '';
-  position: absolute;
-  z-index: 5;
-  top: -1px;
-  bottom: 0;
-  left: calc(-1 * clamp(28px, 4vw, 72px) - .5px);
-  width: 1px;
-  background: var(--brass-l);
-  transform: scaleY(0);
-  transform-origin: 50% 0;
-  transition: transform .45s var(--e-out);
-}
-.mbp--b .mbr::before {
-  left: auto;
-  right: calc(-1 * clamp(28px, 4vw, 72px) - .5px);
-}
-.mbr.is-hot { background: rgba(184, 149, 74, .05); }
-.mbr.is-hot::before { transform: scaleY(1); }
-.mbr__no {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-}
-.mbr__no b {
-  color: var(--ivory);
-  font: 600 clamp(48px, 4.4vw, 68px)/.86 var(--serif);
-  font-variant-numeric: lining-nums;
-  transition: color .25s;
-}
-.mbr.is-hot .mbr__no b { color: var(--brass-l); }
-.mbr__no span {
-  color: var(--stone);
-  font-size: 12px;
-  letter-spacing: .02em;
-}
-.mbr__body {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-.mbr__meta {
-  color: var(--stone);
-  font-size: 13px;
-}
-.mbr__counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 22px;
-}
-.mbr__counts .st {
-  color: var(--ivory-2);
-  font-size: 13px;
-}
-.mbr__plan {
-  position: relative;
-  height: clamp(128px, 13vw, 200px);
-  margin: 6px 0 2px;
-}
-.mbr__plan svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.mbr__foot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px 18px;
-  padding-top: 12px;
-  border-top: 1px solid var(--hair-2);
-  color: var(--ivory-2);
-  font-size: 13px;
-}
-.mbr__foot b {
-  color: var(--ivory);
-  font-weight: 600;
-}
-.mbr__go .arr { width: 16px; }
-
-/* ---------- the facade, one block (spec M3 §6.3, §6.5) ---------- */
-/* Block mode (blockFacade.js) draws one block's floors and rail; what the
-   facade draws for a whole building stays out: the courtyard's seam, the
-   blocks' names, the phone's block switch, and its own caption, the page
-   setting its words under the facade. */
-.fx.fx--block .fx__seam,
-.fx.fx--block .fx__bname,
-.fx.fx--block .fxm,
-.fx.fx--block .fx__cap { display: none; }
-/* On a desktop, the block's own crop on the building map's grid: А
-   0 / 196 / 600 × 436, Б 610 / 196 / 600 × 436 (spec M3 §6.3), its fades
-   the concept's (js/mnogofamilna.js:440). The stage takes the half's width
-   less its rail's 64 px, or the screen's height less 150 px over the crop's
-   aspect, standing against the seam, its rail on the outer side; the
-   smallest gap between two floors' centres (31) sets the rail's pitch. */
-@media (min-width: 901px) {
-  .fx.fx--mn.fx--block {
-    --sw: min(calc(100cqw - 64px), calc((var(--screen-h) - 150px) * 600 / 436));
-    --sh: calc(var(--sw) * 436 / 600);
-    --pitch: calc(var(--sw) * 31 / 600);
-    --vbx: 0;
-    --vby: 196;
-    --vbw: 600;
-    --vbh: 436;
-    --fl: .127;
-    --fr: .117;
-    height: auto;
-  }
-  .fx.fx--mn.fx--block[data-block="Б"] {
-    --vbx: 610;
-    --fl: .117;
-    --fr: .12;
-  }
-  .fx--mn.fx--block .fx__stage {
-    position: relative;
-    top: auto;
-    left: auto;
-    margin-left: auto;
-  }
-  .fx--mn.fx--block[data-block="Б"] .fx__stage { margin-left: 0; }
-}
-
-/* ---------- phones (spec M3 §4.1, §6.5) ---------- */
-/* The halves stack, the facade first and not pinned, the building's crop of
-   the block across the column (mn-facade.css), then the floors. The rows'
-   rule, which stands on the seam, goes with it. */
+/* The building's long name keeps whole on a phone, in a reader's text spacing
+   too (the concept's 10.6vw; never above the head's 52 px). */
 @media (max-width: 900px) {
-  /* The building's long name keeps whole on a phone, in a reader's text
-     spacing too (the concept's 10.6vw; never above the head's 52 px). */
   .mbp .bp__title { font-size: clamp(34px, 10.6vw, 52px); }
-  .mbl {
-    grid-template-columns: minmax(0, 1fr);
-    margin-top: 8px;
-  }
-  .mbl__pin { padding: 8px var(--gut) 26px; }
-  .mbl__rows { padding: 0 var(--gut); }
-  .fx.fx--mn.fx--block { --pitch: calc(100cqw * 31 / 652); }
-  .fx--mn.fx--block .fx__stage { margin: 0; }
-  .mbr {
-    grid-template-columns: 52px minmax(0, 1fr);
-    padding: 24px 0 26px;
-  }
-  .mbr::before { display: none; }
-  .mbr__no b { font-size: 46px; }
-  .mbr__plan { height: clamp(96px, 30vw, 150px); }
 }
 
 /* ---------- the head's entrance (Diptych §5.5) ---------- */

@@ -227,8 +227,8 @@ describe('the drawing', () => {
   })
 })
 
-// The apartment view's plan and the floors' mini plans: no numbers.
-describe('crop and mini', () => {
+// The apartment view's plan: no numbers.
+describe('the crop', () => {
   // The veil reaches far past the sheet's edge, which would show through it,
   // with the apartment for a hole.
   it('veils the crop but for its own apartment, which it outlines alone, with no tint and nothing to click', () => {
@@ -254,38 +254,4 @@ describe('crop and mini', () => {
     expect(svg.querySelector('path')).toBeNull()
   })
 
-  it('draws the mini plan’s 12 apartments by status, with no number and no drawing, hidden from assistive technology', () => {
-    const { container } = render(<PlanSvg plan={PLAN} units={UNITS} mode="mini" />)
-    const svg = container.querySelector('svg')
-
-    expect(svg).toHaveClass('plan', 'plan--mini')
-    expect(svg).not.toHaveClass('paper')
-    expect(svg).toHaveAttribute('aria-hidden', 'true')
-    expect(svg.querySelectorAll('g.u .u-fill')).toHaveLength(12)
-    expect(group(svg, '06').dataset.status).toBe('reserved')
-    expect(svg.querySelector('text, image, [role]')).toBeNull()
-    // Its outlines draw as its panel opens (planMotion.js).
-    expect(group(svg, '01').querySelector('.u-shape')).toHaveAttribute('pathLength', '1')
-  })
-
-  // The viewBox is the union of the block's 12 units, padded 4 in mini.
-  it('crops the mini plan to the block’s apartments, padded 4', () => {
-    const { container } = render(<PlanSvg plan={PLAN} units={UNITS} mode="mini" />)
-    const [x, y, w, h] = container.querySelector('svg').getAttribute('viewBox').split(' ').map(Number)
-    const points = PLAN.shapes.flatMap((shape) => shape.polygons[0])
-    expect(x).toBe(Math.min(...points.map(([px]) => px)) - 4)
-    expect(y).toBe(Math.min(...points.map(([, py]) => py)) - 4)
-    expect(x + w).toBe(Math.max(...points.map(([px]) => px)) + 4)
-    expect(y + h).toBe(Math.max(...points.map(([, py]) => py)) + 4)
-  })
-
-  // A unit of the mini plan opens the stage on it (spec §7.3).
-  it('hands a clicked unit to onUnit', () => {
-    const onUnit = vi.fn()
-    const { container } = render(<PlanSvg plan={PLAN} units={UNITS} mode="mini" onUnit={onUnit} />)
-
-    fireEvent.click(group(container.querySelector('svg'), '02').querySelector('.u-hit'))
-    expect(onUnit).toHaveBeenCalledTimes(1)
-    expect(onUnit.mock.calls[0][0]).toMatchObject({ label: 'А 502', suffix: '02' })
-  })
 })

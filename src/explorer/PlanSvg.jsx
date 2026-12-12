@@ -2,7 +2,7 @@ import { useId, useImperativeHandle, useState } from 'react'
 import { statusKeyOf } from '../components/ui/status'
 import { unitButtonLabel } from '../utils/units'
 import { badgeFit, planBox, planShapes } from './planGeometry'
-import { PLAN_MODES, usePlanSize } from './planModes'
+import usePlanSize from './usePlanSize'
 import './explorer.css'
 
 // One renderer for every plan of a floor (spec §7.4; M3 §6.4; client feedback
@@ -11,8 +11,7 @@ import './explorer.css'
 // leaves every number printed there readable (explorer.css has the looks):
 // - an apartment is an outline in its status's colour, 3 px on screen at any
 //   size, over a light tint of it. A blocked one's is dashed, and so is one
-//   of a status the rules do not know, which has no tint; in mini, whose
-//   outlines count as 1 long, both come out solid;
+//   of a status the rules do not know, which has no tint;
 // - an outline the data has no unit for is a thin grey line (data-status
 //   none), and a unit with no outline adds nothing;
 // - the stage's badges have the numbers, one layer over every apartment: out
@@ -24,21 +23,17 @@ import './explorer.css'
 //   floor 2. For a pointer a badge is its apartment; assistive technology
 //   skips it, for the apartment's button says the number and the status.
 //
-// The modes:
-// - mini, the edge panel's and the sheet's: the union of the block's units,
-//   padded 4, with no drawing and no numbers, hidden from assistive
-//   technology; a pointer opens a unit (onUnit). Its outlines have a
-//   pathLength of 1, so they can draw (planMotion.js);
-// - stage, the plan stage's: padded 14, or framed by `viewBox`, over the
-//   drawing. Interactive: a group named `label`, its units buttons named as
-//   every unit list names them (unitButtonLabel), which Enter, Space or a
-//   click opens (onUnit). Pointing at a unit, or focusing it, makes it hot
-//   (onHot);
+// The modes, both framed by `viewBox`, else padded 14 around the block's
+// units, and both over the drawing:
+// - stage, the floor view's, interactive: a group named `label`, its units
+//   buttons named as every unit list names them (unitButtonLabel), which
+//   Enter, Space or a click opens (onUnit). Pointing at a unit, or focusing
+//   it, makes it hot (onHot);
 // - crop, the apartment view's: `viewBox` frames one unit, `focus` (a
-//   suffix), over the drawing. It has its outline, with no tint and nothing to
-//   click, and a veil over everything else, the sheet's edge too. Hidden from
-//   assistive technology, but for an apartment's own plan, a drawing with no
-//   outlines: a picture named `label`.
+//   suffix). It has its outline, with no tint and nothing to click, and a veil
+//   over everything else, the sheet's edge too. Hidden from assistive
+//   technology, but for an apartment's own plan, a drawing with no outlines:
+//   a picture named `label`.
 // The drawing is the plan's own (plan.drawing), where its project has one. It
 // fades in once it has loaded (explorer.css), under the plan's own class where
 // it has one (plan.className). What holds the plan is its paper, light in both
@@ -54,20 +49,20 @@ import './explorer.css'
 // The veil's outside: past anything a crop can show around its sheet. The
 // apartment's outline after it is its hole (even-odd).
 const VEIL = 'M-1e4-1e4h3e4v3e4h-3e4z'
+const PAD = 14
 
-export default function PlanSvg({ plan, units, mode = 'mini', viewBox, hot = null, focus = null, label, svgRef = null, handlers, onUnit, onHot }) {
-  const { pad, drawing } = PLAN_MODES[mode] ?? PLAN_MODES.mini
+export default function PlanSvg({ plan, units, mode, viewBox, hot = null, focus = null, label, svgRef = null, handlers, onUnit, onHot }) {
   const interactive = mode === 'stage'
   const crop = mode === 'crop'
   const [svg, setSvg] = useState(null)
   useImperativeHandle(svgRef, () => svg, [svg])
   const size = usePlanSize(interactive ? svg : null)
-  const box = viewBox ?? planBox(plan, pad)
+  const box = viewBox ?? planBox(plan, PAD)
   const shapes = planShapes(plan).filter(({ suffix }) => !crop || suffix === focus)
   const bySuffix = new Map(units.map((unit) => [unit.suffix, unit]))
   const statusOf = (suffix) => (bySuffix.has(suffix) ? statusKeyOf(bySuffix.get(suffix).status) : 'none')
   const lit = shapes.find(({ suffix }) => suffix === hot && bySuffix.has(suffix))
-  const href = drawing ? plan.drawing ?? null : null
+  const href = plan.drawing ?? null
   // The drawing that has loaded: a new floor's waits for its own.
   const [loaded, setLoaded] = useState(null)
   // Line art is light, made for a dark ground: a filter draws it in black. It
@@ -117,7 +112,7 @@ export default function PlanSvg({ plan, units, mode = 'mini', viewBox, hot = nul
 
   return (
     <svg
-      ref={mode === 'mini' ? undefined : setSvg}
+      ref={setSvg}
       className={['plan', `plan--${mode}`, plan.className].filter(Boolean).join(' ')}
       viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
       preserveAspectRatio="xMidYMid meet"
@@ -161,7 +156,7 @@ export default function PlanSvg({ plan, units, mode = 'mini', viewBox, hot = nul
               data-hot={hot === suffix && unit ? '' : undefined}
             >
               {unit && !crop ? <path className="u-fill" d={d} /> : null}
-              <path className="u-shape" d={d} pathLength={mode === 'mini' ? '1' : undefined} />
+              <path className="u-shape" d={d} />
               {unit && !crop ? <path className="u-hit" d={d} data-suffix={suffix} {...button} /> : null}
             </g>
           )

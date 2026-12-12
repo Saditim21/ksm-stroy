@@ -3,10 +3,8 @@
 // src/data/maps/golden-residence.sheets.json: each floor's cropped sheet, in
 // its pixels; Многофамилна's floors map, mnogofamilna.floors.json: its typical
 // floor, on its 1200 × 618 grid): polygons in grid units, each plan at its
-// drawing's size. What the edge panels, the sheet, the plan stage and the
-// unit panel draw: only modules of the surfaces' lazy chunk (surfaces.js)
-// import it, and a Многофамилна block page, whose rows prerender mini plans
-// (MnBlockPage.jsx), so it travels in a chunk those two share and in no other
+// drawing's size. What the plan stage and the unit panel draw: only modules of
+// the surfaces' lazy chunk (surfaces.js) import it, so it travels in no
 // route's first-load JS, as surfaceModel.js does (rulings C7.7, FR5). The
 // facade's geometry is geometry.js's.
 import { bbox, pathD } from './geometry'
@@ -30,10 +28,7 @@ export const drawingOf = (image) => (image ? `${image.path}-${image.widths[image
  * or null) and `digitPx` (the height of the numbers printed on the drawing,
  * or null); with the number an apartment shows on it, the project's words on
  * a floor, its apartments' own plans and its plans' look (plans.js names
- * each), and the drawing's address. The one composition of a plan: plans.js
- * has them whole for the dialogs, and a Многофамилна block page's rows draw
- * their mini plans from the data as it is (MnBlockPage.jsx), so a field the
- * plans come to carry reaches both. */
+ * each), and the drawing's address. */
 export function planOf(data, block, floor) {
   const { unitNumber, floorMeta, floorWord, own } = data
   const { image, ...plan } = data.floorPlan(block, floor, data)
@@ -43,8 +38,8 @@ export function planOf(data, block, floor) {
 const pointsOf = (plan) => plan.shapes.filter((shape) => shape.type === 'apartment').flatMap((shape) => shape.polygons[0])
 
 /** The box around a plan's apartments, `pad` wider on every side: a plan's
- * viewBox (spec §7.4: 14, or 4 in mini). A plan with no apartments (the
- * attic's) is boxed as its whole drawing. */
+ * viewBox (spec §7.4). A plan with no apartments (the attic's) is boxed as
+ * its whole drawing. */
 export function planBox(plan, pad) {
   const points = pointsOf(plan)
   if (points.length === 0) return { x: 0, y: 0, w: plan.imageWidth, h: plan.imageHeight }

@@ -14,15 +14,14 @@
 // under the facade's class; this module brings it, so no other project's
 // pages load it (M3 §10).
 //
-// Its plans' data are there at once (ruling PF3: the block pages prerender
-// mini plans of its typical floor, which serves floors 2–9; the attic has
-// none); its drawings and its apartments' own plans are a chunk of their own
-// (mn.plans.js), which the dialogs load.
+// Its plans' data are there at once (its typical floor, which serves floors
+// 2–9; the attic has none); its drawings and its apartments' own plans are a
+// chunk of their own (mn.plans.js), which the dialogs load.
 import mnImages from '../../data/images/mnogofamilna.json'
 import building from '../../data/maps/mnogofamilna.building.json'
 import floors from '../../data/maps/mnogofamilna.floors.json'
 import { MN_FACTS } from '../../data/mnogofamilna/facts'
-import { floorMeta, floorWord, MN_UNITS } from './mn.units'
+import { floorWord, MN_UNITS } from './mn.units'
 import '../mn-facade.css'
 
 // A floor's plan, from the data alone and, once the chunk is in, its drawings
@@ -95,25 +94,17 @@ export const MN_PROJECT = Object.freeze({
     // The picture's width by the window's, as Golden Residence's is
     // (projects/gr.js); both blocks show from 1360 px here (mn-facade.css).
     sizes: '(max-width: 559px) 144vw, (max-width: 999px) 861px, (max-width: 1359px) 74vw, 44vw',
-    alt: 'Фасада на Многофамилна жилищна сграда',
     className: 'fx--mn',
     // The courtyard between the blocks (the concept's mnogofamilna.js:258).
-    seam: Object.freeze({ x: 609.5, top: 150, bottom: 598 }),
-    // Its block names apart in the page's text, „Блок А Блок Б“, as they are
-    // on the screen, not run together: the page names its blocks on its
-    // facade (the routes contract reads „блок А“ before anything but a
-    // letter, tests/contracts/site.jsx). Golden Residence's and Home's
-    // markup stays as it was (M3 §6.4).
-    namesApart: true,
+    seam: 609.5,
   }),
   plans: Object.freeze({
     floors,
     floorPlan: floorPlanOf,
     // „101“ on floor 2, as its label has it.
     unitNumber: (unit) => `${unit.floor - 1}${unit.suffix}`,
-    // The attic's words, „тавански етаж“ and „етаж 10, тавански“, the
-    // apartments' own (mn.units.js).
-    floorMeta,
+    // The attic's word, „етаж 10, тавански“, the apartments' own
+    // (mn.units.js).
     floorWord,
   }),
   loadPlans: () => import('./mn.plans'),

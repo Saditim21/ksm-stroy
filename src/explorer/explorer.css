@@ -1,39 +1,27 @@
 /* The explorer (spec docs/superpowers/specs/2026-11-14-ksmstroy-diptych-design.md
-   §7.2–7.7, §7.11, §8.2 #3, §8.3; extract §4.19–4.25): the section's head
-   and legend, the facade with its rails, the edge panel, the plans, the
-   phone's sheet, the plan stage, the unit panel and a block page's head,
-   ported from the concept's css/diptych.css (:453-543 the section, the
-   facade, the panel and the plans, :545-591 the stage, :593-623 the unit
-   panel, :553-563 the segmented control and the stepper, :625-651 the
-   list, :723-725, :816-833, :850-863, :869-889 and :901-902 their narrower
-   screens' rules) with the tokens of src/index.css, --screen-h for vh, and
-   the spec's fixes:
-   - the layout is CSS only (§7.2): a wrapper is the container, and the
-     facade's root inside it evaluates --pw, --sw, --sh and --pitch, because
-     container units never resolve against the element that declares the
-     container; the stage is never narrower than 860 px from 901 px, so the
-     floors stay at least 24 px apart;
-   - a phone crops one block by the root's data-block, in CSS: the grid's
-     frame moves under a stage of the crop's aspect, and the rails follow;
-   - the rails are buttons, each row min(30px, var(--pitch)) tall, so no two
-     overlap, the count at least 24 px, a floor's colour a glyph, never a
-     dot; a zero dims to 3.36:1;
-   - the sheet sits at z 45, over the header, the stage at 50, the morph's
-     plan at 51 and the unit panel at 52, under the menu (spec §2.2);
-   - the stage's plan area clips its drawing, which the concept lets spill
-     over the bar (extract §8.3.4);
+   §7.2–7.7, §7.11, §8.2 #3, §8.3; extract §4.19–4.25; client feedback
+   2026-12): the section's head and legend, the base of the floor picker's
+   building, the plans, the floor view, the list, the apartment view and a
+   block page's head, ported from the concept's css/diptych.css (:453-543 the
+   section, the facade and the plans, :545-591 the stage, :593-623 the unit
+   panel, :553-563 the segmented control, :625-651 the list, :723-725,
+   :816-833, :850-863, :869-889 and :901-902 their narrower screens' rules)
+   with the tokens of src/index.css, --screen-h for vh, and the spec's fixes:
+   - the floor view sits at z 50, over the header, and the apartment view at
+     52, under the menu (spec §2.2);
+   - the floor view's plan area clips its drawing, which the concept lets
+     spill over the bar (extract §8.3.4);
    - sizes from the screen are the fixed dialogs' own (100 %) or
      --screen-h's, never svh;
    - a control's border is hair-ctl; hover effects need a fine pointer;
-     nothing takes the focus ring away (ruling F9): a floor shows its focus
-     as the dashed highlight and the ring on its rail, a plan's unit as its
-     hot outline (spec §11's exceptions), and a row of a table takes the
-     ground's ring 2 px inside itself;
+     nothing takes the focus ring away (ruling F9): a plan's unit shows its
+     focus as its hot outline (spec §11's exception), and a row of a table
+     takes the ground's ring 2 px inside itself;
    - the tabs' underline lies under the selected tab by CSS alone, so it is
      in place in the prerendered HTML; the concept places it from JS.
 
-   The explorer's own stylesheet (Facade.jsx, PlanSvg.jsx): plain CSS, in no
-   Tailwind layer, loaded with the page that shows the explorer, so the
+   The explorer's own stylesheet (PickerFacade.jsx, PlanSvg.jsx): plain CSS,
+   in no Tailwind layer, loaded with the page that shows the explorer, so the
    dialogs' chunk (surfaces.js) and the list's (loadUnitList.js) bring no
    stylesheet of their own. The status chips are
    src/components/ui/status.css's, the floor picker floorPicker.css's. */
@@ -139,38 +127,14 @@
   pointer-events: none;
 }
 .toggle[data-view="list"] .toggle__bar { grid-column: 2; }
-/* The views: the facade's panel and the list's, one on show. */
+/* The views: the floor picker's panel and the list's, one on show. */
 .views { position: relative; }
 
-/* ---------- the facade (spec §7.2; extract §4.20) ---------- */
-/* The container the root's sizes measure. */
-.fx-wrap { container-type: inline-size; }
-/* The panel's width; the stage's width, its height and the smallest gap
-   between two floors on screen (floors 1 and 2, 33.5 of the grid's 1200);
-   and the part of the grid the stage shows, the desktop crop. */
-.fx {
-  --pw: clamp(284px, 20cqw, 380px);
-  --sw: max(860px, min(calc((50cqw - var(--pw) - 18px) * 2.6087), calc((var(--screen-h) - 300px) * 2.6432), 1500px));
-  --sh: calc(var(--sw) * 454 / 1200);
-  --pitch: calc(var(--sw) * 33.5 / 1200);
-  --vbx: 0;
-  --vby: 112;
-  --vbw: 1200;
-  --vbh: 454;
-  position: relative;
-  height: calc(var(--sh) + 100px);
-}
-/* The stage: grid x 605, the seam, on the page's centre. */
-.fx__stage {
-  position: absolute;
-  top: 52px;
-  left: calc(50% - var(--sw) * .504167);
-  width: var(--sw);
-  height: var(--sh);
-}
-/* The picture and the drawing over it, on the whole grid (1200 × 599),
-   placed so the stage shows its crop. Only they are clipped: the rails,
-   which take the focus, are not. */
+/* ---------- the building (spec §7.2; extract §4.20; PickerFacade.jsx) ---------- */
+/* The base of the floor picker's building, whose box, crops, numbers and
+   lights are floorPicker.css's. The picture and the drawing over it lie on
+   the whole grid (1200 × 599), placed so the box shows its crop: --vbx and
+   --vby, its corner, --vbw and --vbh, its size. */
 .fx__clip {
   position: absolute;
   inset: 0;
@@ -202,237 +166,12 @@
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-/* The lens: the building dims around the hot floor, the floor takes its
-   colour at 0.2, and a brass-l line draws round it (dashed for the
-   keyboard). */
-.fx__dim {
-  fill: var(--onyx);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .25s var(--e-soft);
-}
-.fx.is-hot .fx__dim { opacity: .6; }
-.fx__tint {
-  fill: var(--status-blocked);
-  pointer-events: none;
-}
-.fx__tint[data-colour="available"] { fill: var(--status-free); }
-.fx__tint[data-colour="reserved"] { fill: var(--status-reserved); }
-.fx__tint[data-colour="sold"] { fill: var(--status-sold); }
-.fx__hl {
-  fill: transparent;
-  stroke: var(--brass-l);
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .2s var(--e-soft);
-}
-.fx.is-hot .fx__hl { opacity: 1; }
-.fx.is-kbd .fx__hl {
-  stroke-width: 2px;
-  stroke-dasharray: 6 4;
-}
-.fx__seam {
-  stroke: var(--brass);
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
-  pointer-events: none;
-}
-/* The floors: pointer targets only. */
+/* The floors, unseen until one is hot. */
 .fx__floor {
   fill: transparent;
   stroke: none;
   cursor: pointer;
 }
-.fx__bname {
-  position: absolute;
-  top: -46px;
-  color: var(--ivory);
-  font: 500 30px/1 var(--serif);
-  white-space: nowrap;
-}
-.fx__bname--a { right: calc(49.583% + 18px); }
-.fx__bname--b { left: calc(50.417% + 18px); }
-
-/* ---------- the rails (spec §7.2) ---------- */
-/* Zero-wide columns just outside each block's outer edge (grid x 71 and
-   1129), in the crop's terms. */
-.fx__rail {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 0;
-}
-.fx__rail--a { left: calc((71 - var(--vbx)) / var(--vbw) * 100%); }
-.fx__rail--b { left: calc((1129 - var(--vbx)) / var(--vbw) * 100%); }
-/* A floor's row, at its floor's centre (--cy, on the grid): never taller
-   than the pitch, so no two overlap. Блок А's reads floor · glyph · count,
-   Блок Б's is mirrored, so the count is always nearest the facade. */
-.fx__cnt {
-  --c: var(--status-blocked);
-  position: absolute;
-  top: calc((var(--cy) - var(--vby)) / var(--vbh) * 100%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: min(30px, var(--pitch));
-  margin-top: calc(min(30px, var(--pitch)) / -2);
-  color: var(--ivory);
-  white-space: nowrap;
-}
-.fx__cnt[data-colour="available"] { --c: var(--status-free); }
-.fx__cnt[data-colour="reserved"] { --c: var(--status-reserved); }
-.fx__cnt[data-colour="sold"] { --c: var(--status-sold); }
-.fx__cnt > span { transition: opacity .25s var(--e-soft), color .2s; }
-.fx__rail--a .fx__cnt {
-  right: 14px;
-  flex-direction: row;
-}
-.fx__rail--b .fx__cnt {
-  left: 14px;
-  flex-direction: row-reverse;
-}
-/* The free count: large text always, by the pitch on a desktop. */
-.fx__cnt .n {
-  min-width: 1.1ch;
-  color: var(--ivory);
-  font-family: var(--serif);
-  font-size: clamp(24px, calc(var(--pitch) * .93), 28px);
-  font-variant-numeric: lining-nums tabular-nums;
-  font-weight: 600;
-  line-height: 1;
-  text-align: center;
-  transition: color .2s;
-}
-.fx__cnt .f {
-  width: 18px;
-  color: var(--stone);
-  font-size: 11px;
-  font-variant-numeric: lining-nums tabular-nums;
-  letter-spacing: .04em;
-  text-align: center;
-}
-.fx__cnt .d {
-  display: grid;
-  place-items: center;
-}
-/* The floor's colour, as its status glyph (spec §7.9). */
-.fx__cnt .g {
-  width: 10px;
-  height: 10px;
-  color: var(--c);
-}
-/* The intro (Facade.jsx) holds the picture and the rails at opacity 0, the
-   rails 10 px low, until the facade reaches 70 % of the screen. Focus that
-   arrives before, with no scroll, shows them, a rail's ring with it (WCAG
-   2.4.7): important, over the intro's inline values. */
-.fx:focus-within .fx__cnt,
-.fx:focus-within .fx__pic {
-  opacity: 1 !important;
-  transform: none !important;
-}
-.fx__cnt.is-zero .n { color: color-mix(in srgb, var(--stone) 65%, transparent); }
-.fx__cnt.is-hot .n { color: var(--brass-l); }
-.fx.is-hot .fx__cnt:not(.is-hot) > span { opacity: .32; }
-/* Below 1000 px the stage's 860 px reach the page's edges: the counts stay
-   on screen without the floor numbers, as on a phone. */
-@media (max-width: 999px) {
-  .fx__cnt .f { display: none; }
-}
-
-/* ---------- the caption ---------- */
-.fx__cap {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  color: var(--stone);
-  font-size: 13px;
-  text-align: center;
-}
-.fx__cap b {
-  color: var(--ivory-2);
-  font-weight: 500;
-}
-
-/* ---------- the edge panel (spec §7.3; extract §4.21) ---------- */
-/* Over its block's outer edge, from the root's top; hidden until it opens.
-   Its motion is FloorPanel.jsx's. */
-.fxp {
-  position: absolute;
-  top: 0;
-  z-index: 6;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  width: var(--pw);
-  height: 100%;
-  min-height: 470px;
-  padding: 26px 26px 22px;
-  background: color-mix(in srgb, var(--umber) 97%, transparent);
-  visibility: hidden;
-}
-.fxp[data-open] { visibility: visible; }
-.fxp--a {
-  left: 0;
-  border-right: 1px solid var(--brass);
-}
-.fxp--b {
-  right: 0;
-  border-left: 1px solid var(--brass);
-}
-.fxp__title { font: 500 34px/1 var(--serif); }
-.fxp__title em,
-.sheet__title em { color: var(--brass-l); }
-.fxp__meta {
-  margin-top: -6px;
-  color: var(--stone);
-  font-size: 12.5px;
-}
-.fxp__plan {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 120px;
-}
-.fxp__plan svg,
-.sheet__plan svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.fxp__counts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 12px;
-}
-.fxp__counts .st {
-  color: var(--ivory-2);
-  font-size: 13px;
-}
-.fxp__range {
-  padding-top: 12px;
-  border-top: 1px solid var(--hair-2);
-  color: var(--ivory-2);
-  font-size: 13px;
-}
-.fxp__range b,
-.sheet__range b {
-  color: var(--ivory);
-  font-weight: 600;
-}
-.fxp__soldout {
-  color: var(--status-sold-ink);
-  font-family: var(--serif);
-  font-size: 28px;
-  font-style: italic;
-  font-weight: 500;
-  line-height: 1;
-}
-.fxp__go { align-self: flex-start; }
-.fxp__go .arr { width: 16px; }
 
 /* ---------- the plans (spec §7.4; client feedback §5.4) ---------- */
 /* What lies over the architect's sheet leaves every number printed on it
@@ -525,9 +264,8 @@
 }
 .plan .u-badge[data-status="reserved"] text { fill: var(--ivory); }
 /* The drawing under the apartments, in the stage and the crop: it fades in
-   once it has loaded (PlanSvg.jsx), to --drawing, which the stage's opening
-   reads too (PlanStage.jsx). Its area is the plan's box; what holds the plan
-   clips it. */
+   once it has loaded (PlanSvg.jsx), to --drawing. Its area is the plan's box;
+   what holds the plan clips it. */
 .plan .drawing {
   opacity: 0;
   pointer-events: none;
@@ -538,8 +276,7 @@
    (PlanSvg.jsx). */
 .plan--line { --drawing: .55; }
 
-/* ---------- the block switch and the stepper ---------- */
-.fxm { display: none; }
+/* ---------- the segmented control (UnitPanel.jsx) ---------- */
 .seg {
   display: inline-flex;
   border: 1px solid var(--hair-ctl);
@@ -557,47 +294,6 @@
   background: var(--ivory);
   color: var(--onyx);
 }
-.step {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--hair-ctl);
-}
-.step button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 42px;
-  color: var(--ivory);
-  transition: color .2s, background-color .2s;
-}
-.step button:disabled {
-  color: color-mix(in srgb, var(--stone) 40%, transparent);
-  cursor: default;
-}
-.step button svg {
-  width: 12px;
-  height: 8px;
-}
-.step output {
-  min-width: 74px;
-  border-right: 1px solid var(--hair);
-  border-left: 1px solid var(--hair);
-  color: var(--ivory-2);
-  font-size: 13px;
-  font-variant-numeric: lining-nums tabular-nums;
-  line-height: 42px;
-  text-align: center;
-}
-/* The shorthand resets the figures, so they come after it (spec §3.3:
-   tabular in the stepper). */
-.step output b {
-  margin-left: 4px;
-  color: var(--ivory);
-  font: 600 22px/1 var(--serif);
-  font-variant-numeric: lining-nums tabular-nums;
-  vertical-align: -2px;
-}
-
 /* ---------- the floor view (client feedback §5.4; PlanStage.jsx) ---------- */
 /* Over the page and its header (z 50), on the page's own ground. Its readers
    are often older: nothing in it is under 14 px, and every control and row
@@ -1102,20 +798,6 @@
   font-size: 15px;
 }
 
-/* The morph's mini plan, over the stage (z 51). */
-.ps__ghost {
-  position: fixed;
-  z-index: 51;
-  pointer-events: none;
-  transform-origin: 0 0;
-}
-.ps__ghost svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
 /* ---------- the apartment view (client feedback §5.5; UnitPanel.jsx) ---------- */
 /* Over the floor view (z 52), which shows through: a light box, the plan on
    its paper beside the facts. Its readers are often older: nothing in it is
@@ -1405,7 +1087,11 @@
   color: var(--ivory-2);
   font-size: 15px;
 }
-.bp + .explorer { padding-top: clamp(56px, calc(var(--screen-h) * .09), 104px); }
+/* No ground of its own: the tails of the title's last line hang over it. */
+.bp + .explorer {
+  padding-top: clamp(56px, calc(var(--screen-h) * .09), 104px);
+  background: none;
+}
 /* The seam ends with the head: past it, its 18 px would hang over the
    explorer, whose head has none. */
 .bp.hinge:has(+ .explorer) .seam { bottom: 0; }
@@ -1419,7 +1105,6 @@
   .lv .utable th button:hover { color: var(--ivory); }
   .lv .utable tr.row:hover { background: var(--card); }
   .seg button:not([aria-pressed="true"]):hover { color: var(--ivory); }
-  .step button:hover:not(:disabled) { background: rgba(184, 149, 74, .12); }
   .ps__close:hover,
   .ps__switch a:hover,
   .ps__switch button:not([aria-pressed="true"]):hover,
@@ -1439,7 +1124,7 @@
   }
 }
 
-/* ---------- phones: one block at a time, and the sheet (spec §7.5) ---------- */
+/* ---------- phones: the section's head, the two ways in, the list ---------- */
 @media (max-width: 900px) {
   .explorer__head {
     grid-template-columns: minmax(0, 1fr);
@@ -1456,132 +1141,16 @@
   }
   .explorer__head .st { font-size: 15px; }
   .toggle { margin-bottom: 12px; }
-
-  /* The crop of the block on show (FACADE.vbPhone): its pitch on the stage,
-     which spans the page between the gutters. */
-  .fx {
-    --vby: 132;
-    --vbw: 628;
-    --vbh: 388;
-    --pitch: calc((100cqw - 2 * var(--gut)) * 33.5 / 628);
-    height: auto;
-    padding-bottom: 8px;
-  }
-  .fx[data-block="Б"] { --vbx: 572; }
-  .fxm {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin: 0 var(--gut) 14px;
-  }
-  .fxm .small { font-size: 12px; }
   .seg button {
     min-width: 0;
     height: 40px;
     padding: 0 12px;
   }
-  .fx__stage {
-    position: relative;
-    top: auto;
-    left: auto;
-    width: auto;
-    height: auto;
-    margin: 0 var(--gut);
-    aspect-ratio: 628 / 388;
-  }
-  .fx__bname { display: none; }
-  /* Only the block on show responds. */
-  .fx[data-block="А"] .fx__rail--b,
-  .fx[data-block="А"] .fx__floor[data-block="Б"],
-  .fx[data-block="Б"] .fx__rail--a,
-  .fx[data-block="Б"] .fx__floor[data-block="А"] { display: none; }
-  .fx__cnt { gap: 7px; }
-  .fx__cnt .f { display: none; }
-  .fx__cnt .n { font-size: 24px; }
-  .fx__cap {
-    position: static;
-    margin: 16px var(--gut) 0;
-    text-align: left;
-  }
-  .fxp { display: none !important; }
 
   /* The list: the filters closer, and a third of the screen left to the page,
      so that a thumb finds it. */
   .lv__bar { gap: 16px; }
   .lv__table { max-height: calc(var(--screen-h) * .64); }
-
-  /* The sheet: over the page at the bottom of the screen, above the header
-     (z 45, spec §2.2); hidden until it opens. Its motion is
-     FloorSheet.jsx's. */
-  .sheet {
-    position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 45;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    padding: 14px 18px calc(16px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--brass);
-    background: var(--umber);
-    box-shadow: 0 -24px 60px rgba(0, 0, 0, .55);
-    visibility: hidden;
-  }
-  .sheet[data-open] { visibility: visible; }
-  .sheet__top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-  }
-  .sheet__title { font: 500 30px/1 var(--serif); }
-  .sheet__x {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    margin-right: -8px;
-    color: var(--stone);
-    font-size: 22px;
-  }
-  .sheet__plan {
-    position: relative;
-    height: 150px;
-  }
-  .sheet__counts {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px 10px;
-  }
-  .sheet__counts .st {
-    color: var(--ivory-2);
-    font-size: 12.5px;
-  }
-  .sheet__range {
-    color: var(--ivory-2);
-    font-size: 12.5px;
-  }
-  .sheet__act {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: stretch;
-    gap: 10px;
-  }
-  .sheet__act .btn { min-height: 48px; }
-  .sheet .step button {
-    width: 48px;
-    height: 48px;
-  }
-  .sheet .step output {
-    min-width: 64px;
-    line-height: 48px;
-  }
-}
-@media (min-width: 901px) {
-  .sheet { display: none !important; }
 }
 
 /* ---------- phones: the floor view, the apartment view, a block page's head ---------- */
@@ -1966,13 +1535,10 @@
   .toggle { column-gap: 24px; }
   .toggle button { font-size: 22px; }
 }
-/* Under 360 px (spec §11: 320 px holds): the sheet's „Отворете плана“ takes
-   its label on two lines beside the stepper, and the two ways in take a
-   smaller step still, as the opening's names do (ruling C4.1), so with a
-   reader's text spacing neither they nor the lead run past the section's
-   clip. */
+/* Under 360 px (spec §11: 320 px holds) they take a smaller step still, as
+   the opening's names do (ruling C4.1), so with a reader's text spacing
+   neither they nor the lead run past the section's clip. */
 @media (max-width: 359px) {
-  .sheet__open { padding-inline: 12px; }
   .toggle { column-gap: 18px; }
   .toggle button { font-size: 19px; }
 }

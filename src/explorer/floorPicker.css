@@ -85,9 +85,10 @@
    edge (showRow, ExplorerDialogs.jsx). */
 .fp .flr { scroll-margin: 8px; }
 
-/* The facade's picture and crop are explorer.css's (.fx__clip, .fx__frame):
-   here the part of the map's grid the box shows, both blocks from the roof to
-   the street, and the box itself, a pale sky over the page's ground. */
+/* The building's picture and its drawing are explorer.css's (.fx__clip,
+   .fx__frame): here the part of the map's grid the box shows, both blocks
+   from the roof to the street, and the box itself, a pale sky over the page's
+   ground. */
 .fx.fx--picker {
   --vbx: -8;
   --vby: 130;
@@ -96,17 +97,10 @@
   --sky: linear-gradient(#EAF1F6, var(--onyx) 70%);
   position: sticky;
   top: calc(var(--bar-h) + 24px);
-  height: auto;
-  padding: 0;
 }
 :root[data-theme="dark"] .fx.fx--picker { --sky: linear-gradient(#1B2126, var(--onyx) 70%); }
 .fx--picker .fx__stage {
   position: relative;
-  top: auto;
-  left: auto;
-  width: auto;
-  height: auto;
-  margin: 0;
   aspect-ratio: var(--vbw) / var(--vbh);
   border: 1px solid var(--hair-2);
   background: var(--sky);
@@ -125,10 +119,10 @@
 }
 /* The hot floor in its own colour (client feedback 2026-12, Gate B): green
    with one free apartment, yellow with none free and one reserved, red when
-   every one is sold or blocked; the model's colour, which Facade.jsx puts on
-   the band and its number. „unknown“, before the data, names no status, so
-   the floor lights in ink on the ground. The fill lets the windows show; the
-   outline is the colour in full. */
+   every one is sold or blocked; the model's colour, which PickerFacade.jsx
+   puts on the band and its number. „unknown“, before the data, names no
+   status, so the floor lights in ink on the ground. The fill lets the windows
+   show; the outline is the colour in full. */
 .fx--picker [data-colour="available"] {
   --lit: var(--status-free);
   --lit-bg: var(--status-free-bg);
@@ -195,11 +189,10 @@
   font-weight: 700;
 }
 .fx--picker .fx__cap {
-  position: static;
   margin: 14px 4px 0;
+  color: var(--stone);
   font-size: 15px;
   line-height: 1.6;
-  text-align: left;
 }
 
 @media (hover: hover) and (pointer: fine) {

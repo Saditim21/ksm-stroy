@@ -1,7 +1,7 @@
 // The status vocabulary's words and looks (spec §7.9), shared by the status
 // components (StatusSwatch, StatusChip, StatusCount, StatusLegend) and by
-// what draws a status in shapes of its own (the parking cells, the facade's
-// rails). The labels and the keys are src/utils/propertyStatus.js's.
+// what draws a status in shapes of its own (the parking cells). The labels and
+// the keys are src/utils/propertyStatus.js's.
 import { plural } from '../../utils/format'
 
 // The order of every legend and count list.

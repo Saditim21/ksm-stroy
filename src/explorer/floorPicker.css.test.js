@@ -16,7 +16,7 @@ function declaredFor(selector, atRules = []) {
 }
 
 // Client feedback 2026-12 (Gate B): the hot floor lights in its own colour,
-// not the brass light. Each colour FloorPicker.jsx gives a floor names its
+// not the brass light. Each colour PickerFacade.jsx gives a floor names its
 // status's tokens, and „unknown“ (before the data) names none, so it lights
 // in ink. The chip pairs each status's ink with its own chip ground, the pair
 // tokens.test.js holds to 4.5:1 in both themes.

@@ -12,11 +12,11 @@ import { typeName } from '../utils/roomTypes'
 import { trapTab } from '../utils/trapTab'
 import { frameUnit, PANEL_PLAN_1440, planShapes } from './planGeometry'
 import { findUnit, floorKey } from './model'
-import { usePlanSize } from './planModes'
 import PlanSvg from './PlanSvg'
 import PlanZoom, { Sign } from './PlanZoom'
 import { afterimage } from './planMotion'
 import { stepUnit } from './surfaceModel'
+import usePlanSize from './usePlanSize'
 import usePlanZoom from './usePlanZoom'
 
 // The apartment view (client feedback §5.5; spec §7.7; M3 §6.4): one apartment

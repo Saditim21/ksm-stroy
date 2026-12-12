@@ -10,8 +10,7 @@ import { clientChunks, COPIES, GROUPS, HAND_COPIES, pinnedChunks } from './clien
 // root route, and eleven pages, Home, both projects' pages and their block
 // pages, the contact page, which has the inquiry form and waits for
 // hydration but has neither a facade nor an explorer, the sales page, which
-// shows the status counts and a block grid but has neither the form nor the
-// facade, the works page and the company page, which have the system's
+// reads the model but has neither the form nor the facade, the works page and the company page, which have the system's
 // motion and none of the rest, and the EU page and the 404 page, with none of
 // them.
 
@@ -46,7 +45,6 @@ const id = {
   counts: '/repo/src/components/ui/StatusCount.jsx',
   hydrated: '/repo/src/hooks/useHydrated.js',
   hold: '/repo/src/shell/landingHold.js',
-  facade: '/repo/src/explorer/Facade.jsx',
   picker: '/repo/src/explorer/FloorPickerView.jsx',
   geometry: '/repo/src/explorer/geometry.js',
   hot: '/repo/src/explorer/useHotFloor.js',
@@ -87,11 +85,11 @@ const GRAPH = {
   [id.projectRoute]: { entry: true, imports: [id.react, id.motion, id.picker, id.context, id.section, id.rolling, id.dims, id.inquiry] },
   [id.projectBlockRoute]: { entry: true, imports: [id.react, id.motion, id.picker, id.context, id.rolling, id.stale, id.inquiry] },
   [id.mnRoute]: { entry: true, imports: [id.react, id.motion, id.picker, id.context, id.rolling, id.stale, id.inquiry] },
-  [id.blockRoute]: { entry: true, imports: [id.react, id.motion, id.facade, id.context, id.inquiry] },
+  [id.blockRoute]: { entry: true, imports: [id.react, id.motion, id.picker, id.context, id.counts, id.inquiry] },
   [id.euRoute]: { entry: true, imports: [id.react, id.button] },
   [id.notFoundRoute]: { entry: true, imports: [id.react, id.button, id.status, id.digits, id.dims] },
   [id.contactRoute]: { entry: true, imports: [id.react, id.motion, id.form, id.rolling, id.hydrated, id.hold] },
-  [id.salesRoute]: { entry: true, imports: [id.react, id.motion, id.counts, id.model, id.loadSurfaces, id.rolling, id.stale, id.useExplorer] },
+  [id.salesRoute]: { entry: true, imports: [id.react, id.motion, id.model, id.loadSurfaces, id.rolling, id.stale, id.useExplorer] },
   [id.worksRoute]: { entry: true, imports: [id.react, id.motion] },
   [id.companyRoute]: { entry: true, imports: [id.react, id.motion] },
   [id.motion]: { imports: [id.react] },
@@ -99,8 +97,7 @@ const GRAPH = {
   [id.form]: { imports: [id.react] },
   [id.hydrated]: { imports: [id.react] },
   [id.hold]: { imports: [] },
-  [id.facade]: { imports: [id.react, id.model, id.status, id.loadSurfaces, id.counts, id.geometry, id.hot, id.explorerCss] },
-  [id.picker]: { imports: [id.react, id.model, id.geometry, id.hot, id.explorerCss] },
+  [id.picker]: { imports: [id.react, id.model, id.status, id.geometry, id.hot, id.explorerCss] },
   [id.geometry]: { imports: [] },
   [id.hot]: { imports: [id.react] },
   [id.explorerCss]: { imports: [] },
@@ -131,9 +128,10 @@ const without = (moduleId) => Object.fromEntries(Object.entries(GRAPH).filter(([
 // The graph with one page more, the route module `file`, which imports
 // `imports`.
 const withPage = (file, imports) => ({ ...GRAPH, [`/repo/${file}${ROUTE}`]: { entry: true, imports } })
-// The page that imports the facade with its rails in this graph,
-// Многофамилна's block page, for a group it heads.
-const FACADE_PAGES = ['src/routes/mnogofamilna-block.jsx']
+// The page that shows the status counts in this graph, Многофамилна's block
+// page, for a group they head.
+const COUNTS = 'src/components/ui/StatusCount.jsx'
+const COUNTS_PAGES = ['src/routes/mnogofamilna-block.jsx']
 
 describe('pinnedChunks', () => {
   const pinned = pin()
@@ -160,15 +158,14 @@ describe('pinnedChunks', () => {
     // inquiry.
     for (const member of [id.form, id.inquiry]) expect(pinned.get(member)).toBe('facade')
     // Riders, which neither the contact page nor the sales page needs: what
-    // the floor picker (Home's, Golden Residence's and Многофамилна's pages)
-    // and the facade with its rails (Многофамилна's block pages) share, the
-    // building's geometry, the hot floor and the explorer's stylesheet; the
-    // model and the surfaces' loader, which the sales page needs too; and the
-    // status counts.
-    for (const member of [id.geometry, id.hot, id.explorerCss, id.model, id.loadSurfaces, id.counts]) expect(pinned.get(member)).toBe('facade')
-    // The facade with its rails is the block page's alone and rides
-    // with no group, nor does the picker: each keeps Rollup's split.
-    expect(pinned.has(id.facade)).toBe(false)
+    // the floor picker reads (Home's, both projects' pages' and their block
+    // pages'), the building's geometry, the hot floor and the explorer's
+    // stylesheet; and the model and the surfaces' loader, which the sales page
+    // needs too.
+    for (const member of [id.geometry, id.hot, id.explorerCss, id.model, id.loadSurfaces]) expect(pinned.get(member)).toBe('facade')
+    // The status counts are Многофамилна's block page's alone and ride with
+    // no group, nor does the picker: each keeps Rollup's split.
+    expect(pinned.has(id.counts)).toBe(false)
     expect(pinned.has(id.picker)).toBe(false)
     // Riders, which some of its pages need and others don't, with what they
     // import: the number that rolls in (not on Многофамилна's block page)
@@ -192,8 +189,8 @@ describe('pinnedChunks', () => {
     // The explorer's section and its tabs: the project page alone.
     expect(pinned.has(id.section)).toBe(false)
     expect(pinned.has(id.tabs)).toBe(false)
-    // What the page without a facade needs too: the status module, which all
-    // the facade's pages need; a module that as many pages need, but not the
+    // What the page without a facade needs too: the status module, which every
+    // page with a picker needs; a module that as many pages need, but not the
     // same ones; and what a rider imports.
     expect(pinned.has(id.status)).toBe(false)
     expect(pinned.has(id.dims)).toBe(false)
@@ -212,14 +209,14 @@ describe('pinnedChunks', () => {
   })
 
   it('fails when a head or a rider is gone', () => {
-    expect(() => pin(GRAPH, [{ name: 'facade', head: 'src/explorer/Gone.jsx', pages: FACADE_PAGES, riders: [] }])).toThrow(/Gone\.jsx is not in the client build/)
-    expect(() => pin(GRAPH, [{ name: 'facade', head: 'src/explorer/Facade.jsx', pages: FACADE_PAGES, riders: ['src/explorer/Gone.jsx'] }])).toThrow(/Gone\.jsx is not in the client build/)
+    expect(() => pin(GRAPH, [{ name: 'facade', head: 'src/explorer/Gone.jsx', pages: COUNTS_PAGES, riders: [] }])).toThrow(/Gone\.jsx is not in the client build/)
+    expect(() => pin(GRAPH, [{ name: 'facade', head: COUNTS, pages: COUNTS_PAGES, riders: ['src/explorer/Gone.jsx'] }])).toThrow(/Gone\.jsx is not in the client build/)
   })
 
   it('fails when a rider is needed by a page that doesn\'t import the group\'s head', () => {
-    expect(() => pin(GRAPH, [{ name: 'facade', head: 'src/explorer/Facade.jsx', pages: FACADE_PAGES, riders: ['src/components/ui/status.js'] }])).toThrow(/status\.js cannot ride with facade/)
+    expect(() => pin(GRAPH, [{ name: 'facade', head: COUNTS, pages: COUNTS_PAGES, riders: ['src/components/ui/status.js'] }])).toThrow(/status\.js cannot ride with facade/)
     // The contact page needs the number that rolls in, and has no facade.
-    expect(() => pin(GRAPH, [{ name: 'facade', head: 'src/explorer/Facade.jsx', pages: FACADE_PAGES, riders: ['src/components/ui/RollingNumber.jsx'] }])).toThrow(/RollingNumber\.jsx cannot ride with facade/)
+    expect(() => pin(GRAPH, [{ name: 'facade', head: COUNTS, pages: COUNTS_PAGES, riders: ['src/components/ui/RollingNumber.jsx'] }])).toThrow(/RollingNumber\.jsx cannot ride with facade/)
   })
 
   // A group's pages are named, never inferred from its head: a page that
@@ -235,15 +232,15 @@ describe('pinnedChunks', () => {
       /src\/routes\/elsewhere\.jsx imports src\/hooks\/useHydrated\.js, the head of explorer, but is not one of its pages.*revise GROUPS/,
     )
     // A group that names no pages has none.
-    expect(() => pin(GRAPH, [{ name: 'facade', head: 'src/explorer/Facade.jsx', riders: [] }])).toThrow(/src\/routes\/mnogofamilna-block\.jsx imports src\/explorer\/Facade\.jsx, the head of facade, but is not one of its pages/)
+    expect(() => pin(GRAPH, [{ name: 'facade', head: COUNTS, riders: [] }])).toThrow(/src\/routes\/mnogofamilna-block\.jsx imports src\/components\/ui\/StatusCount\.jsx, the head of facade, but is not one of its pages/)
   })
 
   it('fails when one of a group\'s pages is gone or no longer imports its head', () => {
-    const facade = (pages) => [{ name: 'facade', head: 'src/explorer/Facade.jsx', pages, riders: [] }]
-    expect(pin(GRAPH, facade(FACADE_PAGES)).get(id.facade)).toBe('facade')
-    expect(() => pin(GRAPH, facade([...FACADE_PAGES, 'src/routes/gone.jsx']))).toThrow(/src\/routes\/gone\.jsx, one of facade's pages, is not in the client build; revise GROUPS/)
-    expect(() => pin(GRAPH, facade([...FACADE_PAGES, 'src/routes/eu-proekt.jsx']))).toThrow(
-      /src\/routes\/eu-proekt\.jsx, one of facade's pages, doesn't import its head src\/explorer\/Facade\.jsx; revise GROUPS/,
+    const facade = (pages) => [{ name: 'facade', head: COUNTS, pages, riders: [] }]
+    expect(pin(GRAPH, facade(COUNTS_PAGES)).get(id.counts)).toBe('facade')
+    expect(() => pin(GRAPH, facade([...COUNTS_PAGES, 'src/routes/gone.jsx']))).toThrow(/src\/routes\/gone\.jsx, one of facade's pages, is not in the client build; revise GROUPS/)
+    expect(() => pin(GRAPH, facade([...COUNTS_PAGES, 'src/routes/eu-proekt.jsx']))).toThrow(
+      /src\/routes\/eu-proekt\.jsx, one of facade's pages, doesn't import its head src\/components\/ui\/StatusCount\.jsx; revise GROUPS/,
     )
   })
 
