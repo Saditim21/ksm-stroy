@@ -14,7 +14,7 @@ vi.mock('../../motion/engine.js', () => ({ default: engine.motion }))
 vi.mock('../../motion/useMotionNow', () => ({ default: () => () => engine.motion }))
 const recorder = recordingMotion()
 // WorksTrack.jsx's line: below it the works stand still.
-const STILL = '(max-width: 900px), (max-height: 599px)'
+const STILL = '(max-width: 900px), (max-height: 679px)'
 engine.motion = recorder.motion
 
 let restoreMedia
@@ -42,7 +42,10 @@ it('pins the wall and zooms it into its centre with the scroll', async () => {
 
   const zoom = recorder.timelines.find((t) => t.vars.scrollTrigger?.trigger === document.querySelector('.wl__pin'))
   expect(zoom).toBeDefined()
-  expect(zoom.vars.scrollTrigger).toMatchObject({ pin: true, start: 'top top' })
+  // It pins where it stands, under the header, at the first scroll: pinned at
+  // the screen's top, under the solid header, it left a blank band as tall
+  // below it through the whole zoom (the second review, 2026-12).
+  expect(zoom.vars.scrollTrigger).toMatchObject({ pin: true, start: 0 })
   expect(zoom.vars.scrollTrigger.scrub).toBeTruthy()
   const grow = zoom.steps.find((step) => step.targets === document.querySelector('.wl__grid'))
   expect(typeof grow.vars.scale).toBe('function')
@@ -65,6 +68,42 @@ it('pins the works and slides their track sideways on a desktop', async () => {
   expect(slide.vars.scrollTrigger).toMatchObject({ pin: true })
   // The row it slides along is laid out only while it slides (about.css).
   expect(document.querySelector('.trk').hasAttribute('data-slide')).toBe(true)
+})
+
+// Tab reaches the works' links in the row, most of them off the screen: the
+// page goes to where the slide has that work in the middle, at once. A click
+// moves nothing, or the link would go from under the pointer.
+it('brings a work the keyboard reaches to the middle of the screen', async () => {
+  const jumps = []
+  vi.stubGlobal('scrollTo', (x, y) => jumps.push(y))
+  await renderPage({ fine: true })
+  const slide = recorder.tweens.find((t) => t.targets === document.querySelector('.trk__track'))
+  // Where ScrollTrigger pinned it, and what jsdom does not lay out: a row of
+  // works 500 px wide, 700 px apart, 5,000 px in all.
+  slide.scrollTrigger = { start: 3000 }
+  Object.defineProperty(document.querySelector('.trk__track'), 'scrollWidth', { value: 5000 })
+  const works = [...document.querySelectorAll('.trk__track > li')]
+  works.forEach((work, i) => {
+    Object.defineProperty(work, 'offsetLeft', { value: 400 + i * 700 })
+    Object.defineProperty(work, 'offsetWidth', { value: 500 })
+  })
+  const reach = (link, byKeyboard) => {
+    const matches = link.matches.bind(link)
+    link.matches = (selector) => (selector === ':focus-visible' ? byKeyboard : matches(selector))
+    act(() => link.focus())
+  }
+
+  reach(works[3].querySelector('a'), true)
+  // 400 + 3 × 700 + 250 is the fourth work's middle; jsdom's window is 1024.
+  expect(jumps).toEqual([3000 + 2750 - window.innerWidth / 2])
+  // Never before the slide begins, nor past its end.
+  reach(works[0].querySelector('a'), true)
+  expect(jumps.at(-1)).toBe(3000 + 650 - window.innerWidth / 2)
+  reach(works.at(-1).querySelector('a'), true)
+  expect(jumps.at(-1)).toBe(3000 + 5000 - window.innerWidth + 40)
+
+  reach(works[2].querySelector('a'), false)
+  expect(jumps).toHaveLength(3)
 })
 
 // A phone, or a screen too short for the works' names under their photographs

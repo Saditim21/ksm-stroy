@@ -30,7 +30,7 @@ import useMotionAllowed from '../../hooks/useMotionAllowed'
 import useReveals from '../../motion/useReveals'
 import { holdEuRow, releaseOnFirstMove, useFreshArrival } from '../../shell/landingHold'
 import { plural } from '../../utils/format'
-import { getLenis } from '../../utils/lenis'
+import { jumpTo } from '../../utils/scroll'
 import { Mark } from './Offices'
 import { parsePrefill } from './prefill'
 import '../../components/inquiry/inquiry.css'
@@ -128,21 +128,14 @@ const STRIPS = [
 const landsOnForm = (search, hash) => /[?&](project|apartment)=/.test(search) || hash === `#${INQUIRY}`
 
 // The landing's jump: the form's top, or higher where its heading would sit
-// under the header (a phone), so the heading clears the header. At once,
-// natively and through Lenis when it runs, as jumpToId does
-// (src/utils/scroll.js).
+// under the header (a phone), so the heading clears the header.
 function jumpToForm() {
   const section = document.getElementById(INQUIRY)
   if (!section) return
   const top = (element) => element.getBoundingClientRect().top + window.scrollY
   const heading = document.getElementById(HEADING)
   const header = document.querySelector('.hdr')?.offsetHeight ?? 0
-  const y = Math.round(Math.max(0, Math.min(top(section), heading ? top(heading) - header - CLEAR : Infinity)))
-  window.scrollTo(0, y)
-  const lenis = getLenis()
-  if (!lenis) return
-  lenis.dimensions?.resize()
-  lenis.scrollTo(y, { immediate: true, force: true })
+  jumpTo(Math.round(Math.max(0, Math.min(top(section), heading ? top(heading) - header - CLEAR : Infinity))))
 }
 
 // The two buildings for sale, by day and at night (framed in contact.css).

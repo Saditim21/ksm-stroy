@@ -42,7 +42,8 @@ it('prerenders one H1, the motto, in two lines that part at the seam', () => {
   const h1s = d.querySelectorAll('h1')
   expect(h1s).toHaveLength(1)
   expect(textOf(h1s[0])).toBe('Добрата работа – реклама за майстора')
-  expect(textOf(h1s[0].querySelector('.wl__l'))).toBe('Добрата работа –')
+  // The dash keeps to its word: on a narrow phone it stood alone on a line.
+  expect(h1s[0].querySelector('.wl__l').textContent).toBe('Добрата работа\u00a0–')
   expect(textOf(h1s[0].querySelector('.wl__r'))).toBe('реклама за майстора')
 })
 
@@ -89,9 +90,17 @@ it('asks a phone for the stacks’ back photographs at half the screen', () => {
   const photos = [...d.querySelectorAll('#obekti .trk__ph')]
   expect(photos).toHaveLength(21)
   for (const ph of photos) {
-    const wanted = ph.getAttribute('data-n') === '0' ? '(max-width: 900px) 86vw, 34vw' : '(max-width: 900px) 50vw, 34vw'
+    const wanted = ph.getAttribute('data-n') === '0' ? '(max-width: 900px) 86vw, 39vw' : '(max-width: 900px) 50vw, 39vw'
     for (const source of ph.querySelectorAll('source')) expect(source.getAttribute('sizes'), ph.getAttribute('data-n')).toBe(wanted)
   }
+})
+
+// The story's last photograph, the finished building, is as wide as a phone's
+// screen (about.css), the two before it half that.
+it('asks a phone for the story’s last photograph at the screen’s width', () => {
+  const d = parse(prerender())
+  const sizes = [...d.querySelectorAll('#istoriya .og__ph')].map((ph) => ph.querySelector('source').getAttribute('sizes'))
+  expect(sizes).toEqual(['(max-width: 900px) 50vw, 32vw', '(max-width: 900px) 50vw, 32vw', '(max-width: 900px) 100vw, 32vw'])
 })
 
 it('prerenders the story with the contract’s sentence, the seven works and the legacy sections', () => {

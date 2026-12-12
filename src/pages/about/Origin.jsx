@@ -10,7 +10,8 @@ import { STORY } from './photos'
 // its motto paragraph and its team sentence, in production's words; the
 // legacy figures in one line. The brothers' names are part of the story, not
 // its headline. Under it, three photographs, from a dig to a finished
-// building, each named.
+// building, each named; on a phone the last is as wide as the two before it
+// (about.css).
 
 const FIGURES = [
   ['15+', 'години опит'],
@@ -49,9 +50,9 @@ export default function Origin() {
         <Seam draw />
       </div>
       <div className="og__row">
-        {STORY.map(({ image, alt, caption }) => (
+        {STORY.map(({ image, alt, caption }, i) => (
           <figure key={caption} className="og__ph" data-fade="">
-            <ResponsivePicture image={image} alt={alt} sizes="(max-width: 900px) 50vw, 32vw" />
+            <ResponsivePicture image={image} alt={alt} sizes={i === 2 ? '(max-width: 900px) 100vw, 32vw' : '(max-width: 900px) 50vw, 32vw'} />
             <figcaption>{caption}</figcaption>
           </figure>
         ))}

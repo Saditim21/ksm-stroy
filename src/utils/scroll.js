@@ -81,21 +81,24 @@ export function scrollToId(id, { reveal } = {}) {
   }
 }
 
-// Jumps the page to a section by id, at once, with no glide: where a glide to
-// it would come to rest (restingTop). A deep link that opens the plan stage
-// on arrival lands at #explorer this way first (spec §7.10), so closing the
-// stage leaves the reader at the facade. Natively, and through Lenis when it
-// runs, measured afresh and forced: a dialog's scroll lock may have stopped
-// it, and a stopped Lenis ignores any other jump.
-export function jumpToId(id) {
-  const el = document.getElementById(id)
-  if (!el) return
-  const top = restingTop(el)
+// Puts the page at `top` at once, with no glide: natively, and through Lenis
+// when it runs, measured afresh and forced: a dialog's scroll lock may have
+// stopped it, and a stopped Lenis ignores any other jump.
+export function jumpTo(top) {
   window.scrollTo(0, top)
   const lenis = getLenis()
   if (!lenis) return
   lenis.dimensions?.resize()
   lenis.scrollTo(top, { immediate: true, force: true })
+}
+
+// Jumps the page to a section by id: where a glide to it would come to rest
+// (restingTop). A deep link that opens the plan stage on arrival lands at
+// #explorer this way first (spec §7.10), so closing the stage leaves the
+// reader at the facade.
+export function jumpToId(id) {
+  const el = document.getElementById(id)
+  if (el) jumpTo(restingTop(el))
 }
 
 // The one handler for a link to a section of the same page (spec §5.3).

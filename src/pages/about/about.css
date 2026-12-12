@@ -30,21 +30,28 @@
 }
 
 /* ---------- 1. #top, the wall ---------- */
+/* --foot: how much taller the screen gets once a phone's browser takes its bar
+   away, as the reader scrolls; 0 on a desktop. */
 .wl {
+  --foot: 0px;
   position: relative;
   background: var(--onyx);
 }
+@supports (height: 100lvh) {
+  .wl { --foot: calc(100lvh - var(--screen-h)); }
+}
 /* One screen, never taller, so on a short one (a phone on its side) the
-   motto and the words after the zoom stay on it. */
+   motto and the words after the zoom stay on it; only the wall itself reaches
+   on, behind a phone's bar, so it fills the screen once the bar is gone. */
 .wl__pin {
   position: relative;
-  height: calc(var(--screen-h) - var(--header-h));
+  height: calc(var(--screen-h) - var(--header-h) + var(--foot));
   overflow: hidden;
 }
 .wl__grid {
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: calc(50% - var(--foot) / 2);
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   grid-template-rows: repeat(5, 1fr);
@@ -88,7 +95,8 @@
 /* The page's own ground over the photographs, thickest under the motto, thin
    at the sides. By day it is even across the motto's whole width, and at the
    foot, under the hint, the wall dissolves into the paper below. Its radii
-   are lengths: Chrome drops a gradient whose radius mixes % into max(). */
+   are lengths: Chrome drops a gradient whose radius mixes % into max(). Both
+   its places are the shorter screen's (--foot), as the words' are. */
 .wl__veil {
   --ry: calc(var(--screen-h) * .42);
   position: absolute;
@@ -96,13 +104,13 @@
   z-index: 2;
   pointer-events: none;
   background:
-    linear-gradient(to top, color-mix(in srgb, var(--onyx) 94%, transparent) 0, color-mix(in srgb, var(--onyx) 62%, transparent) 9%, transparent 24%),
-    radial-gradient(max(62vw, 460px) var(--ry) at 50% 49%, color-mix(in srgb, var(--onyx) 84%, transparent) 0, color-mix(in srgb, var(--onyx) 80%, transparent) 46%, color-mix(in srgb, var(--onyx) 44%, transparent) 76%, color-mix(in srgb, var(--onyx) 12%, transparent) 100%);
+    linear-gradient(to top, color-mix(in srgb, var(--onyx) 94%, transparent) var(--foot), color-mix(in srgb, var(--onyx) 62%, transparent) calc(var(--foot) + 9%), transparent calc(var(--foot) + 24%)),
+    radial-gradient(max(62vw, 460px) var(--ry) at 50% calc(var(--foot) * -.49 + 49%), color-mix(in srgb, var(--onyx) 84%, transparent) 0, color-mix(in srgb, var(--onyx) 80%, transparent) 46%, color-mix(in srgb, var(--onyx) 44%, transparent) 76%, color-mix(in srgb, var(--onyx) 12%, transparent) 100%);
 }
-:root[data-theme="dark"] .wl__veil { background: radial-gradient(60% 55% at 50% 50%, color-mix(in srgb, var(--onyx) 78%, transparent) 0%, color-mix(in srgb, var(--onyx) 50%, transparent) 45%, color-mix(in srgb, var(--onyx) 15%, transparent) 100%); }
+:root[data-theme="dark"] .wl__veil { background: radial-gradient(60% 55% at 50% calc(var(--foot) * -.5 + 50%), color-mix(in srgb, var(--onyx) 78%, transparent) 0%, color-mix(in srgb, var(--onyx) 50%, transparent) 45%, color-mix(in srgb, var(--onyx) 15%, transparent) 100%); }
 .wl__text {
   position: absolute;
-  inset: 0;
+  inset: 0 0 var(--foot);
   z-index: 3;
   display: grid;
   place-content: center;
@@ -145,7 +153,7 @@
   left: 0;
   bottom: 0;
   max-width: calc(var(--gut) + 640px + var(--in));
-  padding: clamp(20px, calc(var(--screen-h) * .034), 36px) var(--in) clamp(24px, calc(var(--screen-h) * .045), 48px) var(--gut);
+  padding: clamp(20px, calc(var(--screen-h) * .034), 36px) var(--in) calc(clamp(24px, calc(var(--screen-h) * .045), 48px) + var(--foot)) var(--gut);
   border-top: 1px solid var(--brass);
   border-right: 1px solid var(--brass);
   background: var(--onyx);
@@ -160,7 +168,7 @@
   position: absolute;
   z-index: 3;
   left: 50%;
-  bottom: 26px;
+  bottom: calc(26px + var(--foot));
   display: grid;
   justify-items: center;
   gap: 10px;
@@ -251,7 +259,8 @@
 }
 /* The works stand in a grid, as many across as fit: on a phone, on a short
    screen, without motion. While their track slides (WorksTrack.jsx sets
-   data-slide), one screen is pinned and they lie in a row along it, below. */
+   data-slide), one screen is pinned and they lie in a row along it, below.
+   .trk__room is the photographs' place in that row, and nothing here. */
 .trk__pin {
   position: relative;
   padding-bottom: clamp(80px, calc(var(--screen-h) * .12), 120px);
@@ -272,26 +281,42 @@
   gap: clamp(64px, 7vw, 96px) clamp(56px, 8vw, 128px);
   padding: 0 var(--gut);
 }
+/* Two across from 901 px, so the photographs stay large on a low laptop
+   window; three on a wide one. */
+@media (min-width: 901px) {
+  .trk__track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1600px) {
+  .trk__track { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* One column, as wide as the work: left to itself it grows an eighth past it
+   (the stack's height and the room under it, at 4:3), and the photographs
+   with it. */
 .trk__p {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 18px;
 }
-/* The back photograph, turned and moved down, hangs up to a tenth of the
-   stack's width below it: room for it, above the work's name. */
+.trk__room { display: contents; }
+/* The back photographs, turned and moved, hang over the stack's edges: up to
+   a tenth of its width below it, where there is room for that above the
+   work's name, and up to a seventh at its sides, where it stands in from the
+   column's, so the screen's edge cuts none of them. */
 .trk__stack {
   position: relative;
   aspect-ratio: 4 / 3;
-  margin-bottom: 10%;
+  margin: 0 8% 10%;
 }
 .trk__ph {
   position: absolute;
   inset: 0;
   overflow: hidden;
   background: var(--onyx);
-  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .55);
+  box-shadow: 0 30px 60px -20px rgba(23, 20, 15, .3);
   transform-origin: 50% 60%;
 }
+:root[data-theme="dark"] .trk__ph { box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .55); }
 .trk__ph[data-n='0'] { transform: rotate(-2deg); }
 .trk__ph[data-n='1'] { transform: translate(8%, -3%) rotate(5deg); }
 .trk__ph[data-n='2'] { transform: translate(-9%, 5%) rotate(-7deg); }
@@ -314,7 +339,7 @@
   padding: 2px 8px;
   border: 1px solid color-mix(in srgb, var(--brass-l) 40%, transparent);
   color: var(--brass-l);
-  font: 500 12px/1.4 var(--sans);
+  font: 500 13px/1.4 var(--sans);
   vertical-align: middle;
 }
 .trk__end {
@@ -325,24 +350,49 @@
 }
 .trk__end p { font: 500 clamp(30px, 2.6vw, 44px)/1.05 var(--serif); }
 /* While the track slides: one screen, pinned, the works in a row along it,
-   each work's photographs no taller than that screen leaves room for under
-   the heading and above the work's name. */
+   each --w wide. A work is never taller than the screen leaves it under the
+   heading: its words keep their room, however many lines they take, and its
+   photographs have the rest (.trk__room, a container, so the stack can
+   measure itself by its height), up to the work's own width. The screen is
+   clipped, not hidden: a box that hides can still be scrolled by a browser
+   bringing a focused link into view, and the row with it. */
+.trk[data-slide] { --w: clamp(340px, 38.5vw, 612px); }
 .trk[data-slide] .trk__pin {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   height: var(--screen-h);
   padding-bottom: 0;
   overflow: hidden;
+  overflow: clip;
 }
 .trk[data-slide] .trk__head { margin-bottom: 0; }
 .trk[data-slide] .trk__track {
   display: flex;
-  align-items: center;
-  gap: clamp(160px, 17vw, 300px);
+  gap: clamp(112px, 12.5vw, 228px);
   width: max-content;
-  padding: 0 var(--gut) 0 calc(50vw - 17vw);
+  padding: 0 var(--gut) clamp(20px, calc(var(--screen-h) * .03), 36px) calc(50vw - var(--w) / 2);
 }
-.trk[data-slide] .trk__p { width: min(clamp(300px, 34vw, 540px), calc((var(--screen-h) - 300px) * 4 / 3)); }
+.trk[data-slide] .trk__p {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: var(--w);
+}
+/* In hundredths of the stack's width: its own 4:3, the tenth its fan hangs
+   below it, and 13 for what the fan, opened in the middle of the screen,
+   reaches over it, so it stays clear of the heading. */
+.trk[data-slide] .trk__room {
+  display: block;
+  flex: 0 1 calc(var(--w) * .98);
+  min-height: 0;
+  container-type: size;
+}
+.trk[data-slide] .trk__stack {
+  --s: min(100cqw, 100cqh / .98);
+  width: var(--s);
+  margin: calc(var(--s) * .13) 0 0;
+}
 .trk[data-slide] .trk__end { width: clamp(280px, 30vw, 440px); }
 @media (hover: hover) and (pointer: fine) {
   .trk__n a:hover { color: var(--brass-l); }
@@ -572,18 +622,23 @@
   .wl__veil { --ry: max(calc(var(--screen-h) * .31), 190px); }
   .wl__after {
     right: 0;
+    max-width: none;
     border-right: 0;
   }
 
   .og__hinge { padding: 0 var(--gut); }
+  /* The dig and the building site side by side, and under them, as wide as
+     both, the finished building. */
   .og__row { grid-template-columns: 1fr 1fr; }
-  .og__ph:nth-child(3) { display: none; }
+  .og__ph:nth-child(3) {
+    grid-column: 1 / -1;
+    aspect-ratio: 3 / 2;
+  }
 
   .trk__head {
     margin-bottom: 40px;
     padding-top: 90px;
   }
-  .trk__stack { margin: 0 8% 10%; }
 
   .ledger > .seam,
   .offer > .seam,

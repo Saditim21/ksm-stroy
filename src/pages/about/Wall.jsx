@@ -12,9 +12,10 @@ import { PHOTOS, WALL, WALL_CENTRE } from './photos'
 // dimmed under a black one, the motto in ivory and brass.
 //
 // The wall comes up from its centre out and the motto rises (about.css, CSS
-// from the first paint, under the motion gate). Then the scroll, pinned and
-// scrubbed, zooms the wall about its centre tile, Хотел Парадайс from the air,
-// until that tile covers the screen: the others fade, the motto's lines part
+// from the first paint, under the motion gate). Then the scroll, pinned where
+// the wall stands, under the solid header, and scrubbed, zooms the wall about
+// its centre tile, Хотел Парадайс from the air, until that tile covers the
+// screen: the others fade, the motto's lines part
 // to either side, the full-size photograph takes over from the tile, and its
 // name and a line about the company arrive. Under reduced motion, or before
 // the engine loads, it is the wall and the motto: nothing pins, and what only
@@ -63,7 +64,10 @@ export default function Wall() {
     gsap.timeline({
       scrollTrigger: {
         trigger: pin,
-        start: 'top top',
+        // From the first scroll, so the wall keeps its place from the header's
+        // foot to the screen's: pinned at the screen's top, under the header,
+        // it would leave a blank band as tall below it.
+        start: 0,
         end: () => `+=${window.innerHeight * 1.9}`,
         pin: true,
         scrub: 0.6,
@@ -107,7 +111,7 @@ export default function Wall() {
         <div className="wl__text">
           <h1 className="wl__h1" id="about-h">
             <span className="wl__l">
-              <span>Добрата работа –</span>
+              <span>Добрата работа&nbsp;–</span>
             </span>{' '}
             <span className="wl__r">
               <span>реклама за майстора</span>
