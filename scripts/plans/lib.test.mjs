@@ -8,7 +8,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import { CROP, cropOf } from './crops.mjs'
-import { applyFit, fitOf, fitSearch, fromNorm, invertFit, linesOf, loadInk, SHEETS, snap, toNorm, wallCentre } from './lib.mjs'
+import { applyFit, fitOf, fitSearch, fromNorm, invertFit, linesOf, loadInk, mirrored, SHEETS, snap, toNorm, wallCentre } from './lib.mjs'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const POINTS = [[0, 0], [652, 178], [1602.5, 1199], [2025, 1427]]
@@ -45,6 +45,14 @@ describe('a floor’s fit', () => {
     expect(applyFit([652, 178], fitOf('А-2'))).toEqual([652, 178])
     expect(invertFit([652, 178], fitOf('А-2'))).toEqual([652, 178])
   })
+})
+
+// Многофамилна's block Б is block А's mirror image.
+it('mirrored turns a shape left to right, its outline and both places of its badge, and leaves the one it was given', () => {
+  const shape = { type: 'apartment', unitSuffix: '02', polygons: [[[10, 5], [40.3, 5], [40.3, 25]]], badge: [12.1, 6], zoomed: [20, 7.5] }
+  const given = structuredClone(shape)
+  expect(mirrored(shape, 100)).toEqual({ type: 'apartment', unitSuffix: '02', polygons: [[[90, 5], [59.7, 5], [59.7, 25]]], badge: [87.9, 6], zoomed: [80, 7.5] })
+  expect(shape).toEqual(given)
 })
 
 describe('SHEETS', () => {

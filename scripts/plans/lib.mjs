@@ -94,6 +94,15 @@ const SHARE = 0.1
 // The longest move to a wall that is made without a look.
 const MOST = 8
 
+/**
+ * A floor's shape turned left to right on a plan `width` wide: its outline,
+ * and both places of its badge.
+ */
+export function mirrored({ polygons, badge, zoomed, ...shape }, width) {
+  const turn = ([x, y]) => [Math.round((width - x) * 10) / 10, y]
+  return { ...shape, polygons: polygons.map((polygon) => polygon.map(turn)), badge: turn(badge), zoomed: turn(zoomed) }
+}
+
 export const median = (values) => {
   const sorted = [...values].sort((a, b) => a - b)
   const half = sorted.length / 2

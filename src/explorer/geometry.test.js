@@ -98,8 +98,10 @@ const sheetPlan = (key) => ({
 describe('the plans', () => {
   it('finds Многофамилна’s plan by the blocks and the floors it applies to, the attic having none', () => {
     expect(planFor(mnFloors, 'А', 2).imageHeight).toBe(618)
-    expect(planFor(mnFloors, 'Б', 9).appliesTo.blocks).toEqual(['А', 'Б'])
-    expect(planFor(mnFloors, 'Б', 9).appliesTo.floors).toEqual([2, 3, 4, 5, 6, 7, 8, 9])
+    for (const block of ['А', 'Б']) {
+      expect(planFor(mnFloors, block, 9).appliesTo.blocks).toEqual([block])
+      expect(planFor(mnFloors, block, 9).appliesTo.floors).toEqual([2, 3, 4, 5, 6, 7, 8, 9])
+    }
     expect(planFor(mnFloors, 'А', 10)).toBeUndefined()
   })
 
@@ -191,8 +193,8 @@ describe('badgeFit', () => {
       ...Array.from({ length: 72 }, (_, i) => (i * Math.PI) / 36).map((turn) => [14 * Math.cos(turn) + (Math.cos(turn) < 0 ? -9 : 9), 14 * Math.sin(turn)]),
       ...[-6, -3, 0, 3, 6].flatMap((x) => [[x, -14], [x, 14]]),
     ]
-    const plans = { ...Object.fromEntries(Object.keys(sheets).map((key) => [key, sheetPlan(key)])), 'Многофамилна': mnFloors[0] }
-    expect(Object.keys(plans)).toHaveLength(17)
+    const plans = { ...Object.fromEntries(Object.keys(sheets).map((key) => [key, sheetPlan(key)])), 'Многофамилна А': mnFloors[0], 'Многофамилна Б': mnFloors[1] }
+    expect(Object.keys(plans)).toHaveLength(18)
     for (const [key, floor] of Object.entries(plans)) {
       const scale = 366 / floor.imageWidth
       expect(badgeFit(1 / scale, floor).size, key).toBe(1)

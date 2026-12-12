@@ -26,14 +26,16 @@ import FacadeLights from '../FacadeLights'
 import { floorMeta, floorWord, MN_UNITS } from './mn.units'
 
 // A floor's plan, from the data alone and, once the chunk is in, its drawings
-// and look (plans.js; planGeometry.js's planOf). The typical floor's outlines
-// serve floors 2–9 of both blocks, on the grid of 1200 × 618; each block has
-// its drawing under them:
+// and look (plans.js; planGeometry.js's planOf). Each block has a typical
+// floor for its floors 2–9, on the grid of 1200 × 618: block Б's outlines are
+// the mirror image of block А's, as KSM's drawings of its apartments are
+// (client feedback 2026-12, Task 14a). Under them is the block's drawing:
 // - block А, the architect's drawing of the typical floor (mn-plan-drawing,
 //   1748 px wide: 1748 / 1200 pixels to a unit of the grid), with its rooms'
 //   areas, for which it carries a caption;
-// - block Б, the line art (mn-plan-line, 2400 px: 2 pixels to a unit), whose
-//   rooms' areas are still to come, under its own class (plan--line).
+// - block Б, the line art (mn-plan-line, 2400 px: 2 pixels to a unit), made
+//   of block А's: turned left to right, without its numbers and areas. Its
+//   own areas are still to come. Under its own class (plan--line).
 // The attic has none: no drawing, no outlines, and a line saying so. The
 // numbers of the 12 px rule of Golden Residence's sheets are not here: the
 // drawing's digits are not measured (digitPx is null).

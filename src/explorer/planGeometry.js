@@ -12,8 +12,8 @@
 import { bbox, pathD } from './geometry'
 
 /** The floors map's entry that applies to a floor of a block, or undefined
- * (Многофамилна's: one typical floor serves floors 2–9, spec §9; its attic
- * has none). */
+ * (Многофамилна's: each block's typical floor serves its floors 2–9, spec §9;
+ * its attic has none). */
 export function planFor(floorsMap, block, floor) {
   return floorsMap.find((entry) => entry.appliesTo.blocks.includes(block) && entry.appliesTo.floors.includes(floor))
 }

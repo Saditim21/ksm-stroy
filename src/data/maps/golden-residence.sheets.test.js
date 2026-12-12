@@ -113,6 +113,7 @@ describe('the badges', () => {
       shapes: Object.entries(sheets[key].units).map(([unitSuffix, unit]) => ({ type: 'apartment', unitSuffix, ...unit })),
     }])),
     'Многофамилна': mnFloors[0],
+    'Многофамилна, блок Б': mnFloors[1],
   }
   // The scale a floor opens at at 1440 × 900, its whole sheet in 960 × 800 px,
   // and the closest zoom, in times that: 2 px to a pixel of the drawing
@@ -179,9 +180,10 @@ describe('the badges', () => {
     expect(bare).toEqual([])
   })
 
-  // „А1“ to „А8“ by the doors, black on its drawing and on its line art alike:
-  // the box around both, in units of the plan, read off them.
-  it('cover the numbers printed on Многофамилна’s drawings, at every size', () => {
+  // „А1“ to „А8“ by the doors, black on block А's drawing: the box around
+  // each, in units of the plan, read off it. Block Б's line art prints none
+  // (mnogofamilna.floors.test.js).
+  it('cover the numbers printed on Многофамилна’s drawing, at every size', () => {
     const PRINT = {
       '01': [469.1, 312.3, 484, 322.2],
       '02': [352.4, 312.3, 367.9, 322.2],
@@ -250,8 +252,7 @@ it('keeps А-5 in a file of its own, the same as here', () => {
   expect(a5).toEqual(sheets['А-5'])
 })
 
-it('gives each of Многофамилна’s 8 shapes a badge, and its place once zoomed in', () => {
-  const [{ shapes, imageWidth, imageHeight }] = mnFloors
+it.each(mnFloors)('gives each of Многофамилна’s 8 shapes a badge, and its place once zoomed in: block $appliesTo.blocks', ({ shapes, imageWidth, imageHeight }) => {
   expect(shapes.map(({ unitSuffix }) => unitSuffix)).toEqual(suffixes(8))
   for (const { unitSuffix, badge, zoomed } of shapes) {
     for (const place of [badge, zoomed]) {

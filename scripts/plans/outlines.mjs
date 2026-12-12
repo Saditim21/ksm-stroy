@@ -28,8 +28,9 @@
 //    move is flagged, not made. An edge with no wall, a railing, stays.
 // 3. overrides.json has the last word: an apartment's outline or badge where
 //    that floor's drawing differs, in its sheet's pixels.
-// Многофамилна's outlines are traced in mnogofamilna.floors.json itself, and
-// only step 2 is done to them.
+// Многофамилна's outlines are traced in mnogofamilna.floors.json itself, on
+// block А's drawing, and only step 2 is done to them. Its block Б is block А's
+// mirror image, and its outlines are written as that.
 //
 // It writes, in src/data/maps/:
 // - golden-residence.sheets.json: the sixteen floors, in their cropped sheets'
@@ -45,7 +46,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import sharp from 'sharp'
-import { applyFit, fitOf, fitSearch, fromNorm, invertFit, loadInk, median, SHEETS, snap, toNorm } from './lib.mjs'
+import { applyFit, fitOf, fitSearch, fromNorm, invertFit, loadInk, median, mirrored, SHEETS, snap, toNorm } from './lib.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(here, '..', '..')
@@ -116,10 +117,11 @@ async function placeFloor(key) {
   }
 }
 
-/** Многофамилна's map with its outlines on their walls, its check sheet and its edges. */
+/** Многофамилна's map with block А's outlines on their walls and block Б's their
+ * mirror image, its check sheet (block А's) and its edges. */
 async function placeMn() {
   const maps = read(MN.map)
-  const [{ imageWidth, shapes }] = maps
+  const [{ imageWidth, shapes }, blockB] = maps
   const ink = await loadInk(SOURCES.find(({ id }) => id === MN.id).src, MN.wallsBelow)
   const toDrawing = (point) => point.map((v) => v * ink.width / imageWidth)
   const toMap = (point) => tenths(point.map((v) => v * imageWidth / ink.width))
@@ -130,12 +132,13 @@ async function placeMn() {
     shape.polygons = [polygon.map(toMap)]
     edges.push(...lines.map((line) => ({ ...line, suffix: shape.unitSuffix })))
   }
+  blockB.shapes = shapes.map((shape) => mirrored(shape, imageWidth))
   return {
     key: 'mn',
     edges,
     maps,
     check: {
-      title: 'Многофамилна · типов етаж (2–9)',
+      title: 'Многофамилна · блок А, типов етаж (2–9)',
       picture: encoded(MN.id, ink.width),
       width: ink.width,
       height: ink.height,

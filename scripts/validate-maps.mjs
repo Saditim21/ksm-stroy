@@ -1,9 +1,9 @@
 // Cross-checks the traced floor maps against the apartment data: every unit in
 // the data must have a shape, and every shape must resolve to a real unit.
 // Golden Residence's shapes are its sheets' (golden-residence.sheets.json: a
-// floor each, its apartments by suffix); Многофамилна's are its typical
-// floor's (mnogofamilna.floors.json), which serves floors 2–9: its attic has
-// no outlines, so its units are left out.
+// floor each, its apartments by suffix); Многофамилна's are each block's
+// typical floor's (mnogofamilna.floors.json), which serves floors 2–9: the
+// attic has no outlines, so its units are left out.
 // Usage: node scripts/validate-maps.mjs
 //
 // It finds maps and keys shapes with the explorer's own functions, so it

@@ -1,7 +1,7 @@
 // Renders every floor map in a <project>.floors.json over its plan image so the
 // traced apartment shapes can be checked visually without a browser.
 // Usage: node scripts/render-floor-overlay.mjs <floors.json> <image-dir>[,<image-dir>...] [out-dir]
-//   node scripts/render-floor-overlay.mjs src/data/maps/mnogofamilna.floors.json "src/assets/продажби/project 1"
+//   node scripts/render-floor-overlay.mjs src/data/maps/mnogofamilna.floors.json "src/assets/продажби/project 1,public/img"
 // The PNGs go to out-dir, by default the git-ignored scripts/.preview/.
 import sharp from 'sharp'
 import { readFileSync, mkdirSync, existsSync } from 'node:fs'

@@ -86,7 +86,10 @@ describe('Многофамилна’s plans, data and a chunk', () => {
       expect(plan.areas).toBe(false)
       expect(plan.note).toBe('Планът на блок Б с площите на стаите предстои.')
       expect(plan.className).toBe('plan--mn plan--line')
-      expect(plan.shapes).toHaveLength(8)
+      // Its own, the mirror image of block А's (mnogofamilna.floors.test.js).
+      expect(plan.shapes).toBe(mnFloors[1].shapes)
+      expect(plan.shapes).not.toEqual(mnFloors[0].shapes)
+      expect(plan.shapes.every((shape) => shape.badge)).toBe(true)
     }
   })
 
