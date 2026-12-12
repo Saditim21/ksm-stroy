@@ -80,6 +80,15 @@
   .mbh > :nth-child(1) { --n: 1; }
   .mbh > :nth-child(2) { --n: 2; }
   .mbh > :nth-child(3) { --n: 3; }
+  /* None on the other block's page as the block tabs bring it
+     (FloorPickerView.jsx: without the doors, arrive 'cut'): the same page at
+     another block, its head there at once, as its tabs, its building and its
+     floors are. */
+  :root.js [data-arrive="cut"] .mbp .bp > .seam,
+  :root.js [data-arrive="cut"] .mbp .bp__title .line-mask,
+  :root.js [data-arrive="cut"] .mbp .bp__title .split-line,
+  :root.js [data-arrive="cut"] .mbp .bp__back,
+  :root.js [data-arrive="cut"] .mbh > * { animation: none; }
 }
 
 @keyframes mnb-draw { from { transform: scaleY(0); } }

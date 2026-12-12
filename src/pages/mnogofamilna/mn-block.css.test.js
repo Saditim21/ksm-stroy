@@ -33,8 +33,20 @@ describe('the head’s entrance (Diptych §5.5, M3 §4.2)', () => {
     expect(firstViewportMotionProblems(PATH, '.mbp, .mbh, .bp')).toEqual([])
   })
 
+  // The other block's page, which the block tabs bring without the doors
+  // (FloorPickerView.jsx: arrive 'cut'), is the same page at another block:
+  // its head is there at once, as its tabs, its building and its floors are.
+  it('plays none as the block tabs bring the other block’s page', () => {
+    const moving = rules.filter((rule) => ![undefined, 'none'].includes(valueOf(rule, 'animation'))).flatMap((rule) => rule.selectors)
+    expect(moving).toHaveLength(5)
+    const still = rules.filter((rule) => valueOf(rule, 'animation') === 'none')
+    expect(still).toHaveLength(1)
+    expect(still[0].atRules).toEqual([NO_PREFERENCE])
+    expect(still[0].selectors).toEqual(moving.map((selector) => selector.replace(':root.js ', ':root.js [data-arrive="cut"] ')))
+  })
+
   it('animates the head from --arrive', () => {
-    const animated = rules.filter((rule) => valueOf(rule, 'animation'))
+    const animated = rules.filter((rule) => valueOf(rule, 'animation') && valueOf(rule, 'animation') !== 'none')
     expect(animated.length).toBeGreaterThan(0)
     for (const rule of animated) {
       expect(rule.atRules, rule.selector).toEqual([NO_PREFERENCE])
