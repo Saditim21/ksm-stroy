@@ -298,3 +298,62 @@ The rest of the plan is done on a MacBook (macOS 26.2, Node 22.23.4, Chrome 159)
 - **The night renders stay.** The plan had them retire here; after Gate B the dark theme shows them on every page with a building.
 - **First-load room** (B): `/contact` 11,024, `/about` 14,613, `/blog` 16,147, `/404` 26,616; `/` 10,013 (4,739 under its cap); `/projects/golden-residence` 5,630 (4,318 under its cap).
 - **Smoke:** `/about`, `/contact`, `/blog`, `/404` and `/` pass. **Tests:** 216 files, 2,380 tests.
+
+## Task 19: acceptance (Gate C)
+
+On the MacBook, 2026-12-12 and 13, at 94b1f88 (the code is f1b85e7's).
+
+- **Tests and lint:** 218 files, 2,434 tests; `tests/contracts` 8 files, 118 tests; lint clean.
+- **Smoke:** PASS in 537 s: 32 addresses at 2 sizes, the scroll lock, the focus ring, the phone's opening, the still opening and the explorer.
+- **Lightness:** light theme PASS: 152 areas at 390 and 1440 px, none under L* 55; the darkest is Golden Residence's gallery, 65.1. The dark theme runs without errors (not gated).
+- **Layout** (`sweep.mjs`, both themes): 330 page views, 0 problems.
+- **Digits:** at 1440 × 900 the printed areas open at 14.5 px or more (А 502 18.0, А 510 14.5, А 111 21.8, Б 502 19.3, Б 510 14.6). At 390 × 844 they open at 10.8 to 14.6 px, and one „+“ brings all to 16.2 or more. The limit is 12.
+- **No squares:** none of the 15 built pages has `bgrid`, „Два блока“ or `fr__c`.
+
+### Budgets
+
+First-load JS, gzip, in bytes, against Task 1's table. All 13 routes are OK. The motion chunk is 52.2 KiB (budget 60.0) and Flip's is 9.2 KiB (budget 10.0).
+
+| Route | Task 1 | Now | Change | Room |
+| --- | --- | --- | --- | --- |
+| `/` | 153,702 | 154,014 | +312 | 9,826 (4,552 under its cap) |
+| `/404` | 136,598 | 137,385 | +787 | 26,455 |
+| `/about` | 152,674 | 149,559 | −3,115 | 14,281 |
+| `/blog` | 151,124 | 147,858 | −3,266 | 15,982 |
+| `/contact` | 155,835 | 153,067 | −2,768 | 10,773 |
+| `/eu-proekt` | 136,631 | 137,322 | +691 | 26,518 |
+| `/projects` | 153,354 | 152,141 | −1,213 | 11,699 |
+| `/projects/golden-residence` | 158,060 | 158,519 | +459 | 5,321 (4,009 under its cap) |
+| `/projects/golden-residence/block-a` | 151,904 | 153,303 | +1,399 | 10,537 |
+| `/projects/golden-residence/block-b` | 151,904 | 153,303 | +1,399 | 10,537 |
+| `/projects/mnogofamilna-sgrada` | 158,059 | 159,559 | +1,500 | 4,281 |
+| `/projects/mnogofamilna-sgrada/block-a` | 158,007 | 154,809 | −3,198 | 9,031 |
+| `/projects/mnogofamilna-sgrada/block-b` | 158,007 | 154,809 | −3,198 | 9,031 |
+
+### LCP
+
+`npm run perf`, Lighthouse 13.6.0, mobile, median of 3 runs. CLS is 0 and TBT is 0 ms on all eight.
+
+| Route | Task 1, on the PC | Before, on this Mac | Now | Largest element |
+| --- | --- | --- | --- | --- |
+| `/` | 2.27 s | | 2.28 s | Golden Residence by day, `gr-light-m-880.avif` |
+| `/projects` | 2.27 s | | 2.27 s | the same picture |
+| `/about` | 2.31 s | 2.36 s | 2.35 s | a tile of the wall, `wall-work-aivazovski-5-320.avif` |
+| `/contact` | 0.92 s | 0.91 s | 0.91 s | a line of the heading |
+| `/projects/golden-residence` | 0.92 s | | 2.27 s | the hero's picture, `gr-day-800.avif` |
+| `/projects/golden-residence/block-a` | 0.91 s | | 2.12 s | the floor picker's building, `facade-cut-1200.avif` |
+| `/projects/mnogofamilna-sgrada` | 2.42 s | 2.44 s | 2.42 s | the hero's picture, `mn-day-1024.avif` |
+| `/projects/mnogofamilna-sgrada/block-a` | 2.42 s | 2.42 s | 2.12 s | the floor picker's building, `mn-front-1352.avif` |
+
+- **All eight keep the rule.** Golden Residence's two pages were at 0.9 s because their largest element was text; now it is the building, and for those the rule is 2.50 s.
+- **За нас has two results, 1.99 s and about 2.36 s,** and this Mac's baseline of 1.99 s (above) was the rarer one. The browser counts either the wall's centre tile, painted at once, or a tile near the wall's edge, painted again when the motion library arrives. Measured in turns, six runs each: before Task 18 2.36 s, at 91c24a4 2.38 s, now 2.38 s.
+- **The dark theme,** which loads its own picture after the light one that is in the page (spec §4.4): `/` 2.58 s, `/projects` 2.58 s, Golden Residence 2.27 s.
+
+### Where the plan's other figures are
+
+- The sixteen sheets' sizes: Task 5's table. The check sheets: `scripts/.preview/plans/` on the PC (git-ignored; `check-all.jpg` shows all of them).
+- Still open, for KSM: a drawing of Многофамилна's attic and of its block Б (Q2); the architect's PDFs of Golden Residence's 16 floors (Q3); which facade Многофамилна has now, because the brochure's render shows a white one and the front render a grey one.
+
+### The project's folder and iCloud
+
+This Mac keeps Desktop and Documents in iCloud, and the project is in Documents. While the checks ran, iCloud made copies of the build's files (`about 2`, `favicon 2.svg`) and held others back, so for a while the local server answered 404 for pages that were there, and the first light run of `lightness.mjs` failed. Git and the source were untouched. The brightness and layout checks above ran in a clone of the same commit outside iCloud.
