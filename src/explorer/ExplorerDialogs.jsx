@@ -48,10 +48,12 @@ import UnitPanel from './UnitPanel'
 //   other block is a link to that block's own page, the same floor open; the
 //   page's own block opens in place, as both do on a project's page.
 //
-// `state` is useExplorerState()'s; `opening` the stage's { opener } (ruling
-// F5), which setOpening(null) spends; `unitOpener` the element that opened the
-// unit panel; openUnit the provider's, and `project` and `dated` too, the
-// project's plans having loaded with this chunk (loadSurfaces.js).
+// `state` is useExplorerState()'s; `arriving` how the page came, as a ref, for
+// a dialog that comes with it (ExplorerContext.jsx); `opening` the stage's
+// { opener } (ruling F5), which setOpening(null) spends; `unitOpener` the
+// element that opened the unit panel; openUnit the provider's, and `project`
+// and `dated` too, the project's plans having loaded with this chunk
+// (loadSurfaces.js).
 
 // Gives `element` the focus if it can take it: in the page, neither inert nor
 // hidden, and focusable. Whether it did. (No browser focuses an element under
@@ -125,7 +127,7 @@ function focusFloor(at, { list }) {
   focusInto(selectedTab())
 }
 
-export default function ExplorerDialogs({ project, routeBlock = null, dated, model, state, opening, setOpening, unitOpener, openUnit }) {
+export default function ExplorerDialogs({ project, routeBlock = null, dated, model, state, arriving, opening, setOpening, unitOpener, openUnit }) {
   const plans = plansOf(project)
   const { stage, unitId } = state
   const list = state.view === 'list'
@@ -185,6 +187,7 @@ export default function ExplorerDialogs({ project, routeBlock = null, dated, mod
           block={stage.block}
           floor={stage.floor}
           covered={showUnit}
+          arriving={arriving}
           blockHref={routeBlock ? blockHref : null}
           onClose={state.closeStage}
           onFloor={state.setFloor}
@@ -198,6 +201,7 @@ export default function ExplorerDialogs({ project, routeBlock = null, dated, mod
           dated={dated}
           model={model}
           unitId={unitId}
+          arriving={arriving}
           onClose={state.closeUnit}
           onStep={(delta) => state.openUnit(stepUnit(model, unit, delta).label)}
           onInquire={inquire}

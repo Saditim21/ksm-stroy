@@ -454,6 +454,16 @@ describe('with motion', () => {
     expect(recorder.tweens[0].vars).toEqual({ opacity: 1, duration: 0.25, clearProps: 'opacity' })
   })
 
+  // One that comes with its page (ExplorerContext.jsx) is brought by the
+  // page's own change.
+  it.each(['doors', 'cut', 'pop'])('has no way in of its own with a page that arrives (%s)', (how) => {
+    const recorder = recordingMotion()
+    motion = recorder.motion
+    renderPanel('А 301', { arriving: { current: how } })
+    expect(recorder.timelines).toEqual([])
+    expect(recorder.tweens).toEqual([])
+  })
+
   // A phone's facts have no box of their own (explorer.css), so a fade or a
   // clip on it would not show: what they hold moves.
   it('moves what the facts hold on a phone, where they have no box', () => {

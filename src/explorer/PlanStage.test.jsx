@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MN_SNAPSHOT_DATA, MN_SNAPSHOT_DATE } from '../data/mnogofamilna/snapshot'
 import { recordingMotion } from '../test/gsap'
@@ -36,10 +36,16 @@ const meta = () => text(document.querySelector('.ps__meta'))
 const button = (name) => within(document.querySelector('.ps')).getByRole('button', { name: named(name) })
 const rows = (dialog = stage()) => within(dialog.querySelector('tbody')).getAllByRole('row')
 
+// The address, and how a link asked its page to arrive.
+function Where() {
+  const { pathname, search, state } = useLocation()
+  return <output data-testid="where">{`${pathname}${search} ${state?.arrive ?? ''}`}</output>
+}
+
 function renderStage(props = {}) {
   const handlers = { onClose: vi.fn(), onFloor: vi.fn(), onBlock: vi.fn(), onUnit: vi.fn() }
   const view = (next) => <PlanStage project={GR_PROJECT} plans={PLANS} model={MODEL} block="А" floor={5} {...handlers} {...props} {...next} />
-  const { rerender, ...rest } = render(view(), { wrapper: MemoryRouter })
+  const { rerender, ...rest } = render(view(), { wrapper: ({ children }) => <MemoryRouter>{children}<Where /></MemoryRouter> })
   return { ...handlers, ...rest, update: (next) => rerender(view(next)) }
 }
 
@@ -156,6 +162,9 @@ describe('the bar', () => {
     update({ blockHref })
     expect(button('Блок А')).toHaveAttribute('aria-pressed', 'true')
     expect(within(blocks).getByRole('link', { name: named('Блок Б') })).toHaveAttribute('href', '/projects/golden-residence/block-b?floor=5')
+    // The same floor view goes on there: no doors between the two.
+    fireEvent.click(within(blocks).getByRole('link', { name: named('Блок Б') }))
+    expect(screen.getByTestId('where')).toHaveTextContent('/projects/golden-residence/block-b?floor=5 cut')
     // Block Б open over block А's page: its own block is in place.
     update({ blockHref, block: 'Б' })
     expect(within(blocks).queryByRole('link')).toBeNull()
@@ -442,6 +451,24 @@ describe('the motion', () => {
     expect(recorder.tweens).toHaveLength(1)
     expect(recorder.tweens[0].targets).toBe(screen.getByRole('dialog'))
     expect(shape(recorder.tweens[0])).toEqual(FADE)
+  })
+
+  // One that comes with its page (ExplorerContext.jsx) is brought by the
+  // page's own change: the doors, or Back, at once. Where the floor view's
+  // other block has a page of its own, its plan fades in, as it does in place.
+  it.each(['doors', 'pop'])('has no way in of its own with a page that arrives (%s)', (how) => {
+    renderStage({ arriving: { current: how } })
+    expect(recorder.tweens).toEqual([])
+  })
+  it('fades its plan alone in as the other block’s page brings it', () => {
+    renderStage({ arriving: { current: 'cut' } })
+    expect(recorder.tweens).toHaveLength(1)
+    expect(recorder.tweens[0].targets).toBe(stage().querySelector('svg.plan'))
+    expect(shape(recorder.tweens[0])).toEqual(FADE)
+
+    recorder.reset()
+    renderStage({ ...MN, floor: 10, arriving: { current: 'cut' } })
+    expect(recorder.tweens).toEqual([])
   })
 
   it('fades a new block’s plan in over 0.35 s, and crossfades a new floor’s fills', () => {

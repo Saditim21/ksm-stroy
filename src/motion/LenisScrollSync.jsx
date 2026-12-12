@@ -1,26 +1,8 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation } from 'react-router'
 import { getLenis } from '../utils/lenis'
-import { liftCutWhenDone } from '../utils/viewTransition'
+import { liftCutWhenDone, TRANSITION_MAX_MS, viewTransitionDone } from '../utils/viewTransition'
 import { getMotion } from './runtime'
-
-// The longest a route change's view transition runs (the doors' 1120 ms in
-// src/styles/motion.css, with room to spare). ScrollTrigger re-measures, and
-// the doors' cut comes off, by then at the latest, even where a transition
-// never settles.
-const TRANSITION_MAX_MS = 1400
-
-const isViewTransition = (animation) => animation.effect?.pseudoElement?.startsWith('::view-transition') === true
-
-// Settles once the view transition's own animations have, or after
-// TRANSITION_MAX_MS, whichever comes first. Where the browser cannot list its
-// animations, after TRANSITION_MAX_MS.
-function viewTransitionDone() {
-  const timeout = new Promise((resolve) => { setTimeout(resolve, TRANSITION_MAX_MS) })
-  if (typeof document.getAnimations !== 'function') return timeout
-  const running = document.getAnimations().filter(isViewTransition)
-  return Promise.race([Promise.allSettled(running.map((animation) => animation.finished)), timeout])
-}
 
 // Scroll on a route change has one owner (spec §5.3): React Router's
 // <ScrollRestoration/> picks the position (the top for a new page, the saved

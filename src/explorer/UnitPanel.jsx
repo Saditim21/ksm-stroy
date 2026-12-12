@@ -183,7 +183,7 @@ export default function UnitPanel({ model, unitId, ...handlers }) {
   return unit ? <Panel model={model} unit={unit} {...handlers} /> : null
 }
 
-function Panel({ plans, dated = null, model, unit, onClose, onStep, onInquire }) {
+function Panel({ plans, dated = null, model, unit, arriving = null, onClose, onStep, onInquire }) {
   const rootRef = useRef(null)
   const boxRef = useRef(null)
   const leftRef = useRef(null)
@@ -195,11 +195,13 @@ function Panel({ plans, dated = null, model, unit, onClose, onStep, onInquire })
   useScrollLock('var(--up-strip)')
   const plan = plans[floorKey(unit.block, unit.floor)]
 
-  // The way in, before the first paint.
+  // The way in, before the first paint. None for a view that comes with its
+  // page (`arriving.current`, how the page came: ExplorerContext.jsx): the
+  // doors open on it, and Back brings it at once.
   useLayoutEffect(() => {
     const motion = motionNow()
     const root = rootRef.current
-    if (!motion || !root) return undefined
+    if (!motion || !root || arriving?.current) return undefined
     const { gsap } = motion
     const halves = [leftRef.current, moving(rightRef.current)]
     const seam = root.querySelector('.up__box > .seam')

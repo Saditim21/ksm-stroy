@@ -22,6 +22,9 @@ function only(selector) {
   expect(found, selector).toHaveLength(1)
   return found[0]
 }
+// The explorer's dialogs by their names in a change (src/explorer/explorer.css):
+// the floor view, and the apartment's view over it.
+const DIALOGS = ['explorer-stage', 'explorer-unit']
 const keyframes = (name) => rules.filter((rule) => rule.atRules.at(-1) === `@keyframes ${name}`)
 const frame = (name, selector) => keyframes(name).find((rule) => rule.selector === selector)
 
@@ -38,6 +41,13 @@ describe('the doors', () => {
     expect(valueOf(only(':root.js:not(.vt-cut)::view-transition-old(root)'), 'animation')).toMatch(/^door-close 400ms /)
     expect(valueOf(only(':root.js:not(.vt-cut)::view-transition-old(site-menu)'), 'animation')).toMatch(/^door-close 400ms /)
     expect(valueOf(only(':root.js:not(.vt-cut)::view-transition-new(root)'), 'animation')).toBe('door-open 600ms var(--e-out) 520ms both')
+  })
+
+  // The explorer's dialogs: the doors close an open one, and open on one the
+  // arriving page has (ExplorerContext.jsx).
+  it.each(DIALOGS)('close and open %s with the page', (name) => {
+    expect(valueOf(only(`:root.js:not(.vt-cut)::view-transition-old(${name})`), 'animation')).toBe('door-close 400ms var(--e-io) both')
+    expect(valueOf(only(`:root.js:not(.vt-cut)::view-transition-new(${name})`), 'animation')).toBe('door-open 600ms var(--e-out) 520ms both')
   })
 
   it('draw the seam on the new page’s image pair for the whole 1120 ms', () => {
@@ -122,6 +132,14 @@ describe('vt-cut: Back/Forward, and a link that asks for it', () => {
     for (const rule of root) expect(rule.atRules, rule.selector).toEqual([NO_PREFERENCE])
   })
 
+  // So do the explorer's dialogs: the floor view's other block, on that
+  // block's own page, takes the place of the one left, and Back takes an open
+  // floor with its page.
+  it.each(DIALOGS)('switches %s at once', (name) => {
+    expect(declared(`:root.vt-cut::view-transition-old(${name})`).display).toBe('none')
+    expect(declared(`:root.vt-cut::view-transition-new(${name})`).animation).toBe('none')
+  })
+
   // The root and a menu stay out of the doors. An open menu fades out as the
   // browser does, at 200 ms, over the new page.
   it('leaves the root and a menu out of the doors, and lets a menu fade', () => {
@@ -134,7 +152,7 @@ describe('without the doors', () => {
   // Reduced motion, Save-Data, no matchMedia: the browser's own crossfade, at
   // 200 ms. Under the cut, an open menu still fades at that speed, while the
   // page and the root switch at once.
-  it('is a 200 ms crossfade of the page, the root and a menu', () => {
+  it('is a 200 ms crossfade of the page, the root, a menu and the explorer’s dialogs', () => {
     const plain = rules.find((rule) => valueOf(rule, 'animation-duration') === '200ms')
     expect(plain.atRules).toEqual([])
     expect(plain.selectors).toEqual([
@@ -143,6 +161,7 @@ describe('without the doors', () => {
       '::view-transition-old(site-menu)',
       '::view-transition-old(root)',
       '::view-transition-new(root)',
+      ...DIALOGS.flatMap((name) => [`::view-transition-old(${name})`, `::view-transition-new(${name})`]),
     ])
   })
 
@@ -175,6 +194,41 @@ it('keeps an open menu over the header during the change, as it lies live', () =
   expect(menu.atRules).toEqual([])
 })
 
+// An open floor, and an apartment over it (src/explorer/explorer.css: .ps,
+// .up), lie over the page and its header, under the menu, and keep that place
+// during the change. In the root snapshot, which the browser paints beneath
+// the page's group, the arriving page's words and its building lay over the
+// floor's plan as the doors opened on it.
+it('keeps an open floor and an apartment over the page and the header during the change, as they lie live', () => {
+  const live = (file, selector) => Number(rulesFor(rulesOf(file), selector).map((rule) => valueOf(rule, 'z-index')).filter(Boolean).at(-1))
+  const shell = 'src/styles/shell.css'
+  const explorer = 'src/explorer/explorer.css'
+  const order = [live(shell, '.hdr'), live(explorer, '.ps'), live(explorer, '.up'), live(shell, '.menu')]
+  expect(order).toEqual([...order].sort((a, b) => a - b))
+  expect(new Set(order).size).toBe(4)
+
+  const groups = ['site-header', ...DIALOGS, 'site-menu'].map((name) => only(`::view-transition-group(${name})`))
+  expect(groups.map((rule) => valueOf(rule, 'z-index'))).toEqual(['1', '2', '3', '4'])
+  for (const rule of groups) expect(rule.atRules, rule.selector).toEqual([])
+})
+
+// The apartment's view blurs the page beneath it, and the browser gives that
+// to its whole group for the whole change: the page being left would blur
+// from the click.
+it('leaves the apartment’s blur out of the change', () => {
+  expect(valueOf(rulesFor(rulesOf('src/explorer/explorer.css'), '.up')[0], 'backdrop-filter')).toBe('blur(2px)')
+  const unit = only('::view-transition-group(explorer-unit)')
+  expect(valueOf(unit, 'backdrop-filter')).toBe('none')
+  expect(valueOf(unit, '-webkit-backdrop-filter')).toBe('none')
+})
+
+// The theme switch's circle is one snapshot of the whole page: every named
+// layer joins it while it runs.
+it('takes every named layer’s name off for the theme switch’s circle', () => {
+  const off = rules.find((rule) => valueOf(rule, 'view-transition-name') === 'none')
+  expect(off.selectors).toEqual([':root.theme-vt .hdr', ':root.theme-vt .ps', ':root.theme-vt .up', ':root.theme-vt .menu', ':root.theme-vt .grain'])
+})
+
 // The grain (src/styles/shell.css, view-transition-name: grain) lies over the
 // whole site live, over the header and an open menu, and keeps that place
 // through every change, doors, cut or crossfade: a group of its own over all
@@ -189,11 +243,11 @@ it('keeps an open menu over the header during the change, as it lies live', () =
 describe('the grain', () => {
   it('is a group of its own over all the others, as it lies live, with or without motion', () => {
     const grain = only('::view-transition-group(grain)')
-    expect(grain.declarations.map(({ prop, value }) => [prop, value])).toEqual([['z-index', '3']])
+    expect(grain.declarations.map(({ prop, value }) => [prop, value])).toEqual([['z-index', '5']])
     expect(grain.atRules).toEqual([])
     const others = rules.filter((rule) => rule !== grain && rule.selectors.some((selector) => selector.startsWith('::view-transition-group(')))
-    expect(others.map((rule) => rule.selector).sort()).toEqual(['::view-transition-group(site-header)', '::view-transition-group(site-menu)'])
-    for (const rule of others) expect(Number(valueOf(rule, 'z-index')), rule.selector).toBeLessThan(3)
+    expect(others.map((rule) => rule.selector).sort()).toEqual([...DIALOGS, 'site-header', 'site-menu'].map((name) => `::view-transition-group(${name})`))
+    for (const rule of others) expect(Number(valueOf(rule, 'z-index')), rule.selector).toBeLessThan(5)
     const shell = rulesOf('src/styles/shell.css')
     const live = (selector) => Number(rulesFor(shell, selector).map((rule) => valueOf(rule, 'z-index')).filter(Boolean).at(-1))
     expect(live('.grain')).toBeGreaterThan(live('.menu'))

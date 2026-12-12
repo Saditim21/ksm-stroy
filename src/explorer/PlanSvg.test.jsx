@@ -187,6 +187,22 @@ describe('the badges', () => {
 })
 
 describe('the drawing', () => {
+  // React makes a page's elements a moment before it puts them in the page,
+  // and as the page changes the browser's picture of the old one lies in
+  // between. A drawing that loaded in that gap went unheard, and never
+  // showed. So a plan's drawing is made once the plan is on the page.
+  it('is made only once its plan is on the page, so its load is heard', () => {
+    const create = document.createElementNS.bind(document)
+    const onThePage = []
+    vi.spyOn(document, 'createElementNS').mockImplementation((namespace, name, ...rest) => {
+      if (name === 'image') onThePage.push(document.querySelector('svg.plan') !== null)
+      return create(namespace, name, ...rest)
+    })
+    const { svg } = renderStage()
+    expect(svg.querySelector('image.drawing')).not.toBeNull()
+    expect(onThePage).toEqual([true])
+  })
+
   // The paper is what holds the plan: the two dialogs' .paper.
   it.each(['stage', 'crop'])('lies under the %s, full size, and shows once it has loaded', (mode) => {
     const { container } = render(<PlanSvg plan={PLAN} units={UNITS} mode={mode} />)

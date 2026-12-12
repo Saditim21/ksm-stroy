@@ -17,9 +17,13 @@ import { bindAddress } from '../../utils/format'
 //   together, spec §4.5), and its page: `explorer`, the hash that takes a
 //   visitor to its apartments there, for each page opens on its hero;
 // - unitHref(label), the address that opens an apartment's panel on its
-//   page (spec §7.1, §7.10), and warm(), which starts loading that panel
-//   with the click, as Home's teaser does (the dialogs' chunk, and Golden
-//   Residence's plans), so it need not wait behind the doors.
+//   page (spec §7.1, §7.10), and warm(), which starts loading what a floor
+//   and an apartment open in there (the dialogs' chunk and the building's
+//   plans) as a pointer or the focus comes to a row (FloorLedger.jsx,
+//   FreeList.jsx): in by the click, the page comes with the floor open, and
+//   the doors open on its plan (src/explorer/ExplorerContext.jsx). A load
+//   that fails is asked for again there. Многофамилна's plans are its own
+//   project's (projects/mn.js), which its pages load, and this only then.
 const building = ({ page, explorer, project, ...rest }) => Object.freeze({
   ...rest,
   project,
@@ -36,7 +40,9 @@ export const BUILDINGS = Object.freeze([
     address: 'ул. Ген. Климент Бояджиев, жк Левски Г, София',
     page: '/projects/golden-residence',
     explorer: '#explorer',
-    warm: () => loadSurfaces(GR_PROJECT),
+    warm: () => {
+      loadSurfaces(GR_PROJECT).catch(() => {})
+    },
   }),
   building({
     key: 'mn',
@@ -45,7 +51,9 @@ export const BUILDINGS = Object.freeze([
     address: bindAddress('УПИ V-1344, кв. 33, ж.к. Връбница-1, гр. София'),
     page: '/projects/mnogofamilna-sgrada',
     explorer: '#explorer',
-    warm: () => loadSurfaces(),
+    warm: () => {
+      import('../../explorer/projects/mn').then(({ MN_PROJECT }) => loadSurfaces(MN_PROJECT)).catch(() => {})
+    },
   }),
 ])
 

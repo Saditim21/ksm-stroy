@@ -20,7 +20,8 @@ import useReveals from '../../motion/useReveals'
 // statuses in words. A row is a link to the floor on its block's page
 // (/projects/golden-residence/block-a?floor=5), whose address opens the
 // floor view there, so a row works before the script, and in a new tab; a
-// unit there opens the apartment. From 1250 px the building's two blocks
+// unit there opens the apartment. A pointer or the focus on the floors starts
+// loading that view (the building's warm(), buildings.js). From 1250 px the building's two blocks
 // stand side by side either side of the seam, each under its name and its
 // free count; narrower, the blocks are tabs in the floor picker's look, and
 // one block's list shows (projects.css). Before the numbers are in, every
@@ -85,7 +86,7 @@ export default function FloorLedger({ buildings }) {
         </div>
         <Seam draw />
       </div>
-      <div className="ff__stage" data-building={shown}>
+      <div className="ff__stage" data-building={shown} onPointerEnter={building.warm} onPointerDown={building.warm} onFocus={building.warm}>
         <div className="ff__btabs" role="group" aria-label="Блок">
           {blocks.map(({ letter }) => (
             <button key={letter} type="button" className="ff__btab" aria-pressed={letter === block} onClick={() => chooseBlock(letter)}>

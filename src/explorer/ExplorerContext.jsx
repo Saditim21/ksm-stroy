@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAvailability } from '../data/availability/useAvailability'
 import useHydrated from '../hooks/useHydrated'
-import { holdEuRow, releaseOnFirstMove, useFreshArrival } from '../shell/landingHold'
+import { Arrival } from '../shell/arrival'
+import { euRowHeld, holdEuRow, releaseOnFirstMove, useFreshArrival } from '../shell/landingHold'
 import { jumpToId } from '../utils/scroll'
+import { viewTransitionDone, viewTransitionRunning } from '../utils/viewTransition'
 import { loadedSurfaces, loadSurfaces } from './loadSurfaces'
 import { buildModel, findUnit } from './model'
 import { ExplorerContext } from './useExplorer'
@@ -30,6 +32,7 @@ import useExplorerState from './useExplorerState'
 // - A deep link: when the address opens a dialog as the page arrives, the
 //   page first jumps to #explorer, with no glide (jumpToId), so closing the
 //   stage leaves the reader at the facade; the dialogs mount after the jump.
+//   Not on a page the app brings (next): there the page jumps under them.
 //   On a page whose list is a section of its own (#spisak, Многофамилна's,
 //   M3 §6.2 #3), an address that shows the list (?view=list) lands on the
 //   list instead, its dialogs, if any, over it.
@@ -51,6 +54,16 @@ import useExplorerState from './useExplorerState'
 //   jumps itself: the page jumps there again, with room for the whole header
 //   the landing holds (ruling T4b). Golden Residence's list is a tab of its
 //   explorer, so ?view=list alone shows it where it is, with no landing.
+// - A page the app brings (a link, Back) with a dialog that can show at once,
+//   its chunk in and its apartment known, has it from its first commit
+//   (`withPage`): the page's change takes it as a layer of its own
+//   (src/styles/motion.css), and the doors open on the floor. Mounted during
+//   the change it would lie beneath the page's own layer, the page's words
+//   over the floor's plan, so a dialog that cannot come with the page waits
+//   until the change is over. One that comes with the page has no way in of
+//   its own (`arriving`: how the page came, for the mount alone). The floor
+//   view's other block, on that block's page (arrive 'cut'), is the same
+//   floor view going on: the EU row stays as it was.
 // - Only an arrival afresh lands: a link followed or an address typed
 //   (useFreshArrival, src/shell/landingHold.js). Back, Forward and a reload
 //   bring the reader back to the place they left, which React Router has
@@ -70,25 +83,50 @@ export function ExplorerProvider({ project, routeBlock = null, children }) {
   const { stage, unitId, view, openFloor: showFloor, openUnit: showUnit } = state
   const hydrated = useHydrated()
   const fresh = useFreshArrival()
+  const arrival = useContext(Arrival)
 
-  // The page's arrival: a deep link's jump comes first, then the dialogs. The
-  // EU row is held before the jump's scroll can reach the header. The
-  // landing is 'dialog', a deep link's dialogs over the page, or 'list', a
-  // list of its own section or the explorer the address names, with none
-  // over it; false once it has ended, and from the start where the reader
-  // came back (`fresh`).
-  const [arrived, setArrived] = useState(false)
-  const [landing, setLanding] = useState(false)
+  // Whether the page has its dialog from its first commit, and how the page
+  // came, for a dialog mounting in that commit: this provider's own layout
+  // effect runs after the dialogs'.
+  const [withPage] = useState(() => arrival !== undefined && Boolean(loadedSurfaces(project)) && Boolean(stage || findUnit(model, unitId)))
+  const arriving = useRef(withPage ? arrival : null)
+  useLayoutEffect(() => {
+    arriving.current = null
+  }, [])
+
+  // The page's arrival: a deep link's jump comes first, then the dialogs
+  // (`arrived`), unless they came with the page. The EU row is held before
+  // the jump's scroll can reach the header. The landing is 'dialog', a deep
+  // link's dialogs over the page, or 'list', a list of its own section or the
+  // explorer the address names, with none over it; false once it has ended,
+  // and from the start where the reader came back (`fresh`).
+  const [landed, setLanded] = useState(false)
+  const [arrived, setArrived] = useState(withPage)
+  const [landing, setLanding] = useState(() => (withPage && fresh && (arrival !== 'cut' || euRowHeld()) ? 'dialog' : false))
   useEffect(() => {
-    if (!hydrated || arrived) return
+    if (!hydrated || landed) return
     const list = view === 'list' && Boolean(document.getElementById('spisak'))
     if (fresh && (stage || unitId || list || window.location.hash === '#explorer')) {
-      holdEuRow(true)
-      setLanding(stage || unitId ? 'dialog' : 'list')
+      if (!withPage) {
+        holdEuRow(true)
+        setLanding(stage || unitId ? 'dialog' : 'list')
+      }
       jumpToId(list ? 'spisak' : 'explorer')
     }
-    setArrived(true)
-  }, [hydrated, arrived, fresh, stage, unitId, view])
+    setLanded(true)
+    if (!viewTransitionRunning()) setArrived(true)
+  }, [hydrated, landed, fresh, stage, unitId, view, withPage])
+  // The page's change was still under way then.
+  useEffect(() => {
+    if (!landed || arrived) return undefined
+    let live = true
+    viewTransitionDone().then(() => {
+      if (live) setArrived(true)
+    })
+    return () => {
+      live = false
+    }
+  }, [landed, arrived])
 
   // A dialog's landing lasts while the address asks for a dialog the page can
   // show: the stage, or a unit the model has (or may have, until the data is
@@ -123,7 +161,7 @@ export function ExplorerProvider({ project, routeBlock = null, children }) {
   // the explorer never adds to the history (useExplorerState.js). One load in
   // flight is shared.
   const [surfaces, setSurfaces] = useState(() => loadedSurfaces(project))
-  const wanted = arrived && Boolean(stage || unitId)
+  const wanted = landed && Boolean(stage || unitId)
   useEffect(() => {
     if (!wanted || surfaces) return undefined
     let live = true
@@ -170,6 +208,7 @@ export function ExplorerProvider({ project, routeBlock = null, children }) {
           dated={dated}
           model={model}
           state={state}
+          arriving={arriving}
           opening={opening}
           setOpening={setOpening}
           unitOpener={unitOpener}

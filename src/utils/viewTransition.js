@@ -2,7 +2,8 @@
 // (src/styles/motion.css) on React's view transition (root.jsx). `vt-cut` on
 // <html> turns them off for the next change:
 // - Back and Forward, which are instant;
-// - a link to a page that differs in its block alone (FloorPicker.jsx).
+// - a link to a page that differs in its block alone (FloorPickerView.jsx, and
+//   the floor view's, PlanStage.jsx).
 // The cut comes off once that change's view transition is over (liftCutWhenDone,
 // below), or after TRANSITION_MAX_MS where no transition ends it
 // (LenisScrollSync), so it never sticks. A cut left over from a change that
@@ -44,6 +45,28 @@ export function liftCutWhenDone() {
   return () => {
     if (cut === cuts) clearTransitionCut()
   }
+}
+
+// The longest a route change's view transition runs (the doors' 1120 ms in
+// src/styles/motion.css, with room to spare): what waits for its end goes on
+// by then, even where a transition never settles.
+export const TRANSITION_MAX_MS = 1400
+
+const isViewTransition = (animation) => animation.effect?.pseudoElement?.startsWith('::view-transition') === true
+
+/** Whether a page's change is under way: one of the view transition's own
+ * animations is. Not where the browser cannot list its animations: such a one
+ * runs no view transition. */
+export const viewTransitionRunning = () => document.getAnimations?.().some(isViewTransition) ?? false
+
+/** Settles once the view transition's own animations have, or after
+ * TRANSITION_MAX_MS, whichever comes first. Where the browser cannot list its
+ * animations, after TRANSITION_MAX_MS. */
+export function viewTransitionDone() {
+  const timeout = new Promise((resolve) => { setTimeout(resolve, TRANSITION_MAX_MS) })
+  if (typeof document.getAnimations !== 'function') return timeout
+  const running = document.getAnimations().filter(isViewTransition)
+  return Promise.race([Promise.allSettled(running.map((animation) => animation.finished)), timeout])
 }
 
 // The doors close the whole view (spec §5.6, decision 10): the root snapshot

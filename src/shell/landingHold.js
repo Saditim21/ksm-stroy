@@ -11,7 +11,8 @@ import { Arrival } from './arrival'
 //
 // - useFreshArrival(): whether the visitor came to the address on screen
 //   afresh, the only arrival that lands (below).
-// - holdEuRow(on): puts the mark on, or takes it off.
+// - holdEuRow(on): puts the mark on, or takes it off; euRowHeld(): whether it
+//   is on.
 // - releaseOnFirstMove(release, { after }): where a landing ends with the
 //   visitor's first move of the page (a list's landing, Контакти's), calls
 //   `release` on the visitor's first wheel, touch move, key or pointer press
@@ -61,6 +62,7 @@ export function useFreshArrival() {
 }
 
 export const holdEuRow = (on) => document.documentElement.toggleAttribute('data-eu-hold', on)
+export const euRowHeld = () => document.documentElement.hasAttribute('data-eu-hold')
 
 export function releaseOnFirstMove(release, { after = 400 } = {}) {
   let timer = 0

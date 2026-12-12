@@ -40,7 +40,8 @@ import usePlanZoom from './usePlanZoom'
 // the address of the other block's, whose switch is a link there; null for
 // the page's own block, which opens in place (onBlock). `covered`: the unit
 // panel lies over it, so it is inert and hidden, and its keys wait (spec
-// §7.7).
+// §7.7). `arriving.current`, as it mounts with its page, says how the page
+// came (ExplorerContext.jsx).
 //
 // - Keys, anywhere while it is open: Escape closes it, Tab stays inside, and
 //   PageUp and PageDown step the floor, except in the side, which they scroll.
@@ -50,7 +51,10 @@ import usePlanZoom from './usePlanZoom'
 // - Once its sheet is in, the sheets of the floors above and below load.
 // - With motion (useMotionNow) the view fades in, a new block fades its plan
 //   in, a new floor crossfades its fills, and on close a clone of its last
-//   frame fades out (afterimage). Without motion everything is at once.
+//   frame fades out (afterimage). Without motion everything is at once. A
+//   view that comes with its page has no way in of its own: the doors open on
+//   it, and Back brings it at once. The other block's page brings the same
+//   view on, without the doors, and fades its plan in, as a block in place.
 
 const BLOCKS = ['А', 'Б']
 const FOCUS_AFTER_MS = 700
@@ -111,7 +115,7 @@ function Sheet({ plan, block, ...svg }) {
   )
 }
 
-export default function PlanStage({ project, plans, dated = null, model, block, floor, covered = false, blockHref = null, onClose, onFloor, onBlock, onUnit }) {
+export default function PlanStage({ project, plans, dated = null, model, block, floor, covered = false, blockHref = null, arriving = null, onClose, onFloor, onBlock, onUnit }) {
   const { min, max } = project.floors
   const rootRef = useRef(null)
   const floorsRef = useRef(null)
@@ -140,11 +144,14 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
     }
   }
 
-  // The way in, before the first paint.
+  // The way in, before the first paint: the view's, or, with its page, the
+  // other block's plan's, or none.
   useLayoutEffect(() => {
     const motion = motionNow()
-    if (!motion) return undefined
-    const fade = motion.gsap.fromTo(rootRef.current, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: 'power2.out', clearProps: 'opacity' })
+    const how = arriving?.current
+    const coming = how === 'cut' ? rootRef.current.querySelector('svg.plan') : how ? null : rootRef.current
+    if (!motion || !coming) return undefined
+    const fade = motion.gsap.fromTo(coming, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: 'power2.out', clearProps: 'opacity' })
     return () => fade.kill()
     // The way in runs once, as the stage mounts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -258,7 +265,7 @@ export default function PlanStage({ project, plans, dated = null, model, block, 
             {BLOCKS.map((letter) => {
               const href = letter === block ? null : blockHref?.(letter, floor)
               return href ? (
-                <Link key={letter} to={href} prefetch="intent">
+                <Link key={letter} to={href} state={{ arrive: 'cut' }} prefetch="intent">
                   Блок&nbsp;{letter}
                 </Link>
               ) : (

@@ -11,8 +11,9 @@ import { BANDS, countFree, freeUnits, TYPES } from './freeUnits'
 // data yet; the list shows ten, then „Покажете още N“; a row is a link to
 // the apartment on its building's page: its number, its building, its type
 // as the explorer's list names it (typeName: „Двустаен“), its area, its
-// floor and its exposure (two lines on a phone). An empty list says what to
-// do. The filter lives with the page, so a building's „Само свободните“
+// floor and its exposure (two lines on a phone). A pointer or the focus on a
+// row starts loading what the apartment opens in (the building's warm(),
+// buildings.js). An empty list says what to do. The filter lives with the page, so a building's „Само свободните“
 // above sets it (`filter`, `onFilter`).
 
 const SHOWN = 10
@@ -45,7 +46,7 @@ function Row({ entry, buildings }) {
   const area = unit.totalArea != null ? formatArea(unit.totalArea) : '—'
   const exposure = unit.exposure || '—'
   return (
-    <Link className="fl__row" to={target.unitHref(label)} prefetch="intent">
+    <Link className="fl__row" to={target.unitHref(label)} prefetch="intent" onPointerEnter={target.warm} onPointerDown={target.warm} onFocus={target.warm}>
       <span className="fl__id">{label}</span>
       <span className="fl__b">{NAMES[building]}</span>
       <span className="fl__c">{type}</span>

@@ -1,4 +1,4 @@
-import { VT_CUT, clearTransitionCut, cutNextTransition, cutOnPop, keepRootSnapshot, liftCutWhenDone } from './viewTransition'
+import { VT_CUT, clearTransitionCut, cutNextTransition, cutOnPop, keepRootSnapshot, liftCutWhenDone, viewTransitionRunning } from './viewTransition'
 
 // The doors' off switch (spec §5.6): `vt-cut` on <html> turns the next route
 // change's doors off (src/styles/motion.css), for Back and Forward and for a
@@ -91,4 +91,26 @@ it('cuts on a popstate only when it brings another page', () => {
   } finally {
     remove()
   }
+})
+
+// Whether a page's change is under way: one of the view transition's own
+// animations is. No other animation on the page is part of it, and a browser
+// that cannot list its animations runs no view transition.
+describe('viewTransitionRunning', () => {
+  const animation = (pseudoElement) => ({ effect: { pseudoElement } })
+  afterEach(() => {
+    delete document.getAnimations
+  })
+
+  it('is true while a pseudo-element of the view transition is animated', () => {
+    document.getAnimations = () => [animation(null), { effect: null }, animation('::before')]
+    expect(viewTransitionRunning()).toBe(false)
+    document.getAnimations = () => [animation(null), animation('::view-transition-group(site-header)')]
+    expect(viewTransitionRunning()).toBe(true)
+  })
+
+  it('is false where the browser cannot list its animations', () => {
+    expect(document.getAnimations).toBeUndefined()
+    expect(viewTransitionRunning()).toBe(false)
+  })
 })

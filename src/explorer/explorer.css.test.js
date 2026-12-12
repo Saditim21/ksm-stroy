@@ -44,6 +44,12 @@ describe('the plan stage and the unit panel (spec §2.2, §7.4, §7.6, §7.7)', 
     expect(declaredFor('.up')).toMatchObject({ position: 'fixed', inset: '0', 'z-index': '52', background: 'rgba(40, 34, 26, .38)' })
   })
 
+  // Each is a layer of its own as the page changes (src/styles/motion.css).
+  it('names each for the page’s change', () => {
+    expect(declaredFor('.ps')['view-transition-name']).toBe('explorer-stage')
+    expect(declaredFor('.up')['view-transition-name']).toBe('explorer-unit')
+  })
+
   // Spec §7.10 with §1.9, §14.1: on a deep link's landing the header keeps
   // its EU row in view (src/styles/shell.css), and the dialogs leave the row
   // its 36 px, for as long as ExplorerContext.jsx holds data-eu-hold.

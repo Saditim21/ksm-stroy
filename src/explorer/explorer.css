@@ -299,11 +299,13 @@
    are often older: nothing in it is under 14 px, and every control and row
    is at least 44 px each way. The bar, over the sheet and the side column.
    One column, the screen's width: an `auto` column would take the table's
-   widest row, past a small phone's edge (spec §11). */
+   widest row, past a small phone's edge (spec §11). A layer of its own as the
+   page changes (src/styles/motion.css), as the apartment view is below. */
 .ps {
   position: fixed;
   inset: 0;
   z-index: 50;
+  view-transition-name: explorer-stage;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
@@ -806,6 +808,7 @@
   position: fixed;
   inset: 0;
   z-index: 52;
+  view-transition-name: explorer-unit;
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;

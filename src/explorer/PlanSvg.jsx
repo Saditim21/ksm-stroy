@@ -36,8 +36,11 @@ import './explorer.css'
 //   a picture named `label`.
 // The drawing is the plan's own (plan.drawing), where its project has one. It
 // fades in once it has loaded (explorer.css), under the plan's own class where
-// it has one (plan.className). What holds the plan is its paper, light in both
-// themes (.paper), and clips it (extract §8.3.4).
+// it has one (plan.className). It is made once the plan is on the page: React
+// makes a page's elements before it puts them there, and hears no `load` from
+// one until then, which a page's change leaves time for (a floor that comes
+// with its page, ExplorerContext.jsx). What holds the plan is its paper, light
+// in both themes (.paper), and clips it (extract §8.3.4).
 //
 // `hot` (a suffix) is the unit a pointer, the keyboard or the stage's table
 // is on. Its outline is drawn once more, at 5 px, over the others': neighbours
@@ -125,7 +128,7 @@ export default function PlanSvg({ plan, units, mode, viewBox, hot = null, focus 
       {...pointing}
       {...handlers}
     >
-      {href ? (
+      {svg && href ? (
         <>
           {ink ? <filter id={inkId}><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" /></filter> : null}
           <image

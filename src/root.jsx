@@ -124,7 +124,7 @@ function ConditionalAnalytics() {
 //   module state either, so every mounted app starts fresh;
 // - 'pop' for a page Back or Forward brought;
 // - 'cut' for a page a link brings without the doors, as the floor picker's
-//   other block (FloorPicker.jsx), by location.state.arrive;
+//   other block (FloorPickerView.jsx), by location.state.arrive;
 // - 'doors' for any other client navigation.
 //
 // Back and Forward are instant: a popstate that brings another page cuts its
