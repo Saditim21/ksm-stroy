@@ -202,13 +202,35 @@ describe('#etazhi, floor by floor', () => {
 })
 
 describe('#svobodni, the free apartments', () => {
-  it('lists both buildings’ free apartments, ten, then the rest on request', async () => {
+  const buildings = () => within(within(list()).getByRole('group', { name: 'Сграда' })).getAllByRole('button')
+
+  // The user's answer at Gate C (2026-12-13): a visitor looks for an
+  // apartment in one building or in the other, so the list is one building's
+  // at a time, Golden Residence's first; there is no list of both.
+  it('lists one building at a time, Golden Residence first', async () => {
     await openPage()
 
-    expect(textOf(list().querySelector('.fl__sum'))).toBe('143 от 143 свободни в двете сгради')
+    expect(buildings().map(textOf)).toEqual(['Golden Residence 127', 'Многофамилна 16'])
+    expect(buildings().map((button) => button.getAttribute('aria-pressed'))).toEqual(['true', 'false'])
+    expect(list()).not.toHaveTextContent('Двете сгради')
+    expect(textOf(list().querySelector('.fl__sum'))).toBe('127 свободни в Golden Residence')
+    await userEvent.click(within(list()).getByRole('button', { name: 'Покажете още 117' }))
+    expect(rowsOf(list()).every((row) => row.getAttribute('href').startsWith('/projects/golden-residence?'))).toBe(true)
+
+    await userEvent.click(buildings()[1])
+    expect(buildings().map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
+    expect(textOf(list().querySelector('.fl__sum'))).toBe('16 свободни в многофамилната сграда')
+    await userEvent.click(within(list()).getByRole('button', { name: 'Покажете още 6' }))
+    expect(rowsOf(list())).toHaveLength(16)
+    expect(rowsOf(list()).every((row) => row.getAttribute('href').startsWith('/projects/mnogofamilna-sgrada?'))).toBe(true)
+  }, 30000)
+
+  it('shows ten apartments, then the rest on request', async () => {
+    await openPage()
+
     expect(rowsOf(list())).toHaveLength(10)
-    await userEvent.click(within(list()).getByRole('button', { name: 'Покажете още 133' }))
-    expect(rowsOf(list())).toHaveLength(143)
+    await userEvent.click(within(list()).getByRole('button', { name: 'Покажете още 117' }))
+    expect(rowsOf(list())).toHaveLength(127)
     // The button goes as the rest come in: the focus it had goes on to the
     // first of them, as the explorer's list does (UnitList.jsx).
     expect(within(list()).queryByRole('button', { name: /^Покажете още/ })).toBeNull()
@@ -216,11 +238,10 @@ describe('#svobodni, the free apartments', () => {
   }, 30000)
 
   // As the explorer's list names them (src/utils/roomTypes.js: typeName):
-  // the test data's Golden Residence rows have no type, „—“; Многофамилна's
-  // snapshot has its two.
+  // some of the test data's Golden Residence rows have no type, „—“.
   it('names each apartment’s type with a capital', async () => {
     await openPage()
-    await userEvent.click(within(list()).getByRole('button', { name: 'Покажете още 133' }))
+    await userEvent.click(within(list()).getByRole('button', { name: 'Покажете още 117' }))
 
     const rows = rowsOf(list())
     const types = rows.map((row) => textOf(row.querySelector('.fl__c')))
@@ -235,7 +256,8 @@ describe('#svobodni, the free apartments', () => {
   // „Изток“ (B3's review), a word joiner after its slash.
   it('keeps each exposure whole in a row’s text on a phone', async () => {
     await openPage()
-    await userEvent.click(within(list()).getByRole('button', { name: 'Покажете още 133' }))
+    await userEvent.click(buildings()[1])
+    await userEvent.click(within(list()).getByRole('button', { name: 'Покажете още 6' }))
 
     const texts = rowsOf(list()).map((row) => row.querySelector('.fl__meta').textContent)
     expect(texts.filter((text) => text.includes('/\u2060'))).not.toEqual([])
@@ -250,7 +272,7 @@ describe('#svobodni, the free apartments', () => {
     await userEvent.click(choice(/^Многофамилна 16$/))
     await userEvent.click(choice(/^Тристаен 10$/))
 
-    expect(textOf(list().querySelector('.fl__sum'))).toBe('10 от 143 свободни в двете сгради')
+    expect(textOf(list().querySelector('.fl__sum'))).toBe('10 от 16 свободни в многофамилната сграда')
     expect(rowsOf(list())).toHaveLength(10)
     expect(rowsOf(list()).every((row) => /Многофамилна.*Тристаен/.test(textOf(row)))).toBe(true)
   }, 30000)

@@ -1,14 +1,17 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { statusWord } from '../../components/ui/status'
 import useReveals from '../../motion/useReveals'
 import { formatArea } from '../../utils/format'
 import { typeName } from '../../utils/roomTypes'
 import { BANDS, countFree, freeUnits, TYPES } from './freeUnits'
 
 // „Свободни апартаменти“, #svobodni (polish spec §3): the free apartments of
-// both buildings, filtered by building, rooms and floor. Each choice is a
-// toggle with the count it would show, „—“ while a building it counts has no
-// data yet; the list shows ten, then „Покажете още N“, which goes as the rest
+// one building at a time, Golden Residence's first, filtered by rooms and
+// floor. There is no list of both: a visitor looks for an apartment in one
+// building or in the other (the user's answer at Gate C, 2026-12-13). Each
+// choice is a toggle with the count it would show, „—“ while its building has
+// no data yet; the list shows ten, then „Покажете още N“, which goes as the rest
 // come in and hands the focus on to the first of them; a row is a link to
 // the apartment on its building's page: its number, its building, its type
 // as the explorer's list names it (typeName: „Двустаен“), its area, its
@@ -19,7 +22,9 @@ import { BANDS, countFree, freeUnits, TYPES } from './freeUnits'
 
 const SHOWN = 10
 const NAMES = { gr: 'Golden Residence', mn: 'Многофамилна' }
-const BUILDING_CHOICES = [{ key: null, label: 'Двете сгради' }, { key: 'gr', label: 'Golden Residence' }, { key: 'mn', label: 'Многофамилна' }]
+const BUILDING_CHOICES = Object.entries(NAMES).map(([key, label]) => ({ key, label }))
+// The building in the count line's words, after its „в“.
+const WITHIN = { gr: 'Golden Residence', mn: 'многофамилната сграда' }
 
 function Choices({ label, field, choices, buildings, filter, onFilter }) {
   const id = `fl-${field}`
@@ -40,16 +45,14 @@ function Choices({ label, field, choices, buildings, filter, onFilter }) {
   )
 }
 
-function Row({ entry, buildings }) {
-  const { unit, label, building } = entry
-  const { building: target } = buildings.find((each) => each.building.key === building)
+function Row({ entry: { unit, label }, building }) {
   const type = typeName(unit.type) || '—'
   const area = unit.totalArea != null ? formatArea(unit.totalArea) : '—'
   const exposure = unit.exposure || '—'
   return (
-    <Link className="fl__row" to={target.unitHref(label)} prefetch="intent" onPointerEnter={target.warm} onPointerDown={target.warm} onFocus={target.warm}>
+    <Link className="fl__row" to={building.unitHref(label)} prefetch="intent" onPointerEnter={building.warm} onPointerDown={building.warm} onFocus={building.warm}>
       <span className="fl__id">{label}</span>
-      <span className="fl__b">{NAMES[building]}</span>
+      <span className="fl__b">{NAMES[building.key]}</span>
       <span className="fl__c">{type}</span>
       <span className="fl__c fl__n">{area}</span>
       <span className="fl__c">етаж&nbsp;{unit.floor}</span>
@@ -78,10 +81,12 @@ export default function FreeList({ buildings, filter, onFilter }) {
     handOn.current = false
     rows.current?.children[SHOWN]?.focus({ preventScroll: true })
   })
-  const ready = buildings.every(({ model }) => model)
-  const counted = buildings.map(({ building, model }) => ({ key: building.key, project: building.project, model }))
-  const list = ready ? freeUnits(counted, filter) : []
-  const total = countFree(counted, {}, 'building', null)
+  const { building } = buildings.find((each) => each.building.key === filter.building)
+  const counted = buildings.map(({ building: each, model }) => ({ key: each.key, project: each.project, model }))
+  const found = freeUnits(counted, filter)
+  const ready = found !== null
+  const list = found ?? []
+  const total = countFree(counted, {}, 'building', building.key)
   const shown = all ? list : list.slice(0, SHOWN)
   const showAll = (event) => {
     handOn.current = event.currentTarget === document.activeElement
@@ -101,7 +106,8 @@ export default function FreeList({ buildings, filter, onFilter }) {
         <p className="fl__sum" aria-live="polite">
           {ready ? (
             <>
-              <b>{list.length}</b> от {total} свободни в&nbsp;двете сгради
+              <b>{list.length}</b> {list.length < total ? `от ${total} ` : ''}
+              {statusWord('available', total)} в&nbsp;{WITHIN[building.key]}
             </>
           ) : (
             'Зареждаме свободните апартаменти…'
@@ -119,7 +125,7 @@ export default function FreeList({ buildings, filter, onFilter }) {
         ) : (
           <div ref={rows} className="fl__rows">
             {shown.map((entry) => (
-              <Row key={`${entry.building}-${entry.label}`} entry={entry} buildings={buildings} />
+              <Row key={entry.label} entry={entry} building={building} />
             ))}
           </div>
         )}

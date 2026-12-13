@@ -18,10 +18,10 @@ import '../pages/projects/projects.css'
 // Продажби, /projects, „Две сгради“ (polish spec §3; the concept
 // design/2026-11-19-polish-concepts/pz-a.html): the two buildings first
 // (Gateway.jsx, #top, the page's moment), floor by floor (FloorLedger.jsx,
-// #etazhi), the free apartments of both with their filters (FreeList.jsx,
-// #svobodni), and the closing, production's call to action as the system's
-// two ways, the first solid (ruling M4-PF14). A building's „Само свободните“
-// sets the list's filter to it and glides there: the filter lives here.
+// #etazhi), the free apartments of one of them at a time with their filters
+// (FreeList.jsx, #svobodni), and the closing, production's call to action as
+// the system's two ways, the first solid (ruling M4-PF14). A building's „Само
+// свободните“ sets the list to it and glides there: the filter lives here.
 //
 // Ways comes in under a query of its own (Ways.jsx?projects), as Контакти's
 // does (src/routes/contact.jsx): the build gives this page its own copy
@@ -90,7 +90,7 @@ export default function Projects() {
   preloadWithDocument(PRELOADS)
   const numbers = useBuildings()
   const buildings = BUILDINGS.map((building) => ({ building, ...numbers[building.key], total: TOTALS[building.key] }))
-  const [filter, setFilter] = useState({ building: null, type: null, band: null })
+  const [filter, setFilter] = useState({ building: BUILDINGS[0].key, type: null, band: null })
   const only = useCallback((key) => {
     setFilter({ building: key, type: null, band: null })
     scrollToId('svobodni')

@@ -117,5 +117,10 @@ it('prerenders the free apartments’ heading and filters, and the closing', () 
   const d = parse(prerender())
   expect(textOf(d.querySelector('#svobodni h2'))).toBe('Свободни апартаменти')
   expect([...d.querySelectorAll('#svobodni .fl__g')].map((group) => textOf(group.querySelector('.fl__k')))).toEqual(['Сграда', 'Стаи', 'Етаж'])
+  // One building at a time, Golden Residence first: „—“ until its data.
+  const buildings = [...d.querySelector('#svobodni .fl__g').querySelectorAll('button')]
+  expect(buildings.map(textOf)).toEqual(['Golden Residence —', 'Многофамилна 16'])
+  expect(buildings.map((button) => button.getAttribute('aria-pressed'))).toEqual(['true', 'false'])
+  expect(textOf(d.querySelector('#svobodni .fl__sum'))).toBe('Зареждаме свободните апартаменти…')
   expect(textOf(d.querySelector('#pz-close-h'))).toBe('Търсите нов дом?')
 })

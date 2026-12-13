@@ -24,7 +24,7 @@ const asked = () => vi.mocked(loadSurfaces).mock.calls.map(([project]) => projec
 // Whether the plans it asked for are there to load: a project's, not its
 // apartments alone (MN_UNITS).
 const withPlans = () => vi.mocked(loadSurfaces).mock.calls.every(([project]) => typeof project.loadPlans === 'function')
-const ALL = { building: null, type: null, band: null }
+const ALL = { type: null, band: null }
 const show = (element) => render(<MemoryRouter>{element}</MemoryRouter>)
 
 beforeEach(() => {
