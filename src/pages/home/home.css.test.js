@@ -209,40 +209,43 @@ describe('the opening', () => {
   })
 
   // The name; the free count in the serif, green, beside its two lines, how
-  // many of all and the place; the solid action, 52 px tall. The count is a
-  // RollingNumber in both halves, so the two names stand on one baseline.
+  // many of all and the place; the solid action, 46 px tall. The name, the
+  // count and the action, and the name's and the action's margins, are about
+  // a seventh smaller than at first, so more of the buildings shows (the
+  // user, 2026-12-14: "a little bit smaller, so the images are more visible,
+  // but dont make it too small"); the two small lines keep their sizes. The
+  // count is a RollingNumber in both halves, so the two names stand on one
+  // baseline.
   it('sets the words on a desktop: the name, the free count beside its two lines, the action', () => {
-    expect(declaredFor('.half__name')).toMatchObject({ 'font-family': 'var(--serif)', 'font-size': 'clamp(34px, 3.3vw, 56px)', 'line-height': '1' })
+    expect(declaredFor('.half__name')).toMatchObject({ 'margin-bottom': '9px', 'font-family': 'var(--serif)', 'font-size': 'clamp(29px, 2.85vw, 48px)', 'line-height': '1' })
     expect(declaredFor('.half__count')).toMatchObject({ display: 'flex', 'align-items': 'center' })
-    expect(declaredFor('.half__count .num')).toMatchObject({ color: 'var(--status-free-ink)', 'font-family': 'var(--serif)', 'font-size': 'clamp(50px, 4.2vw, 68px)' })
+    expect(declaredFor('.half__count .num')).toMatchObject({ color: 'var(--status-free-ink)', 'font-family': 'var(--serif)', 'font-size': 'clamp(43px, 3.6vw, 58px)' })
     expect(declaredFor('.half__of')).toMatchObject({ display: 'block', 'font-size': '18px', 'font-weight': '600' })
     expect(declaredFor('.half__place')).toMatchObject({ 'font-size': '16px' })
-    expect(declaredFor('.half__cta')['min-height']).toBe('52px')
+    expect(declaredFor('.half__cta')).toMatchObject({ 'min-height': '46px', 'margin-top': '16px', 'font-size': '16px' })
     expect(declaredFor('.half__short').display).toBe('none')
   })
 
   // The action keeps its one line as the site sets its text, at every
   // desktop width and wherever the seam stands: the words' column is
-  // narrowest at 901 px beside a 17 px scrollbar, and under 1000 px the
-  // action's padding and gap close up to fit it. The label is
-  // „Изберете апартамент“ at 17 px and 600 in the site's sans, as Chrome
-  // sets it; the arrow is 18 px, the border 1 px. A reader's spacing (WCAG
-  // 1.4.12) makes the label wider than the column: it wraps there, its
+  // narrowest at 901 px beside a 17 px scrollbar, and the action fits it
+  // there with its own padding and the button's 12 px gap
+  // (src/styles/diptych.css), so no width needs them closer. The label is
+  // „Изберете апартамент“ at 16 px and 600 in the site's sans, 201.4 px as
+  // Chrome sets it; the arrow is 18 px, the border 1 px. A reader's spacing
+  // (WCAG 1.4.12) makes the label wider than the column: it wraps there, its
   // lines centred, as a phone's buttons do (src/styles/diptych.css).
   it('keeps the action on one line from 901 px, and wraps it in the words’ column when a reader spaces it wider', () => {
-    const LABEL_PX = 214
+    const LABEL_PX = 202
     const ARROW_PX = 18
+    const GAP_PX = 12
     const cta = declaredFor('.half__cta')
-    expect(cta).toMatchObject({ 'white-space': 'normal', 'text-align': 'center', 'line-height': '1.25', padding: '8px 24px' })
-    const narrow = declaredFor('.half__cta', ['@media (min-width: 901px) and (max-width: 999px)'])
+    expect(cta).toMatchObject({ 'white-space': 'normal', 'text-align': 'center', 'line-height': '1.25', padding: '8px 20px', 'font-size': '16px' })
     const [, share, room] = declaredFor('.half__info')['max-width'].match(/^calc\((\d+)cqw - var\(--gut\) - (\d+)px\)$/).map(Number)
     const gut = (width) => Math.min(60, Math.max(20, width * 0.036))
     const column = (width) => ((width - 17) * share) / 100 - gut(width) - room
-    const line = (padding, gap) => LABEL_PX + gap + ARROW_PX + 2 * padding + 2
-    expect(line(parseFloat(narrow['padding-inline']), parseFloat(narrow.gap))).toBeLessThanOrEqual(column(901))
-    expect(line(24, 12)).toBeLessThanOrEqual(column(1000))
-    // The wider padding and gap would not fit at 901 px.
-    expect(line(24, 12)).toBeGreaterThan(column(901))
+    const line = (padding) => LABEL_PX + GAP_PX + ARROW_PX + 2 * padding + 2
+    expect(line(parseFloat(cta.padding.split(' ')[1]))).toBeLessThanOrEqual(column(901))
   })
 
   // The place and its date (SplitHero.jsx), each whole, as the floor list

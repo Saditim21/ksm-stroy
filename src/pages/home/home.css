@@ -214,7 +214,9 @@
 .half--mn .half__foot { justify-content: flex-end; }
 
 /* The words: the name; the free count in the serif, green, beside how many
-   there are of all and the place; the action. Golden Residence's at the
+   there are of all and the place; the action. The name, the count and the
+   action are about a seventh smaller than at first, at the user's word
+   (2026-12-14), so more of the buildings shows. Golden Residence's at the
    left gutter, Многофамилна's at the right one, each within what shows of
    its half when the other one widens to .62, 24 px off the seam. Their one
    column is no wider than that: words a reader spaces wider (WCAG 1.4.12,
@@ -231,9 +233,9 @@
   text-align: right;
 }
 .half__name {
-  margin-bottom: 10px;
+  margin-bottom: 9px;
   font-family: var(--serif);
-  font-size: clamp(34px, 3.3vw, 56px);
+  font-size: clamp(29px, 2.85vw, 48px);
   font-weight: 500;
   line-height: 1;
 }
@@ -250,7 +252,7 @@
 .half__count .num {
   color: var(--status-free-ink);
   font-family: var(--serif);
-  font-size: clamp(50px, 4.2vw, 68px);
+  font-size: clamp(43px, 3.6vw, 58px);
   font-weight: 600;
   line-height: 1;
 }
@@ -283,25 +285,18 @@
   left: -.6em;
 }
 /* The action on one line as the site sets its text, at every desktop
-   width; spaced wider by a reader, it wraps in the words' column, its lines
-   centred, as a phone's buttons do (src/styles/diptych.css). */
+   width: its 274 px line fits the words' column where it is narrowest,
+   279 px at 901 px. Spaced wider by a reader, it wraps in the column, its
+   lines centred, as a phone's buttons do (src/styles/diptych.css). */
 .half__cta {
-  min-height: 52px;
-  margin-top: 18px;
-  padding: 8px 24px;
-  font-size: 17px;
+  min-height: 46px;
+  margin-top: 16px;
+  padding: 8px 20px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
   white-space: normal;
-}
-/* Below 1000 px the column is narrower than the action's 294 px line, down
-   to 280 px at 901 px: a closer padding and gap make it 270 px. */
-@media (min-width: 901px) and (max-width: 999px) {
-  .half__cta {
-    padding-inline: 14px;
-    gap: 8px;
-  }
 }
 .half__short { display: none; }
 
