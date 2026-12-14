@@ -80,11 +80,11 @@ describe('#top, the two buildings', () => {
     const d = doc()
     expect(textOf(d.querySelector('.gw__half--gr .gw__count'))).toBe('— свободни от 192')
     expect(textOf(d.querySelector('.gw__half--mn .gw__count'))).toBe('16 свободни от 144')
-    expect(textOf(d.querySelector('.gw__half--mn .gw__rest'))).toBe('6 резервирани, 122 продадени · по данни към 01.12.2025')
-    // Never a false zero before the data: its types and areas read „—“, and
-    // every line is there, so nothing moves when the data comes.
-    expect(textOf(d.querySelector('.gw__half--gr .gw__types'))).toBe('— ателиета · — двустайни · — тристайни · от — до — м²')
-    for (const line of ['.gw__count', '.sbar', '.gw__rest', '.gw__types', '.gw__act']) expect(d.querySelector(`.gw__half--gr ${line}`), line).not.toBeNull()
+    // Every line is there before the data, so nothing moves when it comes;
+    // the rest and the types are no lines of the opening (the user,
+    // 2026-12-14).
+    for (const line of ['.gw__count', '.sbar', '.gw__act']) expect(d.querySelector(`.gw__half--gr ${line}`), line).not.toBeNull()
+    expect(d.querySelector('#top .gw__rest, #top .gw__types')).toBeNull()
   })
 
   it('is all there: nothing in the opening hidden by markup', () => {

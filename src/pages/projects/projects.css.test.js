@@ -33,7 +33,7 @@ describe('#top, the two buildings', () => {
       display: 'grid',
       'container-type': 'inline-size',
       'grid-template-columns': 'minmax(0, 1fr) minmax(0, 1fr)',
-      'grid-template-rows': 'auto minmax(180px, 1fr) repeat(5, auto)',
+      'grid-template-rows': 'auto minmax(180px, 1fr) repeat(3, auto)',
       'min-height': 'min(calc(max(620px, var(--screen-h)) - var(--header-h)), max(800px, 82vw))',
     })
     expect(declaredFor('.gw__title')).toMatchObject({ 'grid-column': '1 / -1', background: 'var(--sky)', 'text-align': 'center' })
@@ -42,6 +42,10 @@ describe('#top, the two buildings', () => {
     // and the actions too, stands level with its twin.
     expect(declaredFor('.gw__half')).toMatchObject({ 'grid-row': '2 / -1', display: 'grid', 'grid-template-rows': 'subgrid' })
     expect(declaredFor('.gw__body')).toMatchObject({ 'grid-row': '2 / -1', display: 'grid', 'grid-template-rows': 'subgrid' })
+    // Without subgrid, the body's own rows: its three lines, the last taking
+    // what is left (the half's subgrid fallback, its picture and its words).
+    const body = rulesFor(rules, '.gw__body').find((rule) => rule.atRules.length === 0)
+    expect(body.declarations.filter(({ prop }) => prop === 'grid-template-rows').map(({ value }) => value)).toEqual(['repeat(2, auto) 1fr', 'subgrid'])
     expect(declaredFor('.gw__seam')).toMatchObject({ 'grid-row': '2 / -1', 'grid-column': '1 / -1' })
     expect(declaredFor('.gw__act')['margin-top']).toBe('auto')
     expect(declaredFor('.gw', [PHONE])).toMatchObject({ display: 'block', 'min-height': '0' })
@@ -128,7 +132,7 @@ describe('#top, the two buildings', () => {
   // words take what they need and the pictures give way, down to 180 px:
   // the solid button stays on the first screen (smoke measures it).
   it('gives the words what they need and the pictures the rest, from 620 px of window', () => {
-    expect(declaredFor('.gw')['grid-template-rows']).toBe('auto minmax(180px, 1fr) repeat(5, auto)')
+    expect(declaredFor('.gw')['grid-template-rows']).toBe('auto minmax(180px, 1fr) repeat(3, auto)')
     expect(declaredFor('.gw__ph')).toMatchObject({ position: 'relative', overflow: 'hidden' })
   })
 
@@ -144,8 +148,6 @@ describe('#top, the two buildings', () => {
     // Not a grid there: its subgrid rows would compute to none, and Chrome
     // still sizes each by its line's least height, clipping a wrapped line.
     expect(declaredFor('.gw__body', [PHONE])).toMatchObject({ display: 'flex', 'flex-direction': 'column' })
-    // The areas on a line of their own, which they start, so with no „·“.
-    expect(declaredFor('.gw__area', [PHONE])['flex-basis']).toBe('100%')
   })
 
   // Sizes for older readers (ruling, 2026-12-08): no text under 14 px, the
@@ -154,50 +156,29 @@ describe('#top, the two buildings', () => {
     const sizes = sizesOf(opening)
     expect(sizes.length).toBeGreaterThan(8)
     for (const [selector, size] of sizes) expect(size, selector).toBeGreaterThanOrEqual(14)
-    for (const selector of ['.gw__place', '.gw__rest', '.gw__types', '.gw__count']) expect(Number.parseFloat(declaredFor(selector)['font-size']), selector).toBeGreaterThanOrEqual(16)
+    for (const selector of ['.gw__place', '.gw__count']) expect(Number.parseFloat(declaredFor(selector)['font-size']), selector).toBeGreaterThanOrEqual(16)
     expect(Number.parseFloat(declaredFor('.gw__act .btn')['min-height'])).toBeGreaterThanOrEqual(44)
     expect(Number.parseFloat(declaredFor('.gw__only')['min-height'])).toBeGreaterThanOrEqual(44)
     expect(declaredFor('.gw .sbar').height).toBe('10px')
   })
 
-  // „·“ never starts a line: each part after the first carries its dot in
-  // the gap before it, and the line clips what falls outside it, as the
-  // floor list's statuses do (src/explorer/floorList.css).
-  it('hides the dot of a part that starts a line', () => {
-    for (const line of ['.gw__rest', '.gw__types']) expect(declaredFor(line)).toMatchObject({ display: 'flex', 'flex-wrap': 'wrap', overflow: 'clip' })
-    expect(declaredFor('.gw__dot')).toMatchObject({ position: 'absolute', left: '-.6em' })
+  // The user (2026-12-14): no line of the reserved and the sold, nor of the
+  // types and their areas, so the pictures take their room; no rule is left
+  // for them, nor for their parts.
+  it('keeps no rule for the lines the opening no longer has', () => {
+    const gone = /\.gw__(rest|types|tally|dated|area|dot)(?![\w-])/
+    expect(rules.filter((rule) => rule.selectors.some((selector) => gone.test(selector))).map((rule) => rule.selector)).toEqual([])
   })
 
-  // B3's review: nothing in the opening moves when the data comes. Each part
-  // of the rest and of the types is as wide as the most it can say, whatever
-  // the data: a count of three digits (a type's free apartments, up to
-  // Golden Residence's 112 двустайни; the reserved and the sold, up to 192)
-  // with its plural, the longer word; areas of three digits either side;
-  // Многофамилна's date, whose room stays when its sheets are live and it
-  // goes; and „свободни от 192“, which „свободен“ would narrow. Digits are
-  // tabular, so three 8s are as wide as any three. The widths are Chrome's,
-  // in KSM Text at each line's size, measured on the build; smoke's still
-  // opening holds the page to them.
-  it('keeps the room of the numbers to come, so nothing moves when they do', () => {
-    const most = [
-      ['.gw__types > [data-type="Ателие"]', 16.5, 117.22, '888 ателиета'],
-      ['.gw__types > [data-type="2-стаен"]', 16.5, 123.17, '888 двустайни'],
-      ['.gw__types > [data-type="3-стаен"]', 16.5, 129.22, '888 тристайни'],
-      ['.gw__area', 16.5, 185.56, 'от 888,88 до 888,88 м²'],
-      ['.gw__tally', 16, 261.27, '888 резервирани, 888 продадени'],
-      ['.gw__dated', 16, 190.77, 'по данни към 00.00.0000'],
-      ['.gw__of', 17, 141.56, 'свободни от 192'],
-    ]
-    for (const [selector, size, px, words] of most) {
-      const room = declaredFor(selector)['min-width']
-      const [, em] = /^(?:min\()?([\d.]+)em\b/.exec(room) ?? []
-      expect(Number(em) * size, `${selector} { min-width: ${room} } holds „${words}“, ${px} px`).toBeGreaterThanOrEqual(px)
-    }
-    // Never wider than its line, which a reader's text spacing may need.
-    expect(declaredFor('.gw__tally')['min-width']).toMatch(/^min\([\d.]+em, 100%\)$/)
-    for (const line of ['.gw__rest', '.gw__types']) expect(declaredFor(line)['font-variant-numeric'], line).toBe('tabular-nums')
-    // Each part a line tall, said or not: a date gone keeps its line.
-    for (const parts of ['.gw__rest > span', '.gw__types > span']) expect(declaredFor(parts)['min-height'], parts).toBe('1.4em')
+  // B3's review: nothing in the opening moves when the data comes. The count
+  // is a RollingNumber, „—“ until the data, at the right edge; the words
+  // under it keep the room of the most they can say, „свободни от 192“,
+  // which „свободен“ would narrow (KSM Text at 17 px in Chrome, measured on
+  // the build). Smoke's still opening holds the page to it.
+  it('keeps the room of the count’s words, so nothing moves when the data comes', () => {
+    const room = declaredFor('.gw__of')['min-width']
+    const [, em] = /^([\d.]+)em$/.exec(room) ?? []
+    expect(Number(em) * 17, `.gw__of { min-width: ${room} } holds „свободни от 192“, 141.56 px`).toBeGreaterThanOrEqual(141.56)
   })
 
   it('plays the opening only under the gate, its starting states in the keyframes', () => {

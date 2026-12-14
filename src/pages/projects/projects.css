@@ -19,8 +19,11 @@
    design/2026-12-09-light-pictures/trial): the opening follows the theme.
    Its rows: the title's, a strip of sky over the seam; the pictures', which
    take what the words leave them, 180 px at least; then a row for each line
-   of the words (the name and the count, the bar, the rest, the types, the
-   actions). Each half spans all but the title's and takes them as its own,
+   of the words (the name and the count, the bar, the actions: the user took
+   out the line of the reserved and the sold and the line of the types,
+   2026-12-14, so the pictures have their room and the name, the place and
+   the count stand close over the actions). Each half spans all but the
+   title's and takes them as its own,
    its words theirs (subgrid), so the two pictures end on one line and each
    line of words stands level with its twin, the bars and the actions too,
    whichever half's name or line wraps. A screen tall from 620 px of window,
@@ -34,7 +37,7 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto minmax(180px, 1fr) repeat(5, auto);
+  grid-template-rows: auto minmax(180px, 1fr) repeat(3, auto);
   min-height: min(calc(max(620px, var(--screen-h)) - var(--header-h)), max(800px, 82vw));
   background: var(--onyx);
   container-type: inline-size;
@@ -142,13 +145,13 @@
 
 /* The words under the picture, on the page's ground, a line to a row: the
    name and the place at the left, the free count at the right; the bar; the
-   rest; the types and the areas; the two actions, at the half's foot (where
-   the words have rows of their own, without subgrid, the last takes what is
-   left). 48 px or less off the seam. */
+   two actions, at the half's foot (where the words have rows of their own,
+   without subgrid, the last takes what is left). 48 px or less off the
+   seam. */
 .gw__body {
   grid-row: 2 / -1;
   display: grid;
-  grid-template-rows: repeat(4, auto) 1fr;
+  grid-template-rows: repeat(2, auto) 1fr;
   grid-template-rows: subgrid;
   min-width: 0;
   padding: 6px var(--gut) clamp(20px, calc(var(--screen-h) * .04), 44px);
@@ -182,8 +185,11 @@
 }
 /* The count in the green serif, „свободни от 192“ under it. A RollingNumber,
    `—` until the data, at the right edge, so nothing else moves when the
-   number comes: three digits are narrower than the words under them, which
-   keep their room (below). */
+   number comes (B3's review): three digits are narrower than the words under
+   them, which keep the room of the most they say, „свободни от 192“, 141.6
+   px in KSM Text at 17 px in Chrome, a pixel to spare, which „свободен“
+   would narrow. Smoke's still opening measures the page before the data and
+   after. */
 .gw__count {
   grid-area: count;
   display: grid;
@@ -212,64 +218,6 @@
 .sbar__reserved { background: var(--status-reserved); }
 .sbar__sold { background: var(--status-sold); }
 .sbar__blocked { background: var(--status-blocked); }
-
-/* The rest, and the types with the areas: each part whole (its no-break
-   spaces, not nowrap, so a reader's wider spacing still wraps it), its „·“
-   in the gap before it. A part that starts a line leaves its dot outside the
-   clipped line, so no line starts with one, as the floor list sets its
-   statuses (src/explorer/floorList.css). The line is there before the data,
-   one line tall, and each part a line tall, said or not. */
-.gw__rest,
-.gw__types {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: .9em;
-  min-height: 1.4em;
-  overflow: clip;
-  line-height: 1.4;
-  font-variant-numeric: tabular-nums;
-}
-.gw__rest > span,
-.gw__types > span {
-  position: relative;
-  min-height: 1.4em;
-}
-.gw__dot {
-  position: absolute;
-  left: -.6em;
-}
-.gw__rest {
-  margin-top: 10px;
-  color: var(--ivory-2);
-  font-size: 16px;
-}
-.gw__types {
-  margin-top: 4px;
-  color: var(--ivory);
-  font-size: 16.5px;
-}
-.gw__types b { font-weight: 700; }
-
-/* Nothing in the opening moves when the data comes (B3's review): each part
-   keeps the room of the most it can say, so the dashes and whatever numbers
-   come take the same, and no line wraps anew. That is three digits a count
-   (a type's free apartments, up to Golden Residence's 112 двустайни; the
-   reserved and the sold, up to 192) with its plural, the longer word; areas
-   of three digits either side; Многофамилна's date, whose part stays, empty,
-   once its sheets are live; and „свободни от 192“, which „свободен“ would
-   narrow. The digits are tabular, so three 8s are as wide as any three. The
-   widths are KSM Text's in Chrome, at each line's size, with a pixel to
-   spare: „888 ателиета“ 117.2 px, „888 двустайни“ 123.2, „888 тристайни“
-   129.2, „от 888,88 до 888,88 м²“ 185.6; „888 резервирани, 888 продадени“
-   261.3, „по данни към 00.00.0000“ 190.8; „свободни от 192“ 141.6. Smoke's
-   still opening measures the page before the data and after. The rest keeps
-   no room for a blocked count: one would lengthen its line. */
-.gw__types > [data-type="Ателие"] { min-width: 7.2em; }
-.gw__types > [data-type="2-стаен"] { min-width: 7.55em; }
-.gw__types > [data-type="3-стаен"] { min-width: 7.9em; }
-.gw__area { min-width: 11.3em; }
-.gw__tally { min-width: min(16.4em, 100%); }
-.gw__dated { min-width: 12em; }
 
 .gw__act {
   display: flex;
@@ -586,7 +534,6 @@
   }
   :root.js .gw__body > :nth-child(2) { animation-delay: calc(var(--arrive) + .86s); }
   :root.js .gw__body > :nth-child(3) { animation-delay: calc(var(--arrive) + .92s); }
-  :root.js .gw__body > :nth-child(n + 4) { animation-delay: calc(var(--arrive) + .98s); }
   :root.js .gw .sbar > i {
     animation: pz-grow 1.2s var(--e-out) both;
     animation-delay: calc(var(--arrive) + 1.1s);
@@ -604,8 +551,7 @@
 @media (max-width: 900px) {
   /* The title, then each building: its picture, a phone's crop of it, from
      its top, so its roof stands whole; its name on a line of its own; the
-     place beside the count; the bar and the words; the two actions at full
-     width. */
+     place beside the count; the bar; the two actions at full width. */
   .gw {
     display: block;
     min-height: 0;
@@ -651,9 +597,6 @@
   }
   .gw__count { font-size: 15px; }
   .gw__count .num { font-size: 44px; }
-  /* The areas on a line of their own, so they start it: their „·“ stays
-     out of sight, and every part is on show. */
-  .gw__area { flex-basis: 100%; }
   .gw__act {
     flex-direction: column;
     align-items: stretch;

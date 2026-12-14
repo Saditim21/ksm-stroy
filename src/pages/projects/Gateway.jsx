@@ -6,8 +6,6 @@ import { STATUS_ORDER, statusWord } from '../../components/ui/status'
 import buildingImages from '../../data/images/buildings.json'
 import grImages from '../../data/images/golden-residence.json'
 import mnNight from '../../data/images/mn-night.json'
-import { formatDecimal } from '../../utils/format'
-import { typeWord } from '../../utils/roomTypes'
 
 // Продажби's opening, #top, the page's one moment (polish spec §3; client
 // feedback 2026-12, Gate B: the trial's gw2, design/2026-12-09-light-pictures/
@@ -16,20 +14,18 @@ import { typeWord } from '../../utils/roomTypes'
 // whole, on a light sky by day and at night in the dark theme (ThemePicture);
 // under each picture, on the page's own ground, its words: its name and its
 // place, its free apartments of all (Golden Residence's live, „—“ until the
-// store has its rows; Многофамилна's from the dated snapshot, the date with
-// the rest), a bar of its statuses and the rest in words, its free
-// apartments by type with the range of their areas, its floors and its free
-// apartments alone (`onOnly`, the list below filtered to it).
+// store has its rows; Многофамилна's from its snapshot), a bar of its
+// statuses, its floors and its free apartments alone (`onOnly`, the list
+// below filtered to it). The user (2026-12-14) took out the line of the
+// reserved and the sold, Многофамилна's date with it, and the line of the
+// free apartments by type with their areas, so the pictures take their room
+// and the name, the place and the count stand close over the actions; the
+// bar still tells the statuses to a screen reader.
 //
 // Every line is there from the first paint, „—“ or empty, so nothing moves
-// when the data comes. A line of parts („3 ателиета · 26 двустайни · …“)
-// keeps each part whole, its „·“ in the gap before it, and hides the dot of
-// a part that starts a line (projects.css), as the floor list sets its
-// statuses (src/explorer/FloorList.jsx). Each part keeps the room of the most
-// it can say (projects.css, by its class or its type), so no data moves a
-// part, and Многофамилна's date, once its sheets are live, leaves its part
-// empty in its place (B3's review). The entrance is projects.css's, CSS from
-// the first paint; nothing here reads the pointer, the screen or the theme.
+// when the data comes (B3's review): the count's words keep their room
+// (projects.css). The entrance is projects.css's, CSS from the first paint;
+// nothing here reads the pointer, the screen or the theme.
 
 // A phone (up to 900 px) shows each building's crop of its render, so it
 // never loads a desktop picture (B1's crops, src/data/images/buildings.json).
@@ -49,7 +45,6 @@ const LOOK = {
     loading: { priority: true },
     alt: 'Golden Residence, визуализация',
     place: 'жк\u00a0Левски\u00a0Г, София',
-    types: ['Ателие', '2-стаен', '3-стаен'],
   },
   mn: {
     pictures: {
@@ -61,9 +56,6 @@ const LOOK = {
     loading: { eager: true, fetchPriority: 'low' },
     alt: 'Многофамилна сграда, визуализация',
     place: 'ж.к.\u00a0Връбница-1, София',
-    types: ['2-стаен', '3-стаен'],
-    // Its numbers are its snapshot's, dated, until its sheets are live.
-    dated: true,
   },
 }
 
@@ -90,32 +82,11 @@ export function StatusBar({ counts }) {
   )
 }
 
-/** One part of a line of parts: after the first, its „·“ in the gap before
- * it, which projects.css hides where the part starts a line. Its class or
- * its type (`type`, a room type of the sheets') gives it its room. */
-function Part({ first, className, type, children }) {
-  return (
-    <span className={className} data-type={type}>
-      {first ? null : (
-        <>
-          {' '}
-          <span className="gw__dot" aria-hidden="true">·</span>{' '}
-        </>
-      )}
-      {children}
-    </span>
-  )
-}
-
-function Half({ building, model, dated, total, onOnly }) {
+function Half({ building, model, total, onOnly }) {
   const { key, name, page, explorer } = building
   const look = LOOK[key]
   const counts = model?.totals ?? null
   const free = counts ? counts.available : null
-  const freeUnits = model ? model.units.filter((unit) => unit.status === 'available') : null
-  const areas = freeUnits?.map((unit) => unit.totalArea).filter((area) => area != null) ?? []
-  const rest = counts ? ['reserved', 'sold', 'blocked'].filter((s) => counts[s]).map((s) => `${counts[s]}\u00a0${statusWord(s, counts[s])}`).join(', ') : ''
-  const [least, most] = areas.length ? [formatDecimal(Math.min(...areas)), formatDecimal(Math.max(...areas))] : ['—', '—']
 
   return (
     <article className={`gw__half gw__half--${key}`} aria-labelledby={`gw-${key}`}>
@@ -134,22 +105,6 @@ function Half({ building, model, dated, total, onOnly }) {
           </p>
         </div>
         <StatusBar counts={counts} />
-        <p className="gw__rest">
-          <Part first className="gw__tally">{rest}</Part>
-          {dated ? <Part className="gw__dated">по данни към {dated}</Part> : null}
-          {look.dated && !dated ? <span className="gw__dated" data-gone="" /> : null}
-        </p>
-        <p className="gw__types">
-          {look.types.map((type, i) => {
-            const n = freeUnits ? freeUnits.filter((unit) => unit.type === type).length : null
-            return (
-              <Part key={type} first={i === 0} type={type}>
-                <b>{n ?? '—'}</b>&nbsp;{typeWord(type, n ?? 0)}
-              </Part>
-            )
-          })}
-          <Part className="gw__area">от&nbsp;{least} до&nbsp;{most}&nbsp;м²</Part>
-        </p>
         <div className="gw__act">
           <Button to={`${page}${explorer}`} variant="solid">Изберете етаж</Button>
           <a

@@ -1214,14 +1214,9 @@ function openingBoxes() {
     const name = half.querySelector('.gw__name')?.textContent.trim() ?? half.className
     const parts = [
       ['picture', '.gw__ph'], ['name', '.gw__name'], ['place', '.gw__place'], ['count', '.gw__count'], ['bar', '.sbar'],
-      ['rest line', '.gw__rest'], ['types line', '.gw__types'], ['„Изберете етаж“', '.gw__act .btn'], ['„Само свободните“', '.gw__only'],
+      ['„Изберете етаж“', '.gw__act .btn'], ['„Само свободните“', '.gw__only'],
     ]
     for (const [what, selector] of parts) boxes[`${name}'s ${what}`] = box(half.querySelector(selector))
-    for (const line of ['rest', 'types']) {
-      half.querySelectorAll(`.gw__${line} > *`).forEach((part, i) => {
-        boxes[`${name}'s ${line}, part ${i + 1}`] = box(part)
-      })
-    }
   }
   // The section below only by its top: its own numbers come with the data.
   const below = box(document.getElementById('etazhi'))
@@ -1229,12 +1224,15 @@ function openingBoxes() {
   return boxes
 }
 
-// What the opening says that the data changes: Golden Residence's types, and
-// Многофамилна's rest as it shows (its date goes when its sheets are live).
-const openingSays = () => ({
-  grTypes: document.querySelector('.gw__half--gr .gw__types')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
-  mnRest: document.querySelector('.gw__half--mn .gw__rest')?.innerText.replace(/\s+/g, ' ').trim() ?? '',
-})
+// What the opening says that the data changes: each building's free count,
+// its number alone (Golden Residence's „—“ until its rows come; Многофамилна's
+// its snapshot's until its sheets are live). The opening has no line of the
+// reserved and the sold, nor of the types, since the user's word of
+// 2026-12-14.
+const openingSays = () => {
+  const count = (key) => document.querySelector(`.gw__half--${key} .gw__count .num`)?.textContent.replace(/\s+/g, ' ').trim() ?? ''
+  return { gr: count('gr'), mn: count('mn') }
+}
 
 // How a box moved, in words, or '' if it stands within STILL_PX.
 function movedWords([left, top, width, height], [left2, top2, width2, height2]) {
@@ -1340,8 +1338,8 @@ async function stillOpeningRun(browser, userAgents, { theme, mn }) {
     }
     const before = await sweep()
     const said = await page.evaluate(openingSays)
-    if (held.length === 0 || /\d/.test(said.grTypes)) {
-      problems.push(`the data was not held back: ${held.length} requests held, Golden Residence's types said „${said.grTypes}“`)
+    if (held.length === 0 || said.gr !== '—') {
+      problems.push(`the data was not held back: ${held.length} requests held, Golden Residence's count said „${said.gr}“`)
       return problems
     }
     const body = mn === 'live' ? await liveAnswer() : null
@@ -1350,32 +1348,39 @@ async function stillOpeningRun(browser, userAgents, { theme, mn }) {
       if (body) await request.respond({ status: 200, contentType: 'application/json', body })
       else await request.continue()
     }
-    await page.waitForFunction(() => /\d/.test(document.querySelector('.gw__half--gr .gw__types b')?.textContent ?? ''), { timeout: 15000 })
+    // The data in: Golden Residence's count a number, and in the live run
+    // Многофамилна's another than its snapshot's.
+    await page.waitForFunction(() => /\d/.test(document.querySelector('.gw__half--gr .gw__count .num')?.textContent ?? ''), { timeout: 15000 })
     if (mn === 'live') {
-      await page.waitForFunction(() => !/по данни/.test(document.querySelector('.gw__half--mn .gw__rest')?.innerText ?? ''), { timeout: 15000 })
+      await page.waitForFunction((was) => {
+        const now = document.querySelector('.gw__half--mn .gw__count .num')?.textContent.trim() ?? ''
+        return /\d/.test(now) && now !== was
+      }, { timeout: 15000 }, said.mn)
     }
     await delay(300)
     const after = await sweep()
-    // The bands of widths where something moved: first the opening's lines
-    // and blocks (a line grown, the actions or the pictures moved), then the
-    // parts within its lines.
     const now = await page.evaluate(openingSays)
-    const moved = [false, true].flatMap((parts) => {
-      const bands = []
-      for (const [width, boxes] of before) {
-        const moves = openingMoves(boxes, after.get(width)).filter((move) => move.includes(', part ') === parts)
-        const last = bands.at(-1)
-        if (moves.length > 0 && last?.to === width - 1) last.to = width
-        else if (moves.length > 0) bands.push({ from: width, to: width, moves })
-      }
-      const told = bands.slice(0, 6).map(({ from: first, to: last, moves }) => {
-        const widths = first === last ? `${first} px` : `${first}–${last} px`
-        return `at ${widths} wide, ${moves.slice(0, 4).join('; ')}${moves.length > 4 ? `; and ${moves.length - 4} more` : ''} (at ${first} px)`
-      })
-      return bands.length > 6 ? [...told, `and ${bands.length - 6} more bands of widths where ${parts ? 'parts' : 'lines'} moved`] : told
+    // Never two measures of one state, which would find nothing moved.
+    if (now.gr === said.gr || (mn === 'live' && now.mn === said.mn)) {
+      problems.push(`the data did not come: Golden Residence's count „${said.gr}“, then „${now.gr}“; Многофамилна's „${said.mn}“, then „${now.mn}“`)
+      return problems
+    }
+    // The bands of widths where something moved: a line grown, the actions
+    // or the pictures moved.
+    const bands = []
+    for (const [width, boxes] of before) {
+      const moves = openingMoves(boxes, after.get(width))
+      const last = bands.at(-1)
+      if (moves.length > 0 && last?.to === width - 1) last.to = width
+      else if (moves.length > 0) bands.push({ from: width, to: width, moves })
+    }
+    const moved = bands.slice(0, 6).map(({ from: first, to: last, moves }) => {
+      const widths = first === last ? `${first} px` : `${first}–${last} px`
+      return `at ${widths} wide, ${moves.slice(0, 4).join('; ')}${moves.length > 4 ? `; and ${moves.length - 4} more` : ''} (at ${first} px)`
     })
+    if (bands.length > 6) moved.push(`and ${bands.length - 6} more bands of widths where the opening moved`)
     if (moved.length > 0) {
-      problems.push(`as Golden Residence's types „${said.grTypes}“ became „${now.grTypes}“ and Многофамилна's rest „${said.mnRest}“ became „${now.mnRest}“, the opening moved:`, ...moved)
+      problems.push(`as Golden Residence's count „${said.gr}“ became „${now.gr}“ and Многофамилна's „${said.mn}“ became „${now.mn}“, the opening moved:`, ...moved)
     }
   } catch (error) {
     problems.push(`the check stopped: ${error.message.split('\n')[0]}`)

@@ -73,28 +73,22 @@ describe('#top, the two buildings', () => {
     expect(document.querySelectorAll('#top .dark')).toHaveLength(0)
   }, 30000)
 
-  // Under each picture: the free count, green, over „свободни от 192“; a
-  // bar of the statuses; the rest in words (Многофамилна's with the date of
-  // its numbers); the free apartments by type, and the range of their
-  // areas. A part after a „·“ carries its dot, so a part that starts a line
-  // takes the dot out of sight with it (projects.css): no line starts with
-  // one.
-  it('says each building’s free count, the rest, the types and the areas', async () => {
+  // Under each picture: the name and the place, the free count, green, over
+  // „свободни от 192“; the bar of the statuses; the actions. No line of the
+  // reserved and the sold, nor of the types and their areas (the user,
+  // 2026-12-14, so the pictures take their room): the bar tells the statuses
+  // to a screen reader.
+  it('says each building’s free count over its bar, and no line of the rest or the types', async () => {
     await openPage()
 
     expect(textOf(half('gr').querySelector('.gw__count'))).toBe('127 свободни от 192')
     expect(textOf(half('mn').querySelector('.gw__count'))).toBe('16 свободни от 144')
     expect(within(half('gr')).getByRole('img', { name: '127 свободни, 6 резервирани, 59 продадени' })).toHaveClass('sbar')
-    expect(textOf(half('gr').querySelector('.gw__rest'))).toBe('6 резервирани, 59 продадени')
-    expect(textOf(half('mn').querySelector('.gw__rest'))).toBe('6 резервирани, 122 продадени · по данни към 01.12.2025')
-    expect(textOf(half('gr').querySelector('.gw__types'))).toBe('12 ателиета · 53 двустайни · 31 тристайни · от 43,98 до 114,58 м²')
-    expect(textOf(half('mn').querySelector('.gw__types'))).toBe('6 двустайни · 10 тристайни · от 63,84 до 100,75 м²')
-    expect([...half('gr').querySelectorAll('.gw__types b')].map(textOf)).toEqual(['12', '53', '31'])
-
-    const parts = (key, line) => [...half(key).querySelector(line).children]
-    expect(parts('gr', '.gw__types').map(textOf)).toEqual(['12 ателиета', '· 53 двустайни', '· 31 тристайни', '· от 43,98 до 114,58 м²'])
-    expect(parts('mn', '.gw__rest').map(textOf)).toEqual(['6 резервирани, 122 продадени', '· по данни към 01.12.2025'])
-    for (const part of [...parts('gr', '.gw__types').slice(1), parts('mn', '.gw__rest')[1]]) expect(part.querySelector('.gw__dot')).toHaveTextContent(/^·$/)
+    expect(within(half('mn')).getByRole('img', { name: '16 свободни, 6 резервирани, 122 продадени' })).toHaveClass('sbar')
+    for (const key of ['gr', 'mn']) {
+      expect([...half(key).querySelector('.gw__body').children].map((child) => child.className), key).toEqual(['gw__top', 'sbar', 'gw__act'])
+      expect(textOf(half(key)), key).not.toMatch(/резервиран|продаден|ателие|двустайн|тристайн|м²|по данни/)
+    }
   }, 30000)
 
   it('leads to each building’s floors, and to its free apartments alone', async () => {
