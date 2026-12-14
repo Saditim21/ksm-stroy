@@ -79,12 +79,14 @@ describe('the seam and the halves (spec §4)', () => {
   })
 
   // Spec §2.2: a section's padding, the screen's .16 within 96–180 px, and
-  // 88 px on a phone. The site's, not one page's (ruling C4.4): a page
-  // reached first by a link, such as Golden Residence from the menu, has it
-  // before any visit to Home.
+  // 56 px on a phone, where 88 left 176 px of blank between two sections, a
+  // quarter of the screen (the user, 2026-12-14: "too much white empty
+  // space"). The site's, not one page's (ruling C4.4): a page reached first
+  // by a link, such as Golden Residence from the menu, has it before any
+  // visit to Home.
   it('.sec pads every Diptych section, by the screen’s height', () => {
     expect(declared(only('.sec'))).toEqual({ position: 'relative', padding: 'clamp(96px, calc(var(--screen-h) * .16), 180px) 0' })
-    expect(declaredFor('.sec', [LAYER, PHONE])).toEqual({ padding: '88px 0' })
+    expect(declaredFor('.sec', [LAYER, PHONE])).toEqual({ padding: '56px 0' })
   })
 
   // The heading ends at the seam, the lead starts after it, the seam

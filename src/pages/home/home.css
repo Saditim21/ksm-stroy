@@ -761,7 +761,7 @@
   }
   .works__items {
     order: 4;
-    margin: 0 var(--gut) 80px;
+    margin: 0 var(--gut) 56px;
   }
 }
 /* On its side it is too low for that: the halves stand side by side, as on a
@@ -1003,8 +1003,22 @@
   }
 }
 
+/* Under 560 px a fact to a row, its number in a column the three share and
+   its words beside it: in two columns the third stood alone on its row (the
+   user's screenshot, 2026-12-14). The rows' boxes step aside, so the
+   numbers and the words are the list's own two columns. */
 @media (max-width: 560px) {
-  .facts-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .facts-row {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 14px 18px;
+  }
+  .facts-row > div { display: contents; }
+  .facts-row dd {
+    max-width: none;
+    margin-top: 0;
+    font-size: 15px;
+  }
   .poster__facts { grid-template-columns: minmax(0, 1fr); }
 }
 

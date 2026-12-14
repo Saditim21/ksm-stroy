@@ -397,6 +397,17 @@ it('stacks the triad wherever its column is too narrow for its row, a phone’s 
   expect(rulesFor(rules, '.bros__story .triad').map((rule) => rule.atRules)).toEqual([[], [NARROW_COLUMN]])
 })
 
+// The user's screenshot (2026-12-14): under 560 px the three facts stood in
+// two columns, the third alone on its row. There each fact is a row of its
+// own, its number in a column the three share and its words beside it, at a
+// size a phone reads.
+it('sets a fact to a row on a narrow phone, the numbers in one column, so none stands alone', () => {
+  const NARROW = '@media (max-width: 560px)'
+  expect(declaredFor('.facts-row', [NARROW])).toMatchObject({ 'grid-template-columns': 'max-content minmax(0, 1fr)', 'align-items': 'center' })
+  expect(declaredFor('.facts-row > div', [NARROW]).display).toBe('contents')
+  expect(declaredFor('.facts-row dd', [NARROW])).toMatchObject({ 'max-width': 'none', 'margin-top': '0', 'font-size': '15px' })
+})
+
 // Ruling C4.2: a @keyframes name is global, and the stylesheet loaded last
 // wins for every rule that names it, so Home's own never share a name with
 // Tailwind's (HeroTitle's `hero-rise`) or another stylesheet's.
@@ -558,6 +569,9 @@ describe('the works (spec §6.10; extract §4.12)', () => {
     // and a row the keyboard reaches scrolls clear of it.
     expect(declaredFor(':root.js .works__media', [NO_PREFERENCE, STACKED])).toMatchObject({ top: 'var(--bar-h)', 'z-index': '1' })
     expect(declaredFor(':root.js .works__items button', [NO_PREFERENCE, STACKED])['scroll-margin-top']).toBe('calc(var(--cover) + 60px)')
+    // Under the list, a section's room on a phone (src/styles/diptych.css:
+    // .sec), not 80 px of blank (the user, 2026-12-14).
+    expect(declaredFor('.works__items', [STACKED]).margin).toBe('0 var(--gut) 56px')
   })
 
   // The covers on show stack in the order they were chosen, which the

@@ -114,8 +114,9 @@
   }
 
   /* A section of a Diptych page (spec §2.2, extract §1.3): the screen's .16
-     above and below, within 96–180 px, and 88 px on a phone. Here, not in a
-     page's stylesheet, so a page reached first by a link has it too. */
+     above and below, within 96–180 px, and 56 px on a phone, where 88 left
+     176 px of blank between two sections (the user, 2026-12-14). Here, not
+     in a page's stylesheet, so a page reached first by a link has it too. */
   .sec {
     position: relative;
     padding: clamp(96px, calc(var(--screen-h) * .16), 180px) 0;
@@ -161,7 +162,7 @@
      lead goes under a brass rule; a section's second half takes its own rule
      and inset from its component's stylesheet, as in the concept. */
   @media (max-width: 900px) {
-    .sec { padding: 88px 0; }
+    .sec { padding: 56px 0; }
     .split,
     .hinge { grid-template-columns: 1fr; }
     .split > .seam,
