@@ -4,6 +4,7 @@ import Seam from '../../components/ui/Seam'
 import homeImages from '../../data/images/home.json'
 import useMotionNow from '../../motion/useMotionNow'
 import useReveals from '../../motion/useReveals'
+import { FOLLOW_HOLD_MS, rowAt } from './worksFollow'
 
 // „Нашите обекти“ (spec §6.10; extract §4.12), a split on the seam: on the
 // left, a panel one screen tall, sticky beside the list where there is
@@ -12,7 +13,9 @@ import useReveals from '../../motion/useReveals'
 // on the right, the heading, Blog's description (Blog.jsx:787) and production's six
 // completed works (Blog.jsx:128–197), each a button. A phone held upright
 // shows the heading, then the cover over the list, where it stays under the
-// header as the list passes (home.css), so a tap always shows what it chose.
+// header as the list passes (home.css), so a tap always shows what it chose;
+// with motion it also follows the scroll, the work at its foot coming up
+// under it (worksFollow.js; the user, 2026-12-14).
 //
 // Pointing at a work with a mouse, focusing it or clicking it chooses it.
 // With motion its cover wipes in from the seam (from the top on a phone) over
@@ -127,6 +130,49 @@ export default function WorksSection() {
       return [...current, { work, key, own, wipe: true }]
     })
   }
+
+  // The latest choose(), for the scroll's handler, which outlives a render.
+  const follow = useRef(choose)
+  useLayoutEffect(() => {
+    follow.current = choose
+  })
+
+  // Where the cover stands over the list and stays (a phone held upright,
+  // with motion: home.css sticks it), it follows the scroll: the rows'
+  // places are read once a frame, and the cover changes when the row at its
+  // foot changes and has held there FOLLOW_HOLD_MS. Only then, so a tap or a
+  // focus holds until the scroll brings another row up.
+  useEffect(() => {
+    const section = ref.current
+    const media = section?.querySelector('.works__media')
+    if (!media || typeof window.matchMedia !== 'function') return undefined
+    const stacked = window.matchMedia(STACKED)
+    const rows = [...section.querySelectorAll('.works__items li')]
+    let found = null
+    let frame = 0
+    let hold = 0
+    const read = () => {
+      frame = 0
+      if (!stacked.matches || window.getComputedStyle(media).position !== 'sticky') return
+      const box = section.getBoundingClientRect()
+      if (box.bottom <= 0 || box.top >= window.innerHeight) return
+      const row = rowAt(rows.map((each) => each.getBoundingClientRect()), media.getBoundingClientRect().bottom)
+      if (row === found) return
+      found = row
+      clearTimeout(hold)
+      hold = setTimeout(() => follow.current(row), FOLLOW_HOLD_MS)
+    }
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(read)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    onScroll()
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(frame)
+      clearTimeout(hold)
+    }
+  }, [])
 
   // Once a render has put a new show's layer on the stack, its wipe starts,
   // before the browser paints it in full.

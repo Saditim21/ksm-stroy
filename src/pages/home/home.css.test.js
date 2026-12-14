@@ -568,6 +568,9 @@ describe('the works (spec §6.10; extract §4.12)', () => {
     // Stacked, the rows pass under it: it stands over them, below the bar,
     // and a row the keyboard reaches scrolls clear of it.
     expect(declaredFor(':root.js .works__media', [NO_PREFERENCE, STACKED])).toMatchObject({ top: 'var(--bar-h)', 'z-index': '1' })
+    // A row going under the caption fades into the page's ground under its
+    // foot, not cut across its name (the user's screenshot, 2026-12-14).
+    expect(declaredFor(':root.js .works__media', [NO_PREFERENCE, STACKED])['box-shadow']).toMatch(/^0 \d+px \d+px -?\d+px var\(--onyx\)$/)
     expect(declaredFor(':root.js .works__items button', [NO_PREFERENCE, STACKED])['scroll-margin-top']).toBe('calc(var(--cover) + 60px)')
     // Under the list, a section's room on a phone (src/styles/diptych.css:
     // .sec), not 80 px of blank (the user, 2026-12-14).

@@ -771,7 +771,10 @@
   .works > .seam { display: block; }
 }
 /* With motion the cover stays as the list passes, so a choice always shows:
-   beside it, or over it under the bar, where the rows go under the cover. */
+   beside it, or over it under the bar, where the rows go under the cover,
+   fading into the page's ground under its foot rather than cut across a
+   name (the user's screenshot, 2026-12-14), and the cover follows them
+   (WorksSection.jsx, worksFollow.js). */
 @media (prefers-reduced-motion: no-preference) {
   :root.js .works__media {
     position: sticky;
@@ -781,6 +784,7 @@
     :root.js .works__media {
       top: var(--bar-h);
       z-index: 1;
+      box-shadow: 0 16px 12px -4px var(--onyx);
     }
     :root.js .works__items button { scroll-margin-top: calc(var(--cover) + 60px); }
   }

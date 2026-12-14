@@ -1,8 +1,9 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockMatchMedia } from '../../test/media'
 import WorksSection from './WorksSection'
+import { FOLLOW_HOLD_MS, rowAt } from './worksFollow'
 
 // „Нашите обекти“ (spec §6.10; extract §4.12): production's completed works
 // (Blog.jsx:128–197), each a button that brings its cover into the sticky
@@ -257,6 +258,126 @@ describe('with motion', () => {
     await user.hover(buttons()[3])
     expect(stub.timelines.map((wipe) => wipe.killed)).toEqual([true])
     expect(onShow().map(workOf)).toEqual([3])
+  })
+})
+
+// The user (2026-12-14): "while scrolling down on mobile to switch
+// automatically through the projects where your screen is". Where the cover
+// stands over the list and stays as the rows pass under it (a phone held
+// upright, with motion: home.css sticks it), it shows the first row still
+// whole under its foot, once that row has held its place a moment.
+describe('on a phone held upright, the cover follows the scroll', () => {
+  const STACKED = '(max-width: 900px) and (orientation: portrait)'
+  // The cover's foot, its caption's, 400 px down the screen; each row
+  // 100 px tall.
+  const FOOT = 400
+  let stub
+  let restoreMedia
+  let frames
+  beforeEach(() => {
+    vi.useFakeTimers()
+    restoreMedia = mockMatchMedia()
+    window.matchMedia(STACKED).matches = true
+    stub = recordingGsap()
+    motion.engine = { gsap: stub.gsap }
+    frames = []
+    vi.stubGlobal('requestAnimationFrame', (callback) => frames.push(callback))
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+  })
+  afterEach(() => {
+    motion.engine = null
+    restoreMedia()
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  // The section on the screen, its cover stuck under the header, and row
+  // `row`'s top `by` px below the cover's foot (above it if negative).
+  function scrollTo(row, by = 0, { sticky = true } = {}) {
+    const first = FOOT + by - row * 100
+    const section = document.querySelector('#obekti')
+    section.getBoundingClientRect = () => ({ top: -600, bottom: 1400 })
+    const media = section.querySelector('.works__media')
+    media.style.position = sticky ? 'sticky' : 'relative'
+    media.getBoundingClientRect = () => ({ top: 64, bottom: FOOT })
+    section.querySelectorAll('.works__items li').forEach((each, i) => {
+      each.getBoundingClientRect = () => ({ top: first + i * 100, bottom: first + (i + 1) * 100 })
+    })
+    fireEvent.scroll(window)
+    const now = frames
+    frames = []
+    now.forEach((callback) => callback(0))
+  }
+  const wait = (ms) => act(() => vi.advanceTimersByTime(ms))
+  const current = () => buttons().findIndex((button) => button.getAttribute('aria-current') === 'true')
+
+  // A row up to 12 px under the foot still counts as whole: its name starts
+  // lower in it.
+  it('finds the first row still whole under the cover, and past the list the last', () => {
+    const rows = [0, 1, 2].map((i) => ({ top: 400 + i * 100, bottom: 500 + i * 100 }))
+    expect(rowAt(rows, 300)).toBe(0)
+    expect(rowAt(rows, 411)).toBe(0)
+    expect(rowAt(rows, 412)).toBe(1)
+    expect(rowAt(rows, 611)).toBe(2)
+    expect(rowAt(rows, 900)).toBe(2)
+  })
+
+  // The user's screenshot: Сънни Хил's name gone under the caption, its
+  // place showing, Хотел Парадайс and the Читалище whole under it. The cover
+  // is Хотел Парадайс's, the first the eye can read, not Green Life's.
+  it('shows the work of the first row whole under it once that row has held there, wiping in from the top', () => {
+    render(<WorksSection />)
+    scrollTo(3, -30)
+    expect(current()).toBe(0)
+    wait(FOLLOW_HOLD_MS)
+    expect(current()).toBe(4)
+    expect(caption()).toBe('Хотел Парадайс, с. Огняново')
+    expect(stub.timelines).toHaveLength(1)
+    expect(stub.timelines[0].tweens[0].from).toEqual({ clipPath: 'inset(0% 0% 100% 0%)' })
+  })
+
+  // A fling passes rows faster than they hold: one wipe, for where it ends.
+  it('follows a fling with one wipe, for the row where it stops', () => {
+    render(<WorksSection />)
+    for (const row of [1, 2, 3]) {
+      scrollTo(row)
+      wait(FOLLOW_HOLD_MS / 2)
+    }
+    scrollTo(4)
+    wait(FOLLOW_HOLD_MS)
+    expect(current()).toBe(4)
+    expect(stub.timelines).toHaveLength(1)
+  })
+
+  // A tap shows its work until the scroll brings another row to the cover:
+  // the next pixel of scroll does not take it back.
+  it('keeps a work tapped until another row comes to the cover', () => {
+    render(<WorksSection />)
+    scrollTo(1)
+    wait(FOLLOW_HOLD_MS)
+    expect(current()).toBe(1)
+    fireEvent.click(buttons()[4])
+    expect(current()).toBe(4)
+    scrollTo(1, -8)
+    wait(FOLLOW_HOLD_MS * 2)
+    expect(current()).toBe(4)
+    scrollTo(2)
+    wait(FOLLOW_HOLD_MS)
+    expect(current()).toBe(2)
+  })
+
+  // Without motion the cover is not stuck (home.css) and scrolls away with
+  // the list; across, it stands beside the list, where the pointer chooses.
+  it('leaves the cover alone where it does not stay over the list', () => {
+    render(<WorksSection />)
+    scrollTo(3, 0, { sticky: false })
+    wait(FOLLOW_HOLD_MS)
+    expect(current()).toBe(0)
+    window.matchMedia(STACKED).matches = false
+    scrollTo(4)
+    wait(FOLLOW_HOLD_MS)
+    expect(current()).toBe(0)
+    expect(stub.timelines).toHaveLength(0)
   })
 })
 
